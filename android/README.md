@@ -1,28 +1,82 @@
 # android
 
-Kotlin + Jetpack Compose 앱입니다.
+The Campus Hangout app: Kotlin + Jetpack Compose.
 
-## 실행
+## Run
 
-1. Android Studio에서 **`android/` 폴더**를 엽니다. (저장소 최상위 폴더가 아닙니다)
-2. Gradle Sync가 끝날 때까지 기다립니다. 처음에는 의존성을 내려받느라 몇 분 걸립니다.
-3. 에뮬레이터(API 26 이상)나 실기기를 고르고 ▶ Run을 누릅니다.
+1. In Android Studio, open the **`android/` folder** (not the repository root).
+2. Wait for Gradle Sync to finish. The first sync downloads dependencies and takes a few minutes.
+3. Start the server (see "Server address" below), pick an emulator (API 26+) or a phone, and press ▶ Run.
 
-명령줄로 빌드할 때는 아래처럼 합니다.
+From the command line:
 
 ```bash
 cd android
-./gradlew assembleDebug    # 디버그 APK 빌드
-./gradlew lintDebug        # 린트
+./gradlew testDebugUnitTest   # unit tests
+./gradlew lintDebug           # lint (missing Korean or English strings fail here)
+./gradlew assembleDebug       # debug APK
 ```
 
-## 기준 버전
+## Server address
 
-| 항목 | 버전 |
+The app can talk to any server without a rebuild. The address is chosen in this order:
+
+1. The address saved in the app: the **Server** button on the login screen, or **My campus → Server address**.
+2. `campus.apiBaseUrl` in `android/local.properties` (not committed), for example `campus.apiBaseUrl=http://192.168.0.12:8080/`.
+3. The default `http://10.0.2.2:8080/`, which is the host PC as seen from the Android emulator.
+
+| Where the app runs | Address |
+|---|---|
+| Android emulator | `10.0.2.2:8080` |
+| Phone on the same Wi-Fi as the PC | The PC's address that `tools/dev/server-run.ps1` prints, for example `192.168.0.12:8080`. Run `tools/dev/allow-phone-access.ps1` once (it asks for administrator rights) so Windows Firewall lets the phone in. |
+| Deployed server | Its `https://` address |
+
+Plain `http://` is allowed only in debug builds. Release builds need `https://`.
+
+Locally the server approves student IDs automatically, so a new account reaches the main tabs right after the photo upload.
+
+## Code layout
+
+```
+com.campushangout.android
+├── CampusHangoutApplication   creates AppContainer and checks the saved login
+├── MainActivity               provides AppContainer to Compose and shows AppRoot
+├── di/AppContainer            manual dependency injection: one instance of each long-lived object
+├── core/
+│   ├── network/               ApiResult, the envelope, OkHttp/Retrofit setup, ServerConfig
+│   ├── session/               SessionManager (login state machine) and SessionStore (DataStore)
+│   ├── model/                 JSON models, shaped like docs/api
+│   └── ui/                    UiText (error text), formatting helpers
+├── data/<area>/               <Area>Api (Retrofit) + <Area>Repository (returns ApiResult)
+├── designsystem/              theme and shared Ch* components
+├── navigation/                bottom tabs and the main NavHost
+├── ui/                        AppRoot (which screen for which session state), CampusHangoutApp (tabs)
+└── feature/<area>/            <Name>Screen + <Name>ViewModel per screen
+```
+
+Sign-up journey, decided by `SessionState` in `ui/AppRoot.kt`:
+
+```
+Loading → SignedOut (login / create account)
+        → NeedsProfile → NeedsStudentId → PendingApproval → Active (main tabs)
+        → Offline (saved login, but the server does not answer)
+```
+
+### Rules
+
+- Screens call repositories through a ViewModel. Repositories return `ApiResult`; screens decide what to show from `Failure.code`, never from the message text.
+- Every user-visible text is a string resource in **both** `values/strings.xml` (English) and `values-ko/strings.xml` (Korean) with the same keys. Lint fails otherwise.
+- Values from the server that look like enums (`status`, `mode`, ...) stay `String` so a new value never crashes the app.
+- Never hard-code a server address in code. Use `ServerConfig`.
+
+## Versions
+
+| Item | Version |
 |---|---|
 | minSdk / targetSdk | 26 / 36 |
 | Kotlin | 2.3.21 |
 | Android Gradle Plugin | 8.13.0 |
 | Compose BOM | 2025.10.00 |
+| Retrofit / OkHttp | 2.11.0 / 4.12.0 |
 
-Android Studio가 AGP 업그레이드를 제안하더라도 Phase 진행 중에는 바로 올리지 않습니다. 버전은 Phase가 끝날 때 한 번에 올립니다.
+Even if Android Studio suggests an AGP upgrade, do not upgrade during a phase. Versions are raised together at the end of a phase.
