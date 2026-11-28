@@ -10,10 +10,10 @@ Only students verified by their student ID card can sign up.
 
 | Member | GitHub | Role |
 |---|---|---|
-| Yechan Han | [@pantajia12](https://github.com/pantajia12) | Backend (meetup rooms, chat, knocks, reports), Android networking |
+| Yechan Han | [@pantajia12](https://github.com/pantajia12) | Backend (meetup rooms, chat, knocks, reports), Android (app foundation and screens) |
 | Hyeonsu | [@usernamehs](https://github.com/usernamehs) | Backend (sign-up, login, student ID verification, profile) |
-| Håkon Mælum | [@haakmae](https://github.com/haakmae) | Design (Figma), Android UI |
-| Jinho Park | [@czat1346](https://github.com/czat1346) | Design (Figma) |
+| Håkon Mælum | [@haakmae](https://github.com/haakmae) | Android UI (screens from Figma) |
+| Jinho Park | [@czat1346](https://github.com/czat1346) | Design: made the Figma screens and design system |
 
 ## Tech stack
 

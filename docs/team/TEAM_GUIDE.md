@@ -11,18 +11,18 @@ Deadline: **Thursday, December 10, 2026.** Two weeks. Scope is cut to what we ca
 | Member | GitHub | Owns |
 |---|---|---|
 | Hyeonsu | [@usernamehs](https://github.com/usernamehs) | **Backend – account**: sign-up, login (JWT), student ID verification, admin review, profile, languages, interests |
-| Yechan | [@pantajia12](https://github.com/pantajia12) | **Backend – social**: meetup rooms, group chat (real-time), knocks & friends, reports. **Android**: network layer and every screen that is *not* in Figma (admin screens, etc.) |
-| Håkon | [@haakmae](https://github.com/haakmae) | **Design & Android UI**: refines the Figma design and builds every screen that *is* in Figma |
-| Jinho Park | [@czat1346](https://github.com/czat1346) | **Design**: created the Figma screens and design system |
+| Yechan | [@pantajia12](https://github.com/pantajia12) | **Backend – social**: meetup rooms, group chat (real-time), knocks & friends, reports. **Android**: app foundation (network, login session, server address) and screens, together with Håkon |
+| Håkon | [@haakmae](https://github.com/haakmae) | **Android UI**: builds screens from the Figma design with Jetpack Compose |
+| Jinho Park | [@czat1346](https://github.com/czat1346) | **Design**: made the Figma screens and design system on his own (Yechan reviews them) |
 
 Shared (everyone may add to it, nobody rewrites it alone): `server/.../common`, `server/.../contract`, the design system (`android/.../designsystem`), CI, docs.
 
 ## 2. Two-week plan
 
-| Dates | Hyeonsu (account) | Yechan (social) | Håkon (UI) |
+| Dates | Hyeonsu (account) | Yechan (social + Android) | Håkon (Android UI) |
 |---|---|---|---|
 | **Nov 26–27** | Merge PR #1, #2 | Team docs + social API spec (this PR), common code PR | Read §6 and [`docs/api/social.md`](../api/social.md); start screens with fake data |
-| **Nov 28–Dec 1** | Issue: move APIs to `/api/v1`, specific error codes, public `ping`/`health` | Meetup rooms API (create, explore, detail, join, approval, leave) | Sign-up/login flow, Explore, Create room, Room details |
+| **Nov 28–Dec 1** | Issue: move APIs to `/api/v1`, specific error codes, public `ping`/`health` | Meetup rooms API (create, explore, detail, join, approval, leave); Android foundation, sign-up flow, Explore; then any screen nobody has claimed | Claim screens in an issue and build them on top of the Android foundation PR (suggested: Create room, Room details) |
 | **Dec 2–4** | Admin review API (approve/reject, roles), re-submit after rejection | Group chat (REST + WebSocket), My chats | Chat screens, My chats, My campus / Edit profile |
 | **Dec 5–6** | Public profile API, data for friend recommendations | Knocks, friends, 1:1 chat, reports, recommendations; deploy server | Find friends, Knock sheets, profile screens |
 | **Dec 7–8** | Integration and bug fixes (everyone): full flow on two phones, demo data | | |
@@ -96,14 +96,14 @@ server/src/main/kotlin/com/campushangout/server/
 
 ## 6. Android rules
 
-- **Screens follow Figma.** Håkon builds them with Jetpack Compose + Material 3 using the existing theme and `Ch*` components.
-- **Screens never call the network directly.** Each feature has a `Repository` interface; screens and ViewModels depend only on it.
-  - Start with a **fake** implementation that returns hard-coded data shaped exactly like the API spec, so UI work never waits for the backend.
-  - The **real** implementation (Retrofit) is added later by Yechan and swapped in at one place.
+- **Screens follow Figma.** Built with Jetpack Compose + Material 3 using the existing theme and `Ch*` components. Before starting a screen, say so in an issue so two people never build the same screen.
+- **Screens never call the network directly.** A ViewModel calls a repository in `data/<area>/` (Retrofit, returns `ApiResult`); screens show the ViewModel's state.
+  - Split each screen into `XScreen` (gets the ViewModel) and `XContent(state, callbacks)` (no ViewModel). UI work and `@Preview`s use `XContent` with hand-written state, so they never wait for the backend. Example: `feature/home/HomeScreen.kt`.
+  - Long-lived objects (repositories, `SessionManager`) come from `AppContainer` through `LocalAppContainer`.
 - Models mirror the API JSON (see the Kotlin snippets in [`docs/api/social.md`](../api/social.md)). Dates arrive as ISO-8601 UTC strings; convert to local time only for display.
-- **Server address:** the app must work on the emulator and on real phones. The base URL is configurable (emulator `http://10.0.2.2:8080`, a phone on the same Wi-Fi `http://<PC IPv4>:8080`, or the deployed server); Yechan adds this with the network layer.
+- **Server address:** the app must work on the emulator and on real phones. The address can be changed inside the app (emulator `10.0.2.2:8080`, a phone on the same Wi-Fi `<PC IPv4>:8080`, or the deployed server); see [`android/README.md`](../../android/README.md). Never hard-code an address.
 - **No hard-coded UI text:** put every string in `res/values/strings.xml` (English) and `res/values-ko/strings.xml` (Korean).
-- Package per feature: `feature/explore`, `feature/room`, `feature/chat`, `feature/friends`, `feature/mycampus`, `feature/auth`, `feature/admin`.
+- Package per feature: `feature/auth` (sign-up journey), `feature/home` (Explore), `feature/room`, `feature/chat`, `feature/friends`, `feature/my` (My campus), `feature/admin`.
 
 ## 7. API documents
 
