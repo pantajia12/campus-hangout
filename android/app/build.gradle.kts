@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -7,6 +8,17 @@ plugins {
     // 타입 안전한 네비게이션 라우트(@Serializable)에 필요
     alias(libs.plugins.kotlin.serialization)
 }
+
+// Server address used when the app starts for the first time (it can be changed inside the app).
+// Default: the PC that runs the emulator. Override in android/local.properties, e.g.
+//   campus.apiBaseUrl=http://192.168.0.12:8080/
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val apiBaseUrl: String = (localProperties.getProperty("campus.apiBaseUrl") ?: "http://10.0.2.2:8080/")
+    .trim()
+    .let { if (it.endsWith("/")) it else "$it/" }
 
 android {
     namespace = "com.campushangout.android"
@@ -18,9 +30,16 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.0.1"
+
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        // Plain http is only allowed in debug builds (local servers); release builds need https.
+        manifestPlaceholders["usesCleartextTraffic"] = "false"
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["usesCleartextTraffic"] = "true"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -37,6 +56,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -49,6 +69,8 @@ kotlin {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
 
     implementation(platform(libs.androidx.compose.bom))
@@ -56,9 +78,17 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.core)
 
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
+
+    // Network and local storage
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.kotlinx.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging)
+    implementation(libs.androidx.datastore.preferences)
 
     testImplementation(libs.junit)
 

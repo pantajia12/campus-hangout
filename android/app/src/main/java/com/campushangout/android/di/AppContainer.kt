@@ -1,0 +1,59 @@
+package com.campushangout.android.di
+
+import android.content.Context
+import com.campushangout.android.BuildConfig
+import com.campushangout.android.core.network.NetworkFactory
+import com.campushangout.android.core.network.ServerConfig
+import com.campushangout.android.core.session.SessionManager
+import com.campushangout.android.core.session.SessionStore
+import com.campushangout.android.core.session.TokenHolder
+import com.campushangout.android.data.auth.AuthApi
+import com.campushangout.android.data.auth.AuthRepository
+import com.campushangout.android.data.room.RoomApi
+import com.campushangout.android.data.room.RoomRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+
+/**
+ * Creates the app's long-lived objects once (manual dependency injection).
+ * Screens get them through [com.campushangout.android.ui.LocalAppContainer].
+ *
+ * Every property has an explicit type: the 401 callback below refers to [sessionManager],
+ * which is declared later, and inferred types would make that a recursive type check.
+ */
+class AppContainer(context: Context) {
+
+    private val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    val serverConfig: ServerConfig = ServerConfig(BuildConfig.API_BASE_URL)
+    private val tokenHolder: TokenHolder = TokenHolder()
+    private val sessionStore: SessionStore = SessionStore(context.applicationContext)
+
+    private val okHttpClient: OkHttpClient = NetworkFactory.okHttpClient(
+        serverConfig = serverConfig,
+        tokenProvider = { tokenHolder.token },
+        onUnauthorized = { sessionManager.onUnauthorized() },
+    )
+    private val retrofit: Retrofit = NetworkFactory.retrofit(okHttpClient)
+
+    val authRepository: AuthRepository = AuthRepository(
+        api = retrofit.create(AuthApi::class.java),
+        json = NetworkFactory.json,
+        contentResolver = context.applicationContext.contentResolver,
+    )
+    val roomRepository: RoomRepository = RoomRepository(
+        api = retrofit.create(RoomApi::class.java),
+        json = NetworkFactory.json,
+    )
+
+    val sessionManager: SessionManager = SessionManager(
+        store = sessionStore,
+        serverConfig = serverConfig,
+        tokenHolder = tokenHolder,
+        authRepository = authRepository,
+        scope = appScope,
+    )
+}
