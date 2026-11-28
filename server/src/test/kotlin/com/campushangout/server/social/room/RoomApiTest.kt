@@ -214,6 +214,30 @@ class RoomApiTest {
     }
 
     @Test
+    fun `room cards show the host and a member preview, with initials for non-members`() {
+        val host = approvedUser("Jamie Lee")
+        val member = approvedUser("Mina Patel")
+        val viewer = approvedUser("Bora Kim")
+        val roomId = createRoom(host)
+        join(member, roomId).andExpect { status { isCreated() } }
+
+        getAs(viewer, "/api/v1/rooms").andExpect {
+            status { isOk() }
+            jsonPath("$.data.items[0].host.displayName") { value("Jamie Lee") }
+            jsonPath("$.data.items[0].memberPreview.length()") { value(2) }
+            jsonPath("$.data.items[0].memberPreview[0].role") { value("HOST") }
+            jsonPath("$.data.items[0].memberPreview[1].displayName") { value("M P") }
+            jsonPath("$.data.items[0].memberPreview[1].userId") { doesNotExist() }
+        }
+        getAs(member, "/api/v1/rooms/$roomId").andExpect {
+            status { isOk() }
+            jsonPath("$.data.memberPreview.length()") { value(2) }
+            jsonPath("$.data.memberPreview[1].displayName") { value("Mina Patel") }
+            jsonPath("$.data.memberPreview[1].isMe") { value(true) }
+        }
+    }
+
+    @Test
     fun `joining an open room adds the member right away`() {
         val host = approvedUser("Alex")
         val guest = approvedUser("Bora")

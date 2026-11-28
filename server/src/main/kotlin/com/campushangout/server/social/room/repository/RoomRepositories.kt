@@ -62,6 +62,8 @@ interface RoomMemberRepository : JpaRepository<RoomMember, Long> {
 
     fun findAllByRoomIdAndLeftAtIsNullOrderByMemberIdAsc(roomId: Long): List<RoomMember>
 
+    fun findAllByRoomIdInAndLeftAtIsNullOrderByMemberIdAsc(roomIds: Collection<Long>): List<RoomMember>
+
     fun findAllByUserIdAndLeftAtIsNullAndRoomIdIn(userId: Long, roomIds: Collection<Long>): List<RoomMember>
 
     fun findFirstByRoomIdAndRoleAndLeftAtIsNull(roomId: Long, role: MemberRole): RoomMember?

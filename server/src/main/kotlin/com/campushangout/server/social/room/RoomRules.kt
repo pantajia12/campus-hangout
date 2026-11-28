@@ -20,4 +20,7 @@ object RoomRules {
 
     /** Anonymous members get one of the app's avatar colors (1..N) based on their member id. */
     const val AVATAR_COLOR_COUNT = 4
+
+    /** Members shown on a room card or in the room header. */
+    const val MEMBER_PREVIEW_SIZE = 3
 }
