@@ -9,6 +9,7 @@ import org.springframework.web.ErrorResponse
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import org.springframework.web.multipart.MaxUploadSizeExceededException
 /**
  * 모든 예외를 ApiResponse 실패 형식으로 통일한다.
@@ -45,6 +46,18 @@ class GlobalExceptionHandler {
         respond(
             ErrorCode.INVALID_INPUT,
             "요청 본문을 읽을 수 없습니다."
+        )
+
+    /** e.g. `?categoryId=abc` or `?role=KING`: a client mistake, not a server error. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class)
+    fun handleTypeMismatch(
+        e: MethodArgumentTypeMismatchException
+    ): ResponseEntity<ApiResponse<Nothing>> =
+        respond(
+            ErrorCode.INVALID_INPUT,
+            details = listOf(
+                ApiResponse.FieldErrorDetail(field = e.name, reason = "invalid value")
+            )
         )
 
     @ExceptionHandler(MaxUploadSizeExceededException::class)

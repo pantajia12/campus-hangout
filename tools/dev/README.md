@@ -1,0 +1,40 @@
+# Local development scripts (Windows PowerShell)
+
+Run them from anywhere inside the project. They find the project folder, JDK 21 and Docker Desktop
+by themselves, so they work on every team member's PC without editing paths.
+
+| Script | What it does |
+|---|---|
+| `server-test.ps1` | Runs all server tests with JDK 21. On failure it prints the failing tests (or tells you it did not compile). |
+| `server-run.ps1` | Starts Docker Desktop if needed, starts PostgreSQL + Redis, prints the addresses for the emulator and phones, runs the server. |
+| `api-test-account.ps1` | 16 checks of the account/profile API against a running server. |
+| `api-test-rooms.ps1` | 28 checks of the meetup rooms API against a running server (creates 4 approved test users). |
+| `allow-phone-access.ps1` | Adds a Windows Firewall rule so phones on the same Wi-Fi can reach the dev server (asks for admin rights). `-Remove` deletes it. |
+
+## Usage
+
+```powershell
+# from the project folder
+powershell -ExecutionPolicy Bypass -File tools\dev\server-test.ps1
+
+# window 1: the server (keep it open)
+powershell -ExecutionPolicy Bypass -File tools\dev\server-run.ps1
+
+# window 2: checks against the running server
+powershell -ExecutionPolicy Bypass -File tools\dev\api-test-account.ps1
+powershell -ExecutionPolicy Bypass -File tools\dev\api-test-rooms.ps1
+```
+
+`-ExecutionPolicy Bypass` applies only to that one command; it does not change your PC's settings.
+
+## Finding JDK 21
+
+The scripts check, in this order: `CAMPUS_JAVA_HOME`, `JAVA_HOME`, the usual install folders
+(Eclipse Adoptium, Oracle Java, Microsoft, Zulu, Corretto, BellSoft, IntelliJ's `.jdks`),
+Android Studio's bundled JDK (`jbr`), and `java` on the PATH. The first one that is **version 21** is used.
+If none is found, install Eclipse Temurin 21 from https://adoptium.net.
+
+## Testing against another server
+
+The API checks accept `-BaseUrl`, e.g. `-BaseUrl http://192.168.0.12:8080`.
+They need a server where student IDs are approved automatically (the local profile does that).
