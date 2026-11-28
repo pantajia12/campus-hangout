@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "hand_knock" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-1356"
+        android:translateY="-540">
+        <path
+            android:pathData="M1363 561V557C1361 555.5 1360 553.5 1360 551.5C1360 550 1361.5 549.5 1362.5 550.5L1364 552V548C1364 546.3 1365.3 545 1367 545H1369C1371.8 545 1374 547.2 1374 550L1375 552V555C1375 557 1373.5 558.2 1372 559V561"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M1374 550H1369C1367.9 550 1367 550.9 1367 552C1367 553.1 1367.9 554 1369 554H1374.5"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M1373 544L1374 542M1376 547L1378 546"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

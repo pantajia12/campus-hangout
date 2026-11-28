@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "chat_outline" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-267"
+        android:translateY="-464">
+        <path
+            android:pathData="M270.991 480.342C271.138 480.713 271.171 481.119 271.085 481.509L270.02 484.799C269.986 484.966 269.994 485.139 270.046 485.301C270.097 485.464 270.189 485.611 270.313 485.728C270.436 485.845 270.588 485.928 270.753 485.97C270.918 486.012 271.091 486.011 271.256 485.967L274.669 484.969C275.037 484.896 275.418 484.928 275.768 485.061C277.904 486.059 280.323 486.27 282.599 485.657C284.875 485.045 286.861 483.648 288.208 481.713C289.555 479.779 290.175 477.431 289.959 475.084C289.743 472.737 288.705 470.542 287.028 468.885C285.352 467.229 283.144 466.218 280.794 466.031C278.445 465.844 276.105 466.492 274.187 467.862C272.269 469.232 270.896 471.236 270.312 473.519C269.727 475.802 269.968 478.219 270.991 480.342Z"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

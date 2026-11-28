@@ -2,9 +2,9 @@ package com.campushangout.android.navigation
 
 import kotlinx.serialization.Serializable
 
-// 타입 안전 네비게이션 라우트. 인자가 필요한 화면은 data class로 만든다.
-// 예 (Phase 3): @Serializable data class ChatRoomRoute(val roomId: Long)
+// Type-safe navigation routes. Screens that need arguments are data classes.
 
+// Bottom tabs.
 @Serializable
 data object HomeRoute
 
@@ -16,3 +16,31 @@ data object FriendsRoute
 
 @Serializable
 data object MyRoute
+
+// Full-screen pages on top of the tabs (no bottom bar).
+@Serializable
+data object SearchRoute
+
+@Serializable
+data object CreateRoomRoute
+
+@Serializable
+data class EditRoomRoute(val roomId: Long)
+
+@Serializable
+data class RoomDetailRoute(val roomId: Long)
+
+@Serializable
+data class RoomCreatedRoute(val roomId: Long)
+
+@Serializable
+data class JoinedRoute(val roomId: Long)
+
+@Serializable
+data class ParticipantsRoute(val roomId: Long)
+
+@Serializable
+data object MyRoomsRoute
+
+@Serializable
+data object HelpRoute

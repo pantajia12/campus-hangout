@@ -3,7 +3,7 @@ package com.campushangout.android.designsystem.theme
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** 디자인 토큰(간격). 4dp 단위를 기본으로 한다. */
+/** Spacing tokens on a 4dp grid. Figma screens use 16dp side margins. */
 object Spacing {
     val xxs: Dp = 2.dp
     val xs: Dp = 4.dp
@@ -12,4 +12,7 @@ object Spacing {
     val lg: Dp = 16.dp
     val xl: Dp = 24.dp
     val xxl: Dp = 32.dp
+
+    /** Left and right margin of every screen. */
+    val screen: Dp = 16.dp
 }

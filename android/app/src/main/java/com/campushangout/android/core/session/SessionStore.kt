@@ -3,6 +3,7 @@ package com.campushangout.android.core.session
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -17,6 +18,7 @@ class SessionStore(private val context: Context) {
 
     private val tokenKey = stringPreferencesKey("access_token")
     private val serverUrlKey = stringPreferencesKey("server_url")
+    private val onboardingKey = booleanPreferencesKey("onboarding_done")
 
     private suspend fun read(): Preferences =
         context.sessionDataStore.data.catch { emit(emptyPreferences()) }.first()
@@ -32,6 +34,13 @@ class SessionStore(private val context: Context) {
     }
 
     suspend fun serverUrl(): String? = read()[serverUrlKey]
+
+    /** The two intro pages (Figma A02, A03) are shown only on the first start. */
+    suspend fun onboardingDone(): Boolean = read()[onboardingKey] ?: false
+
+    suspend fun saveOnboardingDone() {
+        context.sessionDataStore.edit { it[onboardingKey] = true }
+    }
 
     suspend fun saveServerUrl(url: String?) {
         context.sessionDataStore.edit { prefs ->

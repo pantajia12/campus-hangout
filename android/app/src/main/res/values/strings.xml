@@ -1,120 +1,331 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Default (English) strings. Korean is in values-ko/strings.xml. Add every key to both files. -->
+<!-- Default (English) strings, copy from Figma. Korean is in values-ko/strings.xml. Add every key to both files. -->
 <resources>
 
-    <!-- App -->
     <string name="app_name">Campus Hangout</string>
 
-    <!-- Common actions -->
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
-    <string name="action_change">Change</string>
+    <string name="action_done">Done</string>
     <string name="action_logout">Log out</string>
     <string name="action_next">Next</string>
-    <string name="action_refresh">Refresh</string>
     <string name="action_retry">Try again</string>
     <string name="action_save">Save</string>
 
-    <!-- Errors (keyed by server error code where possible) -->
-    <string name="error_network">Cannot reach the server. Check the server address and your connection.</string>
-    <string name="error_generic">Something went wrong. Please try again.</string>
-    <string name="error_unauthorized">Please log in again.</string>
+    <string name="back_to_home">Back to Home</string>
+    <string name="back_to_login">Back to login</string>
+
+    <string name="error_capacity_too_small">The room can\'t be smaller than the people already in it.</string>
     <string name="error_forbidden">You cannot do this yet.</string>
-    <string name="error_invalid_input">Please check what you entered.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_host_cannot_leave">Hosts can\'t leave. Cancel the hangout instead.</string>
     <string name="error_image_unreadable">This photo cannot be read. Please choose another one.</string>
+    <string name="error_invalid_input">Please check what you entered.</string>
+    <string name="error_network">Cannot reach the server. Check the server address and your connection.</string>
+    <string name="error_nickname_required">Choose a nickname for this anonymous room.</string>
+    <string name="error_nickname_taken">Someone in this room already uses that nickname.</string>
+    <string name="error_room_closed">This hangout is closed.</string>
+    <string name="error_room_full">This room just filled up.</string>
+    <string name="error_room_not_found">This room no longer exists.</string>
+    <string name="error_room_start_in_past">Choose a time in the future.</string>
+    <string name="error_unauthorized">Please log in again.</string>
 
-    <!-- Bottom navigation (Figma tab names) -->
-    <string name="nav_home">Explore</string>
-    <string name="nav_chats">My chats</string>
-    <string name="nav_friends">Friends</string>
-    <string name="nav_my">My campus</string>
+    <string name="footer_trust">A campus community built on trust.</string>
 
-    <!-- Server address -->
-    <string name="server_button">Server</string>
-    <string name="server_title">Server address</string>
-    <string name="server_current">Server: %1$s</string>
-    <string name="server_help">Emulator: 10.0.2.2:8080. Phone on the same Wi-Fi: the PC address shown by server-run.ps1. Or the deployed server.</string>
-    <string name="server_hint">192.168.0.12:8080</string>
-    <string name="server_invalid">Enter an address like 192.168.0.12:8080</string>
-    <string name="server_use_emulator">Use the emulator address</string>
-    <string name="server_reset">Reset to the default</string>
-
-    <!-- Login and create account -->
-    <string name="login_subtitle">Make friends on campus</string>
     <string name="field_email">Email</string>
-    <string name="field_password">Password</string>
-    <string name="field_password_confirm">Confirm password</string>
-    <string name="login_button">Log in</string>
-    <string name="login_to_signup">New here? Create an account</string>
-    <string name="login_error_empty">Enter your email and password.</string>
-    <string name="login_error_credentials">Wrong email or password.</string>
-    <string name="signup_title">Create account</string>
-    <string name="signup_step">Step %1$d of %2$d</string>
-    <string name="signup_password_rule">At least 8 characters</string>
-    <string name="signup_terms">I agree to the terms of service and the privacy policy</string>
-    <string name="signup_button">Create account</string>
-    <string name="signup_to_login">Already have an account? Log in</string>
-    <string name="signup_error_email">Enter a valid email address.</string>
-    <string name="signup_error_password">The password must be at least 8 characters.</string>
-    <string name="signup_error_mismatch">The passwords do not match.</string>
-    <string name="signup_error_terms">Please agree to the terms.</string>
-    <string name="signup_error_taken">This email is already registered.</string>
-
-    <!-- Profile setup -->
-    <string name="profile_setup_title">Your profile</string>
-    <string name="profile_setup_body">Other students see this when you join meetups.</string>
-    <string name="field_name">Name (as on your student ID)</string>
+    <string name="field_email_placeholder">you@university.ac.kr</string>
+    <string name="field_languages">Languages</string>
+    <string name="field_languages_choose">Choose languages</string>
+    <string name="field_languages_helper">Choose all that apply. Tap to edit languages.</string>
+    <string name="field_major">Major</string>
+    <string name="field_major_placeholder">Media &amp; Communication</string>
+    <string name="field_name">Name</string>
+    <string name="field_name_placeholder">Jamie Lee</string>
     <string name="field_nationality">Nationality</string>
     <string name="field_nationality_choose">Choose your country</string>
-    <string name="field_nationality_value">Nationality: %1$s</string>
-    <string name="field_major">Major</string>
-    <string name="field_languages">Languages you speak</string>
-    <string name="country_search">Search</string>
+    <string name="field_password">Password</string>
+    <string name="field_required">Required</string>
+
+    <string name="password_hide">Hide</string>
+    <string name="password_show">Show</string>
+
+    <string name="step_account">Account</string>
+    <string name="step_approval">Approval</string>
+    <string name="step_profile">Profile</string>
+    <string name="step_verify">Verify</string>
+
+    <string name="signup_step">Step %1$d of %2$d</string>
+
+    <string name="splash_footer">A new place. A familiar feeling.</string>
+
+    <string name="onboarding_footer">Your new campus chapter starts here.</string>
+    <string name="onboarding_meet_body">Turn a campus chat into a coffee, a study session, or your first adventure in Korea.</string>
+    <string name="onboarding_meet_caption">Small plans. Real connections.</string>
+    <string name="onboarding_meet_card_place">Meet at the main gate</string>
+    <string name="onboarding_meet_card_time">Friday · 3:00 PM</string>
+    <string name="onboarding_meet_card_title">Campus coffee walk</string>
+    <string name="onboarding_meet_title">Meet for real</string>
+    <string name="onboarding_people_body">New to Korea? Meet students who share your interests, your language, or your curiosity.</string>
+    <string name="onboarding_people_card_body">Different places. Shared interests.</string>
+    <string name="onboarding_people_card_title">Coffee &amp; Korean practice</string>
+    <string name="onboarding_people_title">Find your people</string>
+    <string name="onboarding_skip">Skip</string>
+
+    <string name="login_button">Log in</string>
+    <string name="login_error_credentials">Wrong email or password.</string>
+    <string name="login_error_empty">Enter your password.</string>
+    <string name="login_new_here">New to Campus Hangout?</string>
+    <string name="login_password_placeholder">Enter your password</string>
+    <string name="login_sign_up">Sign up</string>
+    <string name="login_subtitle">Your campus community is one hello away.</string>
+    <string name="login_subtitle_short">Make friends on campus.</string>
+    <string name="login_title">Welcome back</string>
+
+    <string name="signup_email_helper">Use an email address you can access.</string>
+    <string name="signup_error_email">Enter a valid email address.</string>
+    <string name="signup_error_password">Use at least 8 characters, including a number.</string>
+    <string name="signup_error_taken">This email is already registered.</string>
+    <string name="signup_header">Your campus starts here</string>
+    <string name="signup_password_placeholder">Create a password</string>
+    <string name="signup_password_rule">Use at least 8 characters, including a number.</string>
+    <string name="signup_subtitle">A few details, then a whole new community.</string>
+    <string name="signup_terms">By continuing, you agree to our Terms of Service and Privacy Policy.</string>
+    <string name="signup_title">Create account</string>
+    <string name="signup_to_login">Already have an account? Log in</string>
+
     <string name="profile_error_required">Fill in your name, nationality, major and at least one language.</string>
+    <string name="profile_setup_header">Help your future friends get to know you.</string>
+    <string name="profile_setup_title">Your profile</string>
 
-    <!-- Student ID verification -->
-    <string name="student_id_title">Verify your student ID</string>
-    <string name="student_id_body">Upload a photo of your CAU student ID. An admin checks it and then activates your account. The photo is deleted after the review.</string>
-    <string name="student_id_pick">Choose a photo</string>
-    <string name="student_id_change">Choose another photo</string>
+    <string name="languages_body">Choose the languages you\'re comfortable using. Learning counts, too.</string>
+    <string name="languages_title">Languages you use</string>
+
+    <string name="student_id_add">Add your student ID</string>
+    <string name="student_id_body">Upload your student ID so we can keep Campus Hangout welcoming and trusted.</string>
+    <string name="student_id_change">Choose another file</string>
+    <string name="student_id_check_body">Check that your name and photo are easy to read before you submit.</string>
+    <string name="student_id_check_title">Looking good?</string>
+    <string name="student_id_file_chosen">Photo chosen</string>
+    <string name="student_id_footer">Your ID is only used for verification.</string>
+    <string name="student_id_header">A community of real students</string>
+    <string name="student_id_pick">Choose image file</string>
     <string name="student_id_preview">Chosen student ID photo</string>
-    <string name="student_id_submit">Submit</string>
-    <string name="student_id_rejected">Your previous photo was rejected: %1$s</string>
-    <string name="student_id_rejected_no_reason">Your previous photo was rejected. Please upload a clearer one.</string>
+    <string name="student_id_rejected_body">We couldn\'t verify your student ID. Choose a clearer image and submit it again.</string>
+    <string name="student_id_rejected_box">Verification rejected</string>
+    <string name="student_id_rejected_no_reason">Your photo could not be read.</string>
+    <string name="student_id_rejected_title">Upload a clearer image</string>
+    <string name="student_id_rules">JPG or PNG · Up to 10 MB</string>
+    <string name="student_id_submit">Submit for review</string>
+    <string name="student_id_tip_body">Choose a clear image of your current student ID. Show all four corners, your name and photo.</string>
+    <string name="student_id_tip_title">Name and photo must be visible</string>
+    <string name="student_id_title">Verify student ID</string>
+    <string name="student_id_unreadable_body">Choose a JPG or PNG image up to 10 MB. Other file types and larger files can\'t be uploaded.</string>
+    <string name="student_id_unreadable_title">This image can\'t be uploaded</string>
 
-    <!-- Waiting and offline -->
+    <string name="waiting_bar_title">Student verification</string>
+    <string name="waiting_body">You\'re all set for now. We\'re checking your student ID. Tap Check again for an update.</string>
+    <string name="waiting_check">Check again</string>
+    <string name="waiting_footer">Your account opens as soon as you\'re approved.</string>
+    <string name="waiting_in_progress">Review in progress</string>
+    <string name="waiting_step_approved">Approved</string>
+    <string name="waiting_step_approved_body">Next up: your campus community.</string>
+    <string name="waiting_step_review">Under review</string>
+    <string name="waiting_step_review_body">Our team is checking your details.</string>
+    <string name="waiting_step_submitted">Submitted</string>
+    <string name="waiting_step_submitted_body">Your student ID is safely received.</string>
     <string name="waiting_title">Waiting for approval</string>
-    <string name="waiting_body">An admin is checking your student ID. Come back a bit later and tap Refresh.</string>
-    <string name="offline_title">Cannot reach the server</string>
-    <string name="offline_body">Server: %1$s</string>
 
-    <!-- Explore -->
+    <string name="offline_body">Connect to the internet and try again. Your account has not been changed.</string>
+    <string name="offline_title">You\'re offline</string>
+
+    <string name="expired_body">Your session has ended. Your saved account information is unchanged. Sign in to continue.</string>
+    <string name="expired_button">Sign in again</string>
+    <string name="expired_title">Please sign in again</string>
+
+    <string name="server_button">Server</string>
+    <string name="server_current">Server: %1$s</string>
+    <string name="server_help">Emulator: 10.0.2.2:8080. Phone on a USB cable: run adb reverse tcp:8080 tcp:8080, then use 127.0.0.1:8080. Phone on the same Wi-Fi: the PC address shown by server-run.ps1. Or the deployed server.</string>
+    <string name="server_hint">192.168.0.12:8080</string>
+    <string name="server_invalid">Enter an address like 192.168.0.12:8080</string>
+    <string name="server_reset">Reset to the default</string>
+    <string name="server_title">Server address</string>
+    <string name="server_use_emulator">Use the emulator address</string>
+    <string name="server_use_usb">Use a USB cable (adb reverse)</string>
+
+    <string name="nav_chats">My chats</string>
+    <string name="nav_friends">Meet people</string>
+    <string name="nav_home">Explore</string>
+    <string name="nav_my">My campus</string>
+
+    <string name="home_category_rooms">%1$s rooms</string>
+    <string name="home_empty_body">Be the first: a small plan can start a great friendship.</string>
+    <string name="home_empty_title">No hangouts yet</string>
+    <string name="home_error_title">Couldn\'t load hangouts</string>
+    <string name="home_for_you">Rooms for you</string>
+    <string name="home_popular">Popular this week</string>
+    <string name="home_position">%1$d / %2$d</string>
     <string name="home_title">Explore rooms</string>
-    <string name="home_empty_title">No meetups yet</string>
-    <string name="home_empty_body">Upcoming meetups will show up here.</string>
-    <string name="home_error_title">Could not load meetups</string>
+
     <string name="category_all">All</string>
-    <string name="room_members">%1$d/%2$d people</string>
-    <string name="room_status_full">Full</string>
-    <string name="room_status_ended">Ended</string>
+
+    <string name="hero_all_body">Small plans. New faces. A little more like home.</string>
+    <string name="hero_all_title">Who\'s hanging out today?</string>
+    <string name="hero_campus_body">Meet the people who make campus feel familiar.</string>
+    <string name="hero_campus_title">Feel a little more at home</string>
+    <string name="hero_food_body">Explore campus, one shared meal at a time.</string>
+    <string name="hero_food_title">Good food, new friends</string>
+    <string name="hero_hobby_body">Make time for films, music and creative company.</string>
+    <string name="hero_hobby_title">Share what you love</string>
+    <string name="hero_sports_body">Find company for an easy run, walk or game.</string>
+    <string name="hero_sports_title">A little fresh air, together</string>
+    <string name="hero_study_body">Find a study partner or practise a new language.</string>
+    <string name="hero_study_title">Learn together, grow together</string>
+    <string name="hero_travel_body">Small adventures around Seoul, with new company.</string>
+    <string name="hero_travel_title">See somewhere new together</string>
+
+    <string name="room_about_plan">A little about the plan</string>
+    <string name="room_ask_to_join">Ask to join</string>
+    <string name="room_cancel_request">Cancel request</string>
+    <string name="room_count">%1$d/%2$d</string>
+    <string name="room_details_title">Room details</string>
+    <string name="room_form_anonymous_help">Everyone joins with a nickname. Real names stay hidden.</string>
+    <string name="room_form_category">Category · choose one</string>
+    <string name="room_form_category_error">Choose a category.</string>
+    <string name="room_form_check">Check your room details: the marked fields need a value.</string>
+    <string name="room_form_counter">%1$d / %2$d characters</string>
+    <string name="room_form_date">Date</string>
+    <string name="room_form_description">Description</string>
+    <string name="room_form_description_help">English and Korean beginners are welcome.</string>
+    <string name="room_form_description_placeholder">New to Seoul? Let\'s share snacks by the river.</string>
+    <string name="room_form_identity">How people appear</string>
+    <string name="room_form_intro">A small plan can start a great friendship. Everyone is welcome.</string>
+    <string name="room_form_location">Location</string>
+    <string name="room_form_location_placeholder">Yeouinaru Station, Exit 2</string>
+    <string name="room_form_people">People</string>
+    <string name="room_form_people_help">Including you, %1$d to %2$d people.</string>
+    <string name="room_form_people_value">%1$d people</string>
+    <string name="room_form_real_name_help">Members see each other\'s profile names.</string>
+    <string name="room_form_save">Save changes</string>
+    <string name="room_form_time">Time · KST</string>
+    <string name="room_form_title">Room title</string>
+    <string name="room_form_title_placeholder">Han River picnic this Sat</string>
+    <string name="room_form_visible">Your room will be visible to verified students.</string>
+    <string name="room_form_when_error">Choose a time in the future.</string>
+    <string name="room_full">Room is full</string>
+    <string name="room_host_anonymous">Anonymous room</string>
+    <string name="room_host_line">%1$s · Host</string>
+    <string name="room_host_name">Host · %1$s</string>
+    <string name="room_host_verified">Verified university student</string>
+    <string name="room_join">Join</string>
+    <string name="room_join_hangout">Join hangout</string>
+    <string name="room_joined_open_chat">Joined · Open chat</string>
+    <string name="room_load_error">Couldn\'t load this room</string>
+    <string name="room_menu">Room menu</string>
+    <string name="room_menu_cancel">Cancel hangout</string>
+    <string name="room_menu_edit">Edit room</string>
+    <string name="room_menu_leave">Leave</string>
+    <string name="room_menu_participants">Participants</string>
+    <string name="room_note_approval">The host will review your request.</string>
+    <string name="room_note_canceled">The host canceled this hangout.</string>
+    <string name="room_note_ended">This hangout has ended.</string>
+    <string name="room_note_full">All %1$d places are taken. Explore another room.</string>
+    <string name="room_note_join">Join now · Group chat opens immediately.</string>
+    <string name="room_note_member">You\'re a member · Group chat is ready.</string>
+    <string name="room_note_pending">Your request is waiting for the host.</string>
+    <string name="room_open_chat">Open room chat</string>
+    <string name="room_participants_count">Participants · %1$d</string>
+    <string name="room_participants_full">%1$d/%2$d participants · Full</string>
+    <string name="room_participants_spots">%1$d/%2$d participants · %3$d spots left</string>
+    <string name="room_ready_body">Invite people to a small plan.</string>
+    <string name="room_ready_title">Your room is ready</string>
+    <string name="room_requested">Requested</string>
     <string name="room_status_canceled">Canceled</string>
+    <string name="room_status_ended">Ended</string>
+    <string name="room_status_full">Full</string>
     <string name="room_tag_anonymous">Anonymous</string>
-    <string name="room_tag_approval">Host approval</string>
-    <string name="room_my_host">Hosting</string>
-    <string name="room_my_member">Joined</string>
-    <string name="room_my_pending">Requested</string>
+    <string name="room_tag_real_name">Real-name</string>
+    <string name="room_time_kst">%1$s KST</string>
+    <string name="room_view_my_room">View my room</string>
 
-    <!-- My chats -->
+    <string name="leave_body">You\'ll leave %1$s and stop receiving messages. You can rejoin only while a place is available.</string>
+    <string name="leave_confirm">Leave</string>
+    <string name="leave_title">Leave this room?</string>
+
+    <string name="cancel_room_body">Members will see that it\'s canceled. This can\'t be undone.</string>
+    <string name="cancel_room_confirm">Cancel hangout</string>
+    <string name="cancel_room_keep">Keep it</string>
+    <string name="cancel_room_title">Cancel this hangout?</string>
+
+    <string name="identity_body">This is an anonymous room. Pick a nickname; others won\'t see your real name.</string>
+    <string name="identity_nickname">Nickname</string>
+    <string name="identity_nickname_rule">%1$d to %2$d characters</string>
+    <string name="identity_title">Choose your identity</string>
+
+    <string name="joined_body">You joined with your profile name.</string>
+    <string name="joined_body_nickname">You joined as %1$s.</string>
+    <string name="joined_line">%1$d/%2$d participants · Say hello to the group.</string>
+    <string name="joined_title">You\'re in!</string>
+
+    <string name="chat_coming_soon">Group chat opens in the next update.</string>
+    <string name="chats_body">Chats open after joining a hangout or replying to a Knock.</string>
+    <string name="chats_empty_body">No conversations yet. Join a hangout and meet someone who shares your interests.</string>
+    <string name="chats_empty_title">Your next hello is waiting</string>
+    <string name="chats_explore">Explore hangouts</string>
+    <string name="chats_header">A little closer to your people</string>
     <string name="chats_title">My chats</string>
-    <string name="chats_empty_title">No conversations yet</string>
-    <string name="chats_empty_body">Join a meetup from Explore and its chat will show up here.</string>
 
-    <!-- Friends -->
-    <string name="friends_title">Find friends</string>
-    <string name="friends_empty_title">Find your buddy</string>
-    <string name="friends_empty_body">Students who share your interests and languages will be recommended here.</string>
+    <string name="create_room_title">Create room</string>
 
-    <!-- My campus -->
+    <string name="edit_profile_coming_soon">Profile editing opens in the next update.</string>
+    <string name="edit_room_title">Edit room</string>
+
+    <string name="search_again">Try another search</string>
+    <string name="search_body">Search by a room title or shared interest.</string>
+    <string name="search_button">Search</string>
+    <string name="search_explore_all">Explore all rooms</string>
+    <string name="search_none_body">No hangouts match “%1$s”. Try another keyword or explore a category.</string>
+    <string name="search_none_title">No rooms found</string>
+    <string name="search_placeholder">Han River picnic</string>
+    <string name="search_results_for">Results for “%1$s”</string>
+    <string name="search_title">Search rooms</string>
+    <string name="search_try_category">Try a category</string>
+
+    <string name="my_edit_profile">Edit profile</string>
+    <string name="my_edit_profile_sub">Status message, color and interests</string>
+    <string name="my_footer">Campus Hangout · A community built on trust</string>
+    <string name="my_interests">Interests</string>
+    <string name="my_interests_empty">No interests yet.</string>
+    <string name="my_rooms_empty_body">Join a hangout to see it here. You can also create a plan from Home.</string>
+    <string name="my_rooms_empty_title">No rooms yet</string>
+    <string name="my_rooms_sub">Joined and hosting</string>
+    <string name="my_rooms_title">My rooms</string>
     <string name="my_title">My campus</string>
-    <string name="my_bio">About me</string>
+
+    <string name="participants_host">Host</string>
+    <string name="participants_note">Profiles are visible to room members only.</string>
+    <string name="participants_title">Participants (%1$d)</string>
+    <string name="participants_you">You</string>
+
+    <string name="friends_empty_body">Students who share your interests and languages, and their Knocks, will show up here in the next update.</string>
+    <string name="friends_empty_title">Your next campus connection</string>
+    <string name="friends_title">Meet people</string>
+
+    <string name="help_back">Back to profile</string>
+    <string name="help_intro">Meet in a public place, respect boundaries and keep personal information private.</string>
+    <string name="help_leave_body">Open the room menu and choose Leave. You can rejoin if a place is still available.</string>
+    <string name="help_leave_title">Leave whenever you need to</string>
+    <string name="help_report_body">In a group chat, open Menu → Report. For a Knock, open the message request → Report request.</string>
+    <string name="help_report_title">Report a problem</string>
+    <string name="help_sub">We\'re here for you</string>
+    <string name="help_title">Help &amp; Safety</string>
+
+    <string name="logout_body">You can sign in again to return to your rooms and conversations.</string>
+    <string name="logout_title">Log out?</string>
+
+    <string name="country_search">Search</string>
+
+    <plurals name="home_room_count">
+        <item quantity="one">%d room</item>
+        <item quantity="other">%d rooms</item>
+    </plurals>
 </resources>

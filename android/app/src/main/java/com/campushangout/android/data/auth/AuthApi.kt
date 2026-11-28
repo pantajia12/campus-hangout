@@ -34,6 +34,9 @@ interface AuthApi {
     @GET("api/languages")
     suspend fun languages(): Response<ApiEnvelope<List<Option>>>
 
+    @GET("api/interests")
+    suspend fun interests(): Response<ApiEnvelope<List<Option>>>
+
     @Multipart
     @POST("api/student-verifications")
     suspend fun submitStudentId(@Part file: MultipartBody.Part): Response<ApiEnvelope<StudentVerification>>

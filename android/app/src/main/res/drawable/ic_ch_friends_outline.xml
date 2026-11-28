@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "friends_outline" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-404"
+        android:translateY="-464">
+        <path
+            android:pathData="M422.001 485C422.001 482.878 421.158 480.843 419.657 479.343C418.157 477.843 416.122 477 414 477M414 477C411.878 477 409.843 477.843 408.343 479.343C406.842 480.843 405.999 482.878 405.999 485M414 477C416.762 477 419 474.761 419 472C419 469.239 416.762 467 414 467C411.238 467 408.999 469.239 408.999 472C408.999 474.761 411.238 477 414 477ZM426.001 484C426.001 480.63 424.001 477.5 422 476C422.658 475.507 423.184 474.859 423.531 474.114C423.879 473.37 424.037 472.551 423.993 471.73C423.948 470.909 423.702 470.112 423.276 469.409C422.85 468.707 422.257 468.119 421.55 467.7"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

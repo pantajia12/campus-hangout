@@ -64,6 +64,12 @@ fun ServerSettingsDialog(onDismiss: () -> Unit) {
                     Text(stringResource(R.string.server_use_emulator))
                 }
                 TextButton(onClick = {
+                    text = ServerConfig.USB_URL
+                    invalid = false
+                }) {
+                    Text(stringResource(R.string.server_use_usb))
+                }
+                TextButton(onClick = {
                     session.changeServerInBackground(null)
                     onDismiss()
                 }) {

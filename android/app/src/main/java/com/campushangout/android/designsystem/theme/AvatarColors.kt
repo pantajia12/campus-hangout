@@ -2,12 +2,15 @@ package com.campushangout.android.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Avatar colors 1..4 (server field "avatarColor"). Keep in sync with the Figma avatar palette.
-private val AvatarPalette = listOf(
-    Blue500,
-    Coral500,
-    Color(0xFF2E9E78),
-    Color(0xFF8C6BEA),
-)
+/** Avatar fill and text color for a profile color index (1..4, chosen in the profile). */
+fun avatarColors(index: Int): Pair<Color, Color> = when (index) {
+    2 -> Sky300 to Navy800
+    3 -> Mint200 to Ink900
+    4 -> Lavender200 to Ink900
+    else -> Coral200 to Coral900
+}
 
-fun avatarColor(index: Int): Color = AvatarPalette[((index - 1).mod(AvatarPalette.size))]
+/** The fill alone, for color pickers. */
+fun avatarColor(index: Int): Color = avatarColors(index).first
+
+const val AVATAR_COLOR_COUNT = 4

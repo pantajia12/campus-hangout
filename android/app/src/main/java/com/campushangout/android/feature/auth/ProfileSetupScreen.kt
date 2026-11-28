@@ -1,45 +1,44 @@
 package com.campushangout.android.feature.auth
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -56,7 +55,14 @@ import com.campushangout.android.core.ui.allCountries
 import com.campushangout.android.core.ui.asString
 import com.campushangout.android.core.ui.toUiText
 import com.campushangout.android.data.auth.AuthRepository
+import com.campushangout.android.designsystem.component.ChButton
+import com.campushangout.android.designsystem.component.ChButtonStyle
+import com.campushangout.android.designsystem.component.ChChoiceRow
 import com.campushangout.android.designsystem.component.ChErrorText
+import com.campushangout.android.designsystem.component.ChIcons
+import com.campushangout.android.designsystem.component.ChScreenHeader
+import com.campushangout.android.designsystem.component.ChSignupStepper
+import com.campushangout.android.designsystem.component.ChTextField
 import com.campushangout.android.designsystem.component.ChTopAppBar
 import com.campushangout.android.designsystem.theme.Spacing
 import com.campushangout.android.ui.LocalAppContainer
@@ -74,6 +80,7 @@ data class ProfileSetupUiState(
     val selectedLanguageIds: Set<Long> = emptySet(),
     val loadingLanguages: Boolean = true,
     val submitting: Boolean = false,
+    val showErrors: Boolean = false,
     val error: UiText? = null,
 )
 
@@ -113,7 +120,7 @@ class ProfileSetupViewModel(
         if (current.submitting) return
         val country = current.country
         if (current.name.isBlank() || country == null || current.major.isBlank() || current.selectedLanguageIds.isEmpty()) {
-            _state.update { it.copy(error = UiText.Res(R.string.profile_error_required)) }
+            _state.update { it.copy(showErrors = true, error = UiText.Res(R.string.profile_error_required)) }
             return
         }
         _state.update { it.copy(submitting = true, error = null) }
@@ -133,8 +140,7 @@ class ProfileSetupViewModel(
     }
 }
 
-/** Figma "Your profile" (step 2 of 4). */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+/** Figma A10 "Your profile" (step 2 of 4) and A25 "Languages you use". */
 @Composable
 fun ProfileSetupScreen(me: Me) {
     val container = LocalAppContainer.current
@@ -143,87 +149,76 @@ fun ProfileSetupScreen(me: Me) {
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showCountries by rememberSaveable { mutableStateOf(false) }
+    var showLanguages by rememberSaveable { mutableStateOf(false) }
+    val required = stringResource(R.string.field_required)
+    val languageNames = state.languages.filter { it.id in state.selectedLanguageIds }.joinToString(", ") { it.name }
 
-    Scaffold(topBar = { ChTopAppBar(title = stringResource(R.string.profile_setup_title)) }) { padding ->
+    Scaffold(
+        topBar = { ChTopAppBar(title = stringResource(R.string.profile_setup_title)) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
+                .padding(horizontal = Spacing.screen, vertical = Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            Text(
-                text = stringResource(R.string.signup_step, 2, 4),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = stringResource(R.string.profile_setup_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedTextField(
+            ChSignupStepper(current = 1)
+            ChScreenHeader(title = stringResource(R.string.profile_setup_header), subtitle = null)
+            ChTextField(
                 value = state.name,
                 onValueChange = viewModel::onNameChange,
-                label = { Text(stringResource(R.string.field_name)) },
-                singleLine = true,
+                label = stringResource(R.string.field_name),
+                placeholder = stringResource(R.string.field_name_placeholder),
+                error = if (state.showErrors && state.name.isBlank()) required else null,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedButton(onClick = { showCountries = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = state.country?.let { stringResource(R.string.field_nationality_value, it.name) }
-                        ?: stringResource(R.string.field_nationality_choose),
-                )
-            }
-            OutlinedTextField(
+            ChTextField(
+                value = state.country?.name.orEmpty(),
+                onValueChange = {},
+                label = stringResource(R.string.field_nationality),
+                placeholder = stringResource(R.string.field_nationality_choose),
+                error = if (state.showErrors && state.country == null) required else null,
+                trailing = { Icon(painterResource(ChIcons.ChevronDown), contentDescription = null) },
+                onClick = { showCountries = true },
+            )
+            ChTextField(
                 value = state.major,
                 onValueChange = viewModel::onMajorChange,
-                label = { Text(stringResource(R.string.field_major)) },
-                singleLine = true,
+                label = stringResource(R.string.field_major),
+                placeholder = stringResource(R.string.field_major_placeholder),
+                error = if (state.showErrors && state.major.isBlank()) required else null,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth(),
             )
-            Text(stringResource(R.string.field_languages), style = MaterialTheme.typography.titleSmall)
-            if (state.loadingLanguages) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp))
-            } else {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                ) {
-                    state.languages.forEach { language ->
-                        FilterChip(
-                            selected = language.id in state.selectedLanguageIds,
-                            onClick = { viewModel.toggleLanguage(language.id) },
-                            label = { Text(language.name) },
-                        )
+            ChTextField(
+                value = languageNames,
+                onValueChange = {},
+                label = stringResource(R.string.field_languages),
+                placeholder = stringResource(R.string.field_languages_choose),
+                helper = stringResource(R.string.field_languages_helper),
+                error = if (state.showErrors && state.selectedLanguageIds.isEmpty()) required else null,
+                trailing = {
+                    if (state.loadingLanguages) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(painterResource(ChIcons.ChevronDown), contentDescription = null)
                     }
-                }
-                if (state.languages.isEmpty()) {
-                    TextButton(onClick = viewModel::loadLanguages) { Text(stringResource(R.string.action_retry)) }
-                }
-            }
+                },
+                onClick = {
+                    if (state.languages.isEmpty()) viewModel.loadLanguages() else showLanguages = true
+                },
+            )
             state.error?.let { ChErrorText(it.asString()) }
-            Spacer(Modifier.height(Spacing.xs))
-            Button(
-                onClick = viewModel::submit,
-                enabled = !state.submitting,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-            ) {
-                if (state.submitting) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(stringResource(R.string.action_next))
-                }
-            }
-            TextButton(
+            Spacer(Modifier.height(Spacing.lg))
+            ChButton(text = stringResource(R.string.action_next), onClick = viewModel::submit, loading = state.submitting)
+            ChButton(
+                text = stringResource(R.string.action_logout),
                 onClick = container.sessionManager::signOut,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            ) {
-                Text(stringResource(R.string.action_logout))
-            }
+                style = ChButtonStyle.Text,
+            )
         }
     }
 
@@ -235,6 +230,43 @@ fun ProfileSetupScreen(me: Me) {
             },
             onDismiss = { showCountries = false },
         )
+    }
+    if (showLanguages) {
+        LanguagesDialog(
+            languages = state.languages,
+            selected = state.selectedLanguageIds,
+            onToggle = viewModel::toggleLanguage,
+            onDone = { showLanguages = false },
+        )
+    }
+}
+
+/** Figma A25 "Languages you use", shown full screen. */
+@Composable
+private fun LanguagesDialog(languages: List<Option>, selected: Set<Long>, onToggle: (Long) -> Unit, onDone: () -> Unit) {
+    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .safeDrawingPadding()
+                .padding(horizontal = Spacing.screen, vertical = Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            ChScreenHeader(
+                title = stringResource(R.string.languages_title),
+                subtitle = stringResource(R.string.languages_body),
+            )
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                items(languages, key = { it.id }) { language ->
+                    ChChoiceRow(text = language.name, selected = language.id in selected, onClick = { onToggle(language.id) })
+                }
+            }
+            ChButton(text = stringResource(R.string.action_done), onClick = onDone)
+        }
     }
 }
 
@@ -249,15 +281,14 @@ private fun CountryPickerDialog(onPick: (Country) -> Unit, onDismiss: () -> Unit
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.field_nationality_choose)) },
+        title = { Text(stringResource(R.string.field_nationality_choose), style = MaterialTheme.typography.titleMedium) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                OutlinedTextField(
+                ChTextField(
                     value = query,
                     onValueChange = { query = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.country_search)) },
-                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = stringResource(R.string.country_search),
+                    trailing = { Icon(painterResource(ChIcons.Search), contentDescription = null) },
                 )
                 LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                     items(filtered, key = { it.code }) { country ->
@@ -275,5 +306,7 @@ private fun CountryPickerDialog(onPick: (Country) -> Unit, onDismiss: () -> Unit
         },
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        containerColor = MaterialTheme.colorScheme.surface,
     )
 }
+

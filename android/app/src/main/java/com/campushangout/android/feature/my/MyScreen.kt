@@ -1,21 +1,24 @@
 package com.campushangout.android.feature.my
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,76 +26,218 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.campushangout.android.R
 import com.campushangout.android.core.model.Me
+import com.campushangout.android.core.model.Option
+import com.campushangout.android.core.network.ApiResult
 import com.campushangout.android.core.ui.countryName
+import com.campushangout.android.data.auth.AuthRepository
 import com.campushangout.android.designsystem.component.ChAvatar
+import com.campushangout.android.designsystem.component.ChButton
+import com.campushangout.android.designsystem.component.ChButtonStyle
+import com.campushangout.android.designsystem.component.ChDialog
+import com.campushangout.android.designsystem.component.ChIcons
+import com.campushangout.android.designsystem.component.ChListRow
 import com.campushangout.android.designsystem.component.ChTopAppBar
 import com.campushangout.android.designsystem.theme.Spacing
 import com.campushangout.android.feature.auth.ServerSettingsDialog
 import com.campushangout.android.ui.LocalAppContainer
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-/** My campus tab: profile summary, server address and logout. Profile editing comes next. */
+/** Interest and language names, so the profile shows words instead of ids. */
+class MyViewModel(private val auth: AuthRepository) : ViewModel() {
+    private val _interests = MutableStateFlow<List<Option>>(emptyList())
+    val interests: StateFlow<List<Option>> = _interests.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val result = auth.interests()
+            if (result is ApiResult.Success) _interests.value = result.data
+        }
+    }
+}
+
+/** Navigation out of My campus. */
+data class MyActions(
+    val myRooms: () -> Unit,
+    val help: () -> Unit,
+    val showMessage: (String) -> Unit,
+)
+
+/** Figma "My campus": profile card, interests, menu and log out (A24). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MyScreen(me: Me, modifier: Modifier = Modifier) {
-    val session = LocalAppContainer.current.sessionManager
+fun MyScreen(me: Me, actions: MyActions, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
+    val session = container.sessionManager
+    val viewModel: MyViewModel = viewModel { MyViewModel(container.authRepository) }
+    val allInterests by viewModel.interests.collectAsStateWithLifecycle()
     val serverUrl by session.serverUrl.collectAsStateWithLifecycle()
     var showServerDialog by rememberSaveable { mutableStateOf(false) }
+    var showLogout by rememberSaveable { mutableStateOf(false) }
     val profile = me.profile
     val name = profile?.name ?: me.email
+    val interests = allInterests.filter { it.id in profile?.interestIds.orEmpty() }
+    val editSoon = stringResource(R.string.edit_profile_coming_soon)
 
-    Column(modifier = modifier.fillMaxSize()) {
-        ChTopAppBar(title = stringResource(R.string.my_title))
+    Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        ChTopAppBar(title = stringResource(R.string.my_title), large = true)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                .padding(horizontal = Spacing.screen, vertical = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ChAvatar(name = name, colorIndex = profile?.color ?: 1, size = 64.dp)
-                Spacer(Modifier.width(Spacing.lg))
-                Column {
-                    Text(name, style = MaterialTheme.typography.titleLarge)
-                    Text(me.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            HorizontalDivider()
-            InfoRow(stringResource(R.string.field_major), profile?.major.orEmpty())
-            InfoRow(stringResource(R.string.field_nationality), countryName(profile?.nationality))
-            profile?.bio?.takeIf { it.isNotBlank() }?.let { InfoRow(stringResource(R.string.my_bio), it) }
-            HorizontalDivider()
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.server_title), style = MaterialTheme.typography.titleSmall)
+            ProfileCard(
+                name = name,
+                colorIndex = profile?.color ?: 1,
+                line = listOf(profile?.major.orEmpty(), countryName(profile?.nationality)).filter { it.isNotBlank() }.joinToString(" · "),
+                bio = profile?.bio,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(stringResource(R.string.my_interests), style = MaterialTheme.typography.titleSmall)
+                if (interests.isEmpty()) {
                     Text(
-                        text = serverUrl,
+                        stringResource(R.string.my_interests_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        interests.forEach { interest ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(painterResource(ChIcons.Check), contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(Spacing.xs))
+                                Text(interest.name, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
                 }
-                TextButton(onClick = { showServerDialog = true }) { Text(stringResource(R.string.action_change)) }
             }
-            Spacer(Modifier.height(Spacing.md))
-            OutlinedButton(onClick = session::signOut, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.action_logout))
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
+                Column {
+                    ChListRow(
+                        title = stringResource(R.string.my_edit_profile),
+                        subtitle = stringResource(R.string.my_edit_profile_sub),
+                        icon = ChIcons.MyOutline,
+                        onClick = { actions.showMessage(editSoon) },
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ChListRow(
+                        title = stringResource(R.string.my_rooms_title),
+                        subtitle = stringResource(R.string.my_rooms_sub),
+                        icon = ChIcons.HomeOutline,
+                        onClick = actions.myRooms,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ChListRow(
+                        title = stringResource(R.string.help_title),
+                        subtitle = stringResource(R.string.help_sub),
+                        icon = ChIcons.Lock,
+                        onClick = actions.help,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ChListRow(
+                        title = stringResource(R.string.server_title),
+                        subtitle = serverUrl,
+                        icon = ChIcons.Globe,
+                        onClick = { showServerDialog = true },
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ChListRow(
+                        title = stringResource(R.string.action_logout),
+                        icon = ChIcons.Lock,
+                        tint = MaterialTheme.colorScheme.error,
+                        showChevron = false,
+                        onClick = { showLogout = true },
+                    )
+                }
             }
+            Text(
+                text = stringResource(R.string.my_footer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 
     if (showServerDialog) {
         ServerSettingsDialog(onDismiss = { showServerDialog = false })
     }
+    if (showLogout) {
+        ChDialog(
+            title = stringResource(R.string.logout_title),
+            body = stringResource(R.string.logout_body),
+            confirmLabel = stringResource(R.string.action_logout),
+            onConfirm = {
+                showLogout = false
+                session.signOut()
+            },
+            dismissLabel = stringResource(R.string.action_cancel),
+            onDismiss = { showLogout = false },
+            icon = ChIcons.Lock,
+        )
+    }
 }
 
+/** Navy card with the avatar, name, major and country, and the status message. */
 @Composable
-private fun InfoRow(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value.ifBlank { "-" }, style = MaterialTheme.typography.bodyLarge)
+private fun ProfileCard(name: String, colorIndex: Int, line: String, bio: String?) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    ) {
+        Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ChAvatar(name = name, colorIndex = colorIndex, size = 56.dp)
+                Spacer(Modifier.width(Spacing.md))
+                Column {
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (!bio.isNullOrBlank()) Text(bio, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** Figma "Help & Safety". */
+@Composable
+fun HelpScreen(onBack: () -> Unit) {
+    androidx.compose.material3.Scaffold(
+        topBar = { ChTopAppBar(title = stringResource(R.string.help_title), onBack = onBack) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.screen, vertical = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Text(stringResource(R.string.help_intro), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.help_report_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.help_report_body), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.help_leave_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.help_leave_body), style = MaterialTheme.typography.bodyMedium)
+            ChButton(text = stringResource(R.string.help_back), onClick = onBack, style = ChButtonStyle.Secondary)
+        }
     }
 }

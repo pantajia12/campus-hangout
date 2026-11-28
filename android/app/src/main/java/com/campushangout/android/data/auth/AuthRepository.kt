@@ -39,6 +39,8 @@ class AuthRepository(
 
     suspend fun languages(): ApiResult<List<Option>> = apiCall(json) { api.languages() }
 
+    suspend fun interests(): ApiResult<List<Option>> = apiCall(json) { api.interests() }
+
     suspend fun createProfile(body: CreateProfileBody): ApiResult<Me> =
         apiCall(json) { api.createProfile(body) }
 

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "home_outline" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-131"
+        android:translateY="-464">
+        <path
+            android:pathData="M147 484.999V476.999C147 476.734 146.895 476.48 146.707 476.292C146.52 476.105 146.265 475.999 146 475.999H142C141.735 475.999 141.48 476.105 141.293 476.292C141.105 476.48 141 476.734 141 476.999V484.999M135 474C135 473.709 135.063 473.421 135.186 473.157C135.308 472.893 135.487 472.659 135.709 472.472L142.709 466.472C143.07 466.167 143.527 465.999 144 465.999C144.473 465.999 144.93 466.167 145.291 466.472L152.291 472.472C152.513 472.659 152.692 472.893 152.814 473.157C152.937 473.421 153 473.709 153 474V483C153 483.53 152.789 484.039 152.414 484.414C152.039 484.789 151.53 485 151 485H137C136.47 485 135.961 484.789 135.586 484.414C135.211 484.039 135 483.53 135 483V474Z"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

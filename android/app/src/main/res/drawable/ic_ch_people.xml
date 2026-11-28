@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "people" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-267"
+        android:translateY="-540">
+        <path
+            android:pathData="M284 561V559C284 557.939 283.579 556.922 282.829 556.172C282.078 555.421 281.061 555 280 555H274C272.939 555 271.921 555.421 271.171 556.172C270.421 556.922 269.999 557.939 269.999 559V561M284 543.128C284.858 543.35 285.618 543.851 286.16 544.552C286.703 545.253 286.997 546.114 286.997 547C286.997 547.886 286.703 548.747 286.16 549.448C285.618 550.149 284.858 550.65 284 550.872M290.001 561V559C290 558.114 289.705 557.253 289.162 556.552C288.619 555.852 287.859 555.351 287.001 555.13M281 547C281 549.209 279.209 551 277 551C274.79 551 272.999 549.209 272.999 547C272.999 544.791 274.79 543 277 543C279.209 543 281 544.791 281 547Z"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

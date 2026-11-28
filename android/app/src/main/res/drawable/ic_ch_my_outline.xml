@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "my_outline" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-540"
+        android:translateY="-464">
+        <path
+            android:pathData="M552 477C554.761 477 556.999 474.761 556.999 472C556.999 469.239 554.761 467 552 467C549.239 467 547 469.239 547 472C547 474.761 549.239 477 552 477ZM552 477C554.122 477 556.156 477.843 557.656 479.343C559.156 480.843 559.999 482.878 559.999 485M552 477C549.878 477 547.844 477.843 546.344 479.343C544.844 480.843 544.001 482.878 544.001 485"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

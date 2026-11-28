@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FF2F5BEA</color>
+    <!-- Navy of the logo background. -->
+    <color name="ic_launcher_background">#FF01459C</color>
+    <!-- Window background before Compose draws (matches the app background, Figma #EAF7FF). -->
+    <color name="window_background">#FFEAF7FF</color>
 </resources>
