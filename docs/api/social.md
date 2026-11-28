@@ -51,8 +51,12 @@ data class RoomSummary(
     val joinPolicy: String,    // "OPEN" | "APPROVAL"
     val status: String,        // "OPEN" | "FULL" | "ENDED" | "CANCELED"
     val myStatus: String,      // "NONE" | "PENDING" | "MEMBER" | "HOST"
+    val host: MemberView?,     // "Host · name" on the room card (see §3)
+    val memberPreview: List<MemberView>, // up to 3 members, host first, for the avatar stack
 )
 ```
+
+`memberPreview` follows the same privacy rules as the member list: in anonymous rooms only nicknames are shown, and a viewer who is not a member sees initials instead of names (`"J L"`) and no `userId`. The host is always shown by name, as on the details page.
 
 `status`:
 - `OPEN` – people can join
@@ -160,6 +164,7 @@ data class RoomDetail(
     val myNickname: String?,        // my nickname in an anonymous room
     val pendingRequestCount: Int?,  // only for the host, otherwise null
     val createdAt: String,
+    // memberPreview: same as in RoomSummary
 )
 ```
 
