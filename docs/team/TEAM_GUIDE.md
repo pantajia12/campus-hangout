@@ -12,7 +12,8 @@ Deadline: **Thursday, December 10, 2026.** Two weeks. Scope is cut to what we ca
 |---|---|---|
 | Hyeonsu | [@usernamehs](https://github.com/usernamehs) | **Backend – account**: sign-up, login (JWT), student ID verification, admin review, profile, languages, interests |
 | Yechan | [@pantajia12](https://github.com/pantajia12) | **Backend – social**: meetup rooms, group chat (real-time), knocks & friends, reports. **Android**: network layer and every screen that is *not* in Figma (admin screens, etc.) |
-| Håkon | (GitHub username to be added) | **Design & Android UI**: Figma, and every screen that *is* in Figma |
+| Håkon | [@haakmae](https://github.com/haakmae) | **Design & Android UI**: refines the Figma design and builds every screen that *is* in Figma |
+| Jinho Park | [@czat1346](https://github.com/czat1346) | **Design**: created the Figma screens and design system |
 
 Shared (everyone may add to it, nobody rewrites it alone): `server/.../common`, `server/.../contract`, the design system (`android/.../designsystem`), CI, docs.
 
@@ -46,6 +47,8 @@ Shared (everyone may add to it, nobody rewrites it alone): `server/.../common`, 
 
 Keep PRs small (ideally under ~400 changed lines) so reviews take minutes, not days.
 
+**Do not stack PRs.** If your branch starts from another branch that is still an open PR, squash-merging the first PR makes the second one conflict. Either wait until the first PR is merged and then move your commits onto `main` (`git rebase --onto origin/main <old base commit>`), or merge only the top PR (it already contains both) and close the other one.
+
 **Stay up to date** (every day before you start):
 
 ```bash
@@ -68,6 +71,8 @@ Optional body: what changed and why.
 - The PR title uses the same format — it becomes the squash commit message.
 
 **Make sure GitHub knows your commits are yours:** the email in `git config user.email` must be listed (and verified) under GitHub → Settings → Emails. Otherwise your commits do not count as contributions.
+
+**Local tools:** `tools/dev/` has PowerShell scripts that find JDK 21 and Docker on any PC, run the server and the tests, and check the APIs (see `tools/dev/README.md`).
 
 ## 5. Backend rules
 
@@ -96,6 +101,7 @@ server/src/main/kotlin/com/campushangout/server/
   - Start with a **fake** implementation that returns hard-coded data shaped exactly like the API spec, so UI work never waits for the backend.
   - The **real** implementation (Retrofit) is added later by Yechan and swapped in at one place.
 - Models mirror the API JSON (see the Kotlin snippets in [`docs/api/social.md`](../api/social.md)). Dates arrive as ISO-8601 UTC strings; convert to local time only for display.
+- **Server address:** the app must work on the emulator and on real phones. The base URL is configurable (emulator `http://10.0.2.2:8080`, a phone on the same Wi-Fi `http://<PC IPv4>:8080`, or the deployed server); Yechan adds this with the network layer.
 - **No hard-coded UI text:** put every string in `res/values/strings.xml` (English) and `res/values-ko/strings.xml` (Korean).
 - Package per feature: `feature/explore`, `feature/room`, `feature/chat`, `feature/friends`, `feature/mycampus`, `feature/auth`, `feature/admin`.
 
