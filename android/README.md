@@ -29,6 +29,7 @@ The app can talk to any server without a rebuild. The address is chosen in this 
 |---|---|
 | Android emulator | `10.0.2.2:8080` |
 | Phone on the same Wi-Fi as the PC | The PC's address that `tools/dev/server-run.ps1` prints, for example `192.168.0.12:8080`. Run `tools/dev/allow-phone-access.ps1` once (it asks for administrator rights) so Windows Firewall lets the phone in. |
+| Phone on a USB cable (PC without Wi-Fi) | Run `adb reverse tcp:8080 tcp:8080` once per connection, then choose **Use a USB cable** (`127.0.0.1:8080`). |
 | Deployed server | Its `https://` address |
 
 Plain `http://` is allowed only in debug builds. Release builds need `https://`.
@@ -48,7 +49,7 @@ com.campushangout.android
 │   ├── model/                 JSON models, shaped like docs/api
 │   └── ui/                    UiText (error text), formatting helpers
 ├── data/<area>/               <Area>Api (Retrofit) + <Area>Repository (returns ApiResult)
-├── designsystem/              theme and shared Ch* components
+├── designsystem/              Figma design system: theme (colors, Inter, shapes) and shared Ch* components
 ├── navigation/                bottom tabs and the main NavHost
 ├── ui/                        AppRoot (which screen for which session state), CampusHangoutApp (tabs)
 └── feature/<area>/            <Name>Screen + <Name>ViewModel per screen
@@ -61,6 +62,14 @@ Loading → SignedOut (login / create account)
         → NeedsProfile → NeedsStudentId → PendingApproval → Active (main tabs)
         → Offline (saved login, but the server does not answer)
 ```
+
+### Design
+
+- Screens follow the Figma file (account flow A01–A27, service screens 01–39). Use `MaterialTheme` roles and `ChTheme.colors`; never hard-code colors.
+- Build screens from `designsystem/component`: `ChButton` (Primary, Secondary, Tonal, Orange, Text), `ChTextField` (label above), `ChChip`, `ChBadge`, `ChAvatar`, `ChDialog`, `ChStatusPage`, `ChEmptyState`, `ChTopAppBar`.
+- Icons are the Figma set as vector drawables (`res/drawable/ic_ch_*`, see `ChIcons`). The launcher icon and `logo_campus_hangout` come from the Campus Hangout logo.
+- Fonts: Inter (SIL Open Font License, `app/src/main/assets/licenses/Inter-OFL.txt`), subset to Latin. Korean uses the system font.
+- Meetup times are always shown in Korea time (`MEETUP_ZONE`), as in Figma ("Time · KST").
 
 ### Rules
 
