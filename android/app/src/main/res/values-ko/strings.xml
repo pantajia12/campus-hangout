@@ -1,41 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 한국어 문자열. 키를 추가하면 values/strings.xml에도 넣는다. -->
 <resources>
+
+    <!-- App -->
     <string name="app_name">Campus Hangout</string>
 
-    <!-- 하단 탭 -->
-    <string name="nav_home">홈</string>
-    <string name="nav_chats">채팅</string>
+    <!-- Common actions -->
+    <string name="action_back">뒤로</string>
+    <string name="action_cancel">취소</string>
+    <string name="action_change">변경</string>
+    <string name="action_logout">로그아웃</string>
+    <string name="action_next">다음</string>
+    <string name="action_refresh">새로고침</string>
+    <string name="action_retry">다시 시도</string>
+    <string name="action_save">저장</string>
+
+    <!-- Errors (keyed by server error code where possible) -->
+    <string name="error_network">서버에 연결할 수 없어요. 서버 주소와 인터넷 연결을 확인해 주세요.</string>
+    <string name="error_generic">문제가 생겼어요. 다시 시도해 주세요.</string>
+    <string name="error_unauthorized">다시 로그인해 주세요.</string>
+    <string name="error_forbidden">아직 이 작업을 할 수 없어요.</string>
+    <string name="error_invalid_input">입력한 내용을 확인해 주세요.</string>
+    <string name="error_image_unreadable">이 사진을 읽을 수 없어요. 다른 사진을 골라 주세요.</string>
+
+    <!-- Bottom navigation (Figma tab names) -->
+    <string name="nav_home">둘러보기</string>
+    <string name="nav_chats">내 채팅</string>
     <string name="nav_friends">친구</string>
     <string name="nav_my">마이</string>
 
-    <!-- 홈 -->
-    <string name="home_title">채팅방 둘러보기</string>
-    <string name="home_empty_title">아직 채팅방이 없어요</string>
-    <string name="home_empty_body">카테고리별 오픈채팅방이 이곳에 표시될 예정이에요.</string>
+    <!-- Server address -->
+    <string name="server_button">서버</string>
+    <string name="server_title">서버 주소</string>
+    <string name="server_current">서버: %1$s</string>
+    <string name="server_help">에뮬레이터: 10.0.2.2:8080 · 같은 Wi-Fi의 휴대폰: server-run.ps1이 보여 주는 PC 주소 · 또는 배포 서버 주소</string>
+    <string name="server_hint">192.168.0.12:8080</string>
+    <string name="server_invalid">192.168.0.12:8080 같은 형식으로 입력해 주세요</string>
+    <string name="server_use_emulator">에뮬레이터 주소 사용</string>
+    <string name="server_reset">기본값으로 되돌리기</string>
 
-    <!-- 채팅방 카테고리 (임시, Phase 3에서 서버 데이터로 교체) -->
+    <!-- Login and create account -->
+    <string name="login_subtitle">캠퍼스에서 친구를 만나요</string>
+    <string name="field_email">이메일</string>
+    <string name="field_password">비밀번호</string>
+    <string name="field_password_confirm">비밀번호 확인</string>
+    <string name="login_button">로그인</string>
+    <string name="login_to_signup">처음이신가요? 계정 만들기</string>
+    <string name="login_error_empty">이메일과 비밀번호를 입력해 주세요.</string>
+    <string name="login_error_credentials">이메일 또는 비밀번호가 틀렸어요.</string>
+    <string name="signup_title">계정 만들기</string>
+    <string name="signup_step">%2$d단계 중 %1$d단계</string>
+    <string name="signup_password_rule">8자 이상</string>
+    <string name="signup_terms">이용약관과 개인정보 처리방침에 동의합니다</string>
+    <string name="signup_button">계정 만들기</string>
+    <string name="signup_to_login">이미 계정이 있나요? 로그인</string>
+    <string name="signup_error_email">올바른 이메일 주소를 입력해 주세요.</string>
+    <string name="signup_error_password">비밀번호는 8자 이상이어야 해요.</string>
+    <string name="signup_error_mismatch">비밀번호가 서로 달라요.</string>
+    <string name="signup_error_terms">약관에 동의해 주세요.</string>
+    <string name="signup_error_taken">이미 가입된 이메일이에요.</string>
+
+    <!-- Profile setup -->
+    <string name="profile_setup_title">내 프로필</string>
+    <string name="profile_setup_body">모임에 참여하면 다른 학생들에게 보여요.</string>
+    <string name="field_name">이름 (학생증과 같게)</string>
+    <string name="field_nationality">국적</string>
+    <string name="field_nationality_choose">국가 선택</string>
+    <string name="field_nationality_value">국적: %1$s</string>
+    <string name="field_major">전공</string>
+    <string name="field_languages">사용하는 언어</string>
+    <string name="country_search">검색</string>
+    <string name="profile_error_required">이름, 국적, 전공을 입력하고 언어를 하나 이상 골라 주세요.</string>
+
+    <!-- Student ID verification -->
+    <string name="student_id_title">학생증 인증</string>
+    <string name="student_id_body">중앙대 학생증 사진을 올려 주세요. 관리자가 확인하면 계정이 활성화돼요. 사진은 심사가 끝나면 삭제돼요.</string>
+    <string name="student_id_pick">사진 선택</string>
+    <string name="student_id_change">다른 사진 선택</string>
+    <string name="student_id_preview">선택한 학생증 사진</string>
+    <string name="student_id_submit">제출</string>
+    <string name="student_id_rejected">이전 사진이 반려되었어요: %1$s</string>
+    <string name="student_id_rejected_no_reason">이전 사진이 반려되었어요. 더 선명한 사진을 올려 주세요.</string>
+
+    <!-- Waiting and offline -->
+    <string name="waiting_title">승인 대기 중</string>
+    <string name="waiting_body">관리자가 학생증을 확인하고 있어요. 잠시 후 새로고침을 눌러 주세요.</string>
+    <string name="offline_title">서버에 연결할 수 없어요</string>
+    <string name="offline_body">서버: %1$s</string>
+
+    <!-- Explore -->
+    <string name="home_title">모임 둘러보기</string>
+    <string name="home_empty_title">아직 모임이 없어요</string>
+    <string name="home_empty_body">다가오는 모임이 이곳에 표시돼요.</string>
+    <string name="home_error_title">모임을 불러오지 못했어요</string>
     <string name="category_all">전체</string>
-    <string name="category_hobby">취미</string>
-    <string name="category_study">스터디</string>
-    <string name="category_language_exchange">언어교환</string>
-    <string name="category_food">맛집</string>
-    <string name="category_travel">여행</string>
-    <string name="category_sports">운동</string>
-    <string name="category_k_culture">K-컬처</string>
-    <string name="category_campus_life">학교생활</string>
+    <string name="room_members">%1$d/%2$d명</string>
+    <string name="room_status_full">마감</string>
+    <string name="room_status_ended">종료</string>
+    <string name="room_status_canceled">취소됨</string>
+    <string name="room_tag_anonymous">익명</string>
+    <string name="room_tag_approval">방장 승인</string>
+    <string name="room_my_host">내 모임</string>
+    <string name="room_my_member">참여 중</string>
+    <string name="room_my_pending">요청함</string>
 
-    <!-- 채팅 -->
+    <!-- My chats -->
     <string name="chats_title">내 채팅</string>
     <string name="chats_empty_title">참여 중인 대화가 없어요</string>
-    <string name="chats_empty_body">홈에서 채팅방에 들어가면 대화가 이곳에 모여요.</string>
+    <string name="chats_empty_body">둘러보기에서 모임에 참여하면 채팅이 이곳에 모여요.</string>
 
-    <!-- 친구 -->
-    <string name="friends_title">친구</string>
+    <!-- Friends -->
+    <string name="friends_title">친구 찾기</string>
     <string name="friends_empty_title">나와 맞는 친구 찾기</string>
     <string name="friends_empty_body">관심사와 언어가 맞는 친구를 이곳에서 추천해 드릴 예정이에요.</string>
 
-    <!-- 마이 -->
-    <string name="my_title">마이페이지</string>
-    <string name="my_empty_title">프로필 준비 중</string>
-    <string name="my_empty_body">이곳에서 프로필을 꾸미고 관심 분야를 설정할 수 있어요.</string>
+    <!-- My campus -->
+    <string name="my_title">마이 캠퍼스</string>
+    <string name="my_bio">소개</string>
 </resources>

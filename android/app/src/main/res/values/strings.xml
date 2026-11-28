@@ -1,42 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 기본(영어) 문자열. 한국어는 values-ko/strings.xml. 키를 추가하면 두 파일에 모두 넣는다. -->
+<!-- Default (English) strings. Korean is in values-ko/strings.xml. Add every key to both files. -->
 <resources>
+
+    <!-- App -->
     <string name="app_name">Campus Hangout</string>
 
-    <!-- Bottom navigation -->
-    <string name="nav_home">Home</string>
-    <string name="nav_chats">Chats</string>
+    <!-- Common actions -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_change">Change</string>
+    <string name="action_logout">Log out</string>
+    <string name="action_next">Next</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_save">Save</string>
+
+    <!-- Errors (keyed by server error code where possible) -->
+    <string name="error_network">Cannot reach the server. Check the server address and your connection.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_unauthorized">Please log in again.</string>
+    <string name="error_forbidden">You cannot do this yet.</string>
+    <string name="error_invalid_input">Please check what you entered.</string>
+    <string name="error_image_unreadable">This photo cannot be read. Please choose another one.</string>
+
+    <!-- Bottom navigation (Figma tab names) -->
+    <string name="nav_home">Explore</string>
+    <string name="nav_chats">My chats</string>
     <string name="nav_friends">Friends</string>
-    <string name="nav_my">My</string>
+    <string name="nav_my">My campus</string>
 
-    <!-- Home -->
+    <!-- Server address -->
+    <string name="server_button">Server</string>
+    <string name="server_title">Server address</string>
+    <string name="server_current">Server: %1$s</string>
+    <string name="server_help">Emulator: 10.0.2.2:8080. Phone on the same Wi-Fi: the PC address shown by server-run.ps1. Or the deployed server.</string>
+    <string name="server_hint">192.168.0.12:8080</string>
+    <string name="server_invalid">Enter an address like 192.168.0.12:8080</string>
+    <string name="server_use_emulator">Use the emulator address</string>
+    <string name="server_reset">Reset to the default</string>
+
+    <!-- Login and create account -->
+    <string name="login_subtitle">Make friends on campus</string>
+    <string name="field_email">Email</string>
+    <string name="field_password">Password</string>
+    <string name="field_password_confirm">Confirm password</string>
+    <string name="login_button">Log in</string>
+    <string name="login_to_signup">New here? Create an account</string>
+    <string name="login_error_empty">Enter your email and password.</string>
+    <string name="login_error_credentials">Wrong email or password.</string>
+    <string name="signup_title">Create account</string>
+    <string name="signup_step">Step %1$d of %2$d</string>
+    <string name="signup_password_rule">At least 8 characters</string>
+    <string name="signup_terms">I agree to the terms of service and the privacy policy</string>
+    <string name="signup_button">Create account</string>
+    <string name="signup_to_login">Already have an account? Log in</string>
+    <string name="signup_error_email">Enter a valid email address.</string>
+    <string name="signup_error_password">The password must be at least 8 characters.</string>
+    <string name="signup_error_mismatch">The passwords do not match.</string>
+    <string name="signup_error_terms">Please agree to the terms.</string>
+    <string name="signup_error_taken">This email is already registered.</string>
+
+    <!-- Profile setup -->
+    <string name="profile_setup_title">Your profile</string>
+    <string name="profile_setup_body">Other students see this when you join meetups.</string>
+    <string name="field_name">Name (as on your student ID)</string>
+    <string name="field_nationality">Nationality</string>
+    <string name="field_nationality_choose">Choose your country</string>
+    <string name="field_nationality_value">Nationality: %1$s</string>
+    <string name="field_major">Major</string>
+    <string name="field_languages">Languages you speak</string>
+    <string name="country_search">Search</string>
+    <string name="profile_error_required">Fill in your name, nationality, major and at least one language.</string>
+
+    <!-- Student ID verification -->
+    <string name="student_id_title">Verify your student ID</string>
+    <string name="student_id_body">Upload a photo of your CAU student ID. An admin checks it and then activates your account. The photo is deleted after the review.</string>
+    <string name="student_id_pick">Choose a photo</string>
+    <string name="student_id_change">Choose another photo</string>
+    <string name="student_id_preview">Chosen student ID photo</string>
+    <string name="student_id_submit">Submit</string>
+    <string name="student_id_rejected">Your previous photo was rejected: %1$s</string>
+    <string name="student_id_rejected_no_reason">Your previous photo was rejected. Please upload a clearer one.</string>
+
+    <!-- Waiting and offline -->
+    <string name="waiting_title">Waiting for approval</string>
+    <string name="waiting_body">An admin is checking your student ID. Come back a bit later and tap Refresh.</string>
+    <string name="offline_title">Cannot reach the server</string>
+    <string name="offline_body">Server: %1$s</string>
+
+    <!-- Explore -->
     <string name="home_title">Explore rooms</string>
-    <string name="home_empty_title">No rooms yet</string>
-    <string name="home_empty_body">Open chat rooms for each category will show up here.</string>
-
-    <!-- Room categories (temporary, replaced by server data in Phase 3) -->
+    <string name="home_empty_title">No meetups yet</string>
+    <string name="home_empty_body">Upcoming meetups will show up here.</string>
+    <string name="home_error_title">Could not load meetups</string>
     <string name="category_all">All</string>
-    <string name="category_hobby">Hobbies</string>
-    <string name="category_study">Study</string>
-    <string name="category_language_exchange">Language exchange</string>
-    <string name="category_food">Food</string>
-    <string name="category_travel">Travel</string>
-    <string name="category_sports">Sports</string>
-    <string name="category_k_culture">K-culture</string>
-    <string name="category_campus_life">Campus life</string>
+    <string name="room_members">%1$d/%2$d people</string>
+    <string name="room_status_full">Full</string>
+    <string name="room_status_ended">Ended</string>
+    <string name="room_status_canceled">Canceled</string>
+    <string name="room_tag_anonymous">Anonymous</string>
+    <string name="room_tag_approval">Host approval</string>
+    <string name="room_my_host">Hosting</string>
+    <string name="room_my_member">Joined</string>
+    <string name="room_my_pending">Requested</string>
 
-    <!-- Chats -->
+    <!-- My chats -->
     <string name="chats_title">My chats</string>
     <string name="chats_empty_title">No conversations yet</string>
-    <string name="chats_empty_body">Join a room from Home and your chats will gather here.</string>
+    <string name="chats_empty_body">Join a meetup from Explore and its chat will show up here.</string>
 
     <!-- Friends -->
-    <string name="friends_title">Friends</string>
+    <string name="friends_title">Find friends</string>
     <string name="friends_empty_title">Find your buddy</string>
-    <string name="friends_empty_body">Friends who share your interests and languages will be recommended here.</string>
+    <string name="friends_empty_body">Students who share your interests and languages will be recommended here.</string>
 
-    <!-- My -->
-    <string name="my_title">My page</string>
-    <string name="my_empty_title">Your profile is coming soon</string>
-    <string name="my_empty_body">You will be able to decorate your profile and set your interests here.</string>
+    <!-- My campus -->
+    <string name="my_title">My campus</string>
+    <string name="my_bio">About me</string>
 </resources>
