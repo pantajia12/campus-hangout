@@ -44,7 +44,7 @@ Failure:
 | 201 | Created | |
 | 202 | Accepted, waiting for someone else (e.g. host approval) | |
 | 400 | Invalid input | `INVALID_INPUT` (+ `details`) or a specific code |
-| 401 | Not logged in, or token expired/invalid → go to the login screen | `UNAUTHORIZED` |
+| 401 | Not logged in, or token expired/invalid -> go to the login screen | `UNAUTHORIZED` |
 | 403 | Logged in but not allowed (not approved yet, not the host, ...) | `FORBIDDEN` or a specific code |
 | 404 | Not found | `NOT_FOUND` or a specific code |
 | 409 | Conflicts with the current state (full, duplicate, ...) | specific code |
@@ -55,7 +55,7 @@ Error codes are `UPPER_SNAKE_CASE` with an area prefix: account `AUTH_`, `VERIFY
 
 ## Authentication
 
-- Log in → receive `accessToken` (JWT, valid 24 hours).
+- Log in -> receive `accessToken` (JWT, valid 24 hours).
 - Send it on every request: `Authorization: Bearer <accessToken>`.
 - There is no refresh token yet: on `401`, clear the token and show the login screen.
 - Until the student ID is approved, only sign-up/profile/verification endpoints work; everything else returns `403`.
@@ -81,19 +81,19 @@ Lists that can grow use one of two styles:
 
 ```
 GET /api/v1/rooms?page=0&size=20
-→ { "items": [...], "page": 0, "size": 20, "hasNext": true }
+-> { "items": [...], "page": 0, "size": 20, "hasNext": true }
 ```
 
 **Before-ID style** (chat history, newest first):
 
 ```
-GET /api/v1/rooms/7/messages?size=50                 ← newest 50
-GET /api/v1/rooms/7/messages?before=1234&size=50     ← 50 messages older than id 1234
-→ { "items": [...], "hasNext": true }
+GET /api/v1/rooms/7/messages?size=50                 <- newest 50
+GET /api/v1/rooms/7/messages?before=1234&size=50     <- 50 messages older than id 1234
+-> { "items": [...], "hasNext": true }
 ```
 
 `size` defaults to 20 (50 for messages) and is capped at 100.
 
 ## Real-time events
 
-One WebSocket per logged-in app: `ws://<host>/ws?token=<accessToken>` (`wss://` when deployed). The server pushes JSON events; the client never sends anything except pings. Details in [`social.md` §5](social.md#5-real-time-events-websocket).
+One WebSocket per logged-in app: `ws://<host>/ws?token=<accessToken>` (`wss://` when deployed). The server pushes JSON events; the client never sends anything except pings. Details in [`social.md` section 5](social.md#5-real-time-events-websocket).

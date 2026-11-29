@@ -1,8 +1,8 @@
-# Campus Hangout — Team Guide
+# Campus Hangout: Team Guide
 
 The single page every team member should read. GitHub is our shared workspace, so **everything on GitHub (PRs, issues, commit messages, team docs, API specs) is written in English.**
 
-Deadline: **Thursday, December 10, 2026.** Two weeks. Scope is cut to what we can finish well (see §3).
+Deadline: **Thursday, December 10, 2026.** Two weeks. Scope is cut to what we can finish well (see section 3).
 
 ---
 
@@ -10,8 +10,8 @@ Deadline: **Thursday, December 10, 2026.** Two weeks. Scope is cut to what we ca
 
 | Member | GitHub | Owns |
 |---|---|---|
-| Hyeonsu | [@usernamehs](https://github.com/usernamehs) | **Backend – account**: sign-up, login (JWT), student ID verification, admin review, profile, languages, interests |
-| Yechan | [@pantajia12](https://github.com/pantajia12) | **Backend – social**: meetup rooms, group chat (real-time), knocks & friends, reports. **Android**: app foundation (network, login session, server address) and screens, together with Håkon |
+| Hyeonsu | [@usernamehs](https://github.com/usernamehs) | **Backend - account**: sign-up, login (JWT), student ID verification, admin review, profile, languages, interests |
+| Yechan | [@pantajia12](https://github.com/pantajia12) | **Backend - social**: meetup rooms, group chat (real-time), knocks & friends, reports. **Android**: app foundation (network, login session, server address) and screens, together with Håkon |
 | Håkon | [@haakmae](https://github.com/haakmae) | **Android UI**: builds screens from the Figma design with Jetpack Compose |
 | Jinho Park | [@czat1346](https://github.com/czat1346) | **Design**: made the Figma screens and design system on his own (Yechan reviews them) |
 
@@ -21,11 +21,11 @@ Shared (everyone may add to it, nobody rewrites it alone): `server/.../common`, 
 
 | Dates | Hyeonsu (account) | Yechan (social + Android) | Håkon (Android UI) |
 |---|---|---|---|
-| **Nov 26–27** | Merge PR #1, #2 | Team docs + social API spec (this PR), common code PR | Read §6 and [`docs/api/social.md`](../api/social.md); start screens with fake data |
-| **Nov 28–Dec 1** | Issue: move APIs to `/api/v1`, specific error codes, public `ping`/`health` | Meetup rooms API (create, explore, detail, join, approval, leave); Android foundation, sign-up flow, Explore; then any screen nobody has claimed | Claim screens in an issue and build them on top of the Android foundation PR (suggested: Create room, Room details) |
-| **Dec 2–4** | Admin review API (approve/reject, roles), re-submit after rejection | Group chat (REST + WebSocket), My chats | Chat screens, My chats, My campus / Edit profile |
-| **Dec 5–6** | Public profile API, data for friend recommendations | Knocks, friends, 1:1 chat, reports, recommendations; deploy server | Find friends, Knock sheets, profile screens |
-| **Dec 7–8** | Integration and bug fixes (everyone): full flow on two phones, demo data | | |
+| **Nov 26-27** | Merge PR #1, #2 | Team docs + social API spec (this PR), common code PR | Read section 6 and [`docs/api/social.md`](../api/social.md); start screens with fake data |
+| **Nov 28-Dec 1** | Issue: move APIs to `/api/v1`, specific error codes, public `ping`/`health` | Meetup rooms API (create, explore, detail, join, approval, leave); Android foundation, sign-up flow, Explore; then any screen nobody has claimed | Claim screens in an issue and build them on top of the Android foundation PR (suggested: Create room, Room details) |
+| **Dec 2-4** | Admin review API (approve/reject, roles), re-submit after rejection | Group chat (REST + WebSocket), My chats | Chat screens, My chats, My campus / Edit profile |
+| **Dec 5-6** | Public profile API, data for friend recommendations | Knocks, friends, 1:1 chat, reports, recommendations; deploy server | Find friends, Knock sheets, profile screens |
+| **Dec 7-8** | Integration and bug fixes (everyone): full flow on two phones, demo data | | |
 | **Dec 9** | Feature freeze, README, presentation, tag `v1.0.0` | | |
 | **Dec 10** | Buffer / submission | | |
 
@@ -33,7 +33,7 @@ Shared (everyone may add to it, nobody rewrites it alone): `server/.../common`, 
 
 **Must (course requirements):** sign-up with student ID + admin approval, login, profile + interests editing, create/join category meetup rooms, real-time group chat, data CRUD, GitHub history.
 
-**Should:** anonymous rooms (nickname), host approval for joining, knocks → 1:1 chat, friend recommendations, reports.
+**Should:** anonymous rooms (nickname), host approval for joining, knocks -> 1:1 chat, friend recommendations, reports.
 
 **Cut (unless everything else is done):** room tags, photo/location messages, push notifications, blocking, admin UI for reports, sticker board, email verification, password reset, translation.
 
@@ -42,7 +42,7 @@ Shared (everyone may add to it, nobody rewrites it alone): `server/.../common`, 
 1. Create a branch from the latest `main`: `feat/rooms-api`, `fix/chat-reconnect`, `docs/api-spec`, `ui/explore-screen`.
 2. Commit small, logical steps (format below).
 3. Push the branch and open a **Pull Request into `main`**. Fill in the PR template, including *how to test*.
-4. **One approval from another member** + green CI → **Squash and merge**. Squash merging puts the PR author's GitHub account on the commit, so everyone's work shows up in the contributors list.
+4. **One approval from another member** + green CI -> **Squash and merge**. Squash merging puts the PR author's GitHub account on the commit, so everyone's work shows up in the contributors list.
 5. Delete the branch after merging. Never push directly to `main`.
 
 Keep PRs small (ideally under ~400 changed lines) so reviews take minutes, not days.
@@ -57,7 +57,7 @@ git fetch origin
 git merge origin/main
 ```
 
-**Commit messages** — [Conventional Commits](https://www.conventionalcommits.org/), English, imperative mood:
+**Commit messages** - [Conventional Commits](https://www.conventionalcommits.org/), English, imperative mood:
 
 ```
 type(scope): short summary in imperative mood      (max ~60 chars, no period)
@@ -65,12 +65,12 @@ type(scope): short summary in imperative mood      (max ~60 chars, no period)
 Optional body: what changed and why.
 ```
 
-- `type`: `feat` · `fix` · `refactor` · `test` · `docs` · `chore` · `ci`
-- `scope`: `account` · `social` · `ui` · `common` · `infra`
+- `type`: `feat` / `fix` / `refactor` / `test` / `docs` / `chore` / `ci`
+- `scope`: `account` / `social` / `ui` / `common` / `infra`
 - Examples: `feat(social): add meetup room creation API`, `feat(ui): add Explore screen with category chips`, `fix(account): allow re-submission after rejection`
-- The PR title uses the same format — it becomes the squash commit message.
+- The PR title uses the same format - it becomes the squash commit message.
 
-**Make sure GitHub knows your commits are yours:** the email in `git config user.email` must be listed (and verified) under GitHub → Settings → Emails. Otherwise your commits do not count as contributions.
+**Make sure GitHub knows your commits are yours:** the email in `git config user.email` must be listed (and verified) under GitHub -> Settings -> Emails. Otherwise your commits do not count as contributions.
 
 **Local tools:** `tools/dev/` has PowerShell scripts that find JDK 21 and Docker on any PC, run the server and the tests, and check the APIs (see `tools/dev/README.md`).
 
@@ -80,11 +80,11 @@ Optional body: what changed and why.
 
 ```
 server/src/main/kotlin/com/campushangout/server/
-├── common/     shared: response envelope, errors, @CurrentUser, utilities   (everyone)
-├── contract/   interfaces one area offers to the other (e.g. UserDirectory)  (both backend devs approve)
-├── account/    sign-up, login, JWT, student verification, admin review       (Hyeonsu)
-├── profile/    profile, languages, interests                                 (Hyeonsu)
-└── social/     rooms, chat, knocks, friends, reports                         (Yechan)
+|-- common/     shared: response envelope, errors, @CurrentUser, utilities   (everyone)
+|-- contract/   interfaces one area offers to the other (e.g. UserDirectory)  (both backend devs approve)
+|-- account/    sign-up, login, JWT, student verification, admin review       (Hyeonsu)
+|-- profile/    profile, languages, interests                                 (Hyeonsu)
+`-- social/     rooms, chat, knocks, friends, reports                         (Yechan)
 ```
 
 - `social` never imports `account` or `profile`, and the other way round. Cross-area needs go through an interface in `contract` (for example, social asks `UserDirectory` for display names instead of reading the `user_profiles` table).
@@ -107,9 +107,9 @@ server/src/main/kotlin/com/campushangout/server/
 
 ## 7. API documents
 
-- [`docs/api/conventions.md`](../api/conventions.md) — envelope, errors, auth, time, paging (read first)
-- [`docs/api/social.md`](../api/social.md) — rooms, chat, knocks, friends, reports (Yechan)
-- `docs/api/account.md`, `docs/api/profile.md` — account and profile (Hyeonsu)
+- [`docs/api/conventions.md`](../api/conventions.md) - envelope, errors, auth, time, paging (read first)
+- [`docs/api/social.md`](../api/social.md) - rooms, chat, knocks, friends, reports (Yechan)
+- `docs/api/account.md`, `docs/api/profile.md` - account and profile (Hyeonsu)
 
 ## 8. Definition of done (for every PR)
 
