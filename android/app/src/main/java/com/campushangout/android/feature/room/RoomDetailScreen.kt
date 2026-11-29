@@ -38,7 +38,6 @@ import com.campushangout.android.core.model.RoomValues
 import com.campushangout.android.core.model.isAnonymous
 import com.campushangout.android.core.model.isJoined
 import com.campushangout.android.core.ui.asString
-import com.campushangout.android.core.ui.categoryEmoji
 import com.campushangout.android.core.ui.formatMeetupClock
 import com.campushangout.android.core.ui.formatMeetupDate
 import com.campushangout.android.core.ui.label
@@ -65,7 +64,7 @@ data class RoomDetailActions(
     val joined: (Long) -> Unit,
     val edit: (Long) -> Unit,
     val participants: (Long) -> Unit,
-    val openChat: () -> Unit,
+    val openChat: (Long) -> Unit,
 )
 
 private enum class RoomDialog { None, Identity, Leave, Cancel }
@@ -74,7 +73,9 @@ private enum class RoomDialog { None, Identity, Leave, Cancel }
 @Composable
 fun RoomDetailScreen(roomId: Long, actions: RoomDetailActions) {
     val container = LocalAppContainer.current
-    val viewModel: RoomDetailViewModel = viewModel(key = "room-$roomId") { RoomDetailViewModel(roomId, container.roomRepository) }
+    val viewModel: RoomDetailViewModel = viewModel(key = "room-$roomId") {
+        RoomDetailViewModel(roomId, container.roomRepository, container.chatSocket)
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var dialog by rememberSaveable { mutableStateOf(RoomDialog.None) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
@@ -99,7 +100,7 @@ fun RoomDetailScreen(roomId: Long, actions: RoomDetailActions) {
                 actions = {
                     if (room != null && room.isJoined) {
                         Box {
-                            ChIconButton(ChIcons.Settings, stringResource(R.string.room_menu), onClick = { menuOpen = true })
+                            ChIconButton(ChIcons.More, stringResource(R.string.room_menu), onClick = { menuOpen = true })
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.room_menu_participants)) },
@@ -143,10 +144,11 @@ fun RoomDetailScreen(roomId: Long, actions: RoomDetailActions) {
                 JoinBar(
                     room = room,
                     working = state.working,
-                    error = state.actionError?.asString(),
+                    // While the nickname dialog is open, its error is shown inside the dialog instead.
+                    error = if (dialog == RoomDialog.Identity) null else state.actionError?.asString(),
                     onJoin = { if (room.isAnonymous) dialog = RoomDialog.Identity else viewModel.join(null) },
                     onCancelRequest = viewModel::cancelRequest,
-                    onOpenChat = actions.openChat,
+                    onOpenChat = { actions.openChat(roomId) },
                 )
             }
         },
@@ -176,8 +178,13 @@ fun RoomDetailScreen(roomId: Long, actions: RoomDetailActions) {
     when (dialog) {
         RoomDialog.Identity -> if (current != null) IdentityDialog(
             working = state.working,
+            error = state.actionError?.asString(),
+            onEdit = viewModel::clearActionError,
             onJoin = viewModel::join,
-            onDismiss = { dialog = RoomDialog.None },
+            onDismiss = {
+                viewModel.clearActionError()
+                dialog = RoomDialog.None
+            },
         )
         RoomDialog.Leave -> if (current != null) ChDialog(
             title = stringResource(R.string.leave_title),
@@ -215,8 +222,8 @@ private fun RoomBody(room: RoomDetail, onParticipants: () -> Unit, modifier: Mod
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-            ChBadge(text = room.category.label(), emoji = categoryEmoji(room.category.code), container = MaterialTheme.colorScheme.surface)
-            if (anonymous) ChBadge(text = stringResource(R.string.room_tag_anonymous), icon = ChIcons.Mask, container = MaterialTheme.colorScheme.surface)
+            ChBadge(text = room.category.label())
+            if (anonymous) ChBadge(text = stringResource(R.string.room_tag_anonymous), icon = ChIcons.Mask)
             StatusBadge(status = room.status)
         }
         Text(text = room.title, style = MaterialTheme.typography.headlineSmall)
@@ -224,14 +231,8 @@ private fun RoomBody(room: RoomDetail, onParticipants: () -> Unit, modifier: Mod
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ChAvatar(name = host.displayName, colorIndex = host.avatarColor, anonymous = anonymous)
                 Spacer(Modifier.width(Spacing.md))
-                Column {
-                    Text(stringResource(R.string.room_host_line, host.displayName), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        text = stringResource(if (anonymous) R.string.room_host_anonymous else R.string.room_host_verified),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                // Everyone here is a verified student, so no "verified" line (team decision in Figma).
+                Text(stringResource(R.string.room_host_line, host.displayName), style = MaterialTheme.typography.titleSmall)
             }
         }
         if (dateTime != null) {
@@ -316,9 +317,18 @@ private fun JoinBar(
     }
 }
 
-/** Anonymous rooms: pick the nickname others will see (Figma "Choose your identity"). */
+/**
+ * Anonymous rooms: pick the nickname others will see. If the nickname is taken, the dialog stays
+ * open with the error so the user can type another one (team decision in Figma).
+ */
 @Composable
-private fun IdentityDialog(working: Boolean, onJoin: (String) -> Unit, onDismiss: () -> Unit) {
+private fun IdentityDialog(
+    working: Boolean,
+    error: String?,
+    onEdit: () -> Unit,
+    onJoin: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var nickname by rememberSaveable { mutableStateOf("") }
     val valid = nickname.trim().length in RoomValues.NICKNAME_MIN..RoomValues.NICKNAME_MAX
     ChDialog(
@@ -334,9 +344,13 @@ private fun IdentityDialog(working: Boolean, onJoin: (String) -> Unit, onDismiss
     ) {
         ChTextField(
             value = nickname,
-            onValueChange = { if (it.length <= RoomValues.NICKNAME_MAX) nickname = it },
+            onValueChange = {
+                if (it.length <= RoomValues.NICKNAME_MAX) nickname = it
+                onEdit()
+            },
             label = stringResource(R.string.identity_nickname),
             helper = stringResource(R.string.identity_nickname_rule, RoomValues.NICKNAME_MIN, RoomValues.NICKNAME_MAX),
+            error = error,
         )
     }
 }

@@ -35,7 +35,7 @@ class MeetupTimeTest {
 
     @Test
     fun `card time is shown in korea time like figma`() {
-        assertEquals("Sat, Nov 21 · 14:00", formatMeetupTime("2026-11-21T05:00:00Z"))
+        assertEquals("Sat, Nov 21, 14:00", formatMeetupTime("2026-11-21T05:00:00Z"))
         assertEquals("", formatMeetupTime(null))
     }
 }

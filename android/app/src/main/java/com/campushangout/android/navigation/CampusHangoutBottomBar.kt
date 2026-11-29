@@ -1,10 +1,13 @@
 package com.campushangout.android.navigation
 
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -12,13 +15,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
+import com.campushangout.android.R
 
-/** Figma bottom navigation: icons only, the selected one filled navy inside a coral pill. */
+/**
+ * Bottom navigation: icons only (team decision in Figma), the selected one filled blue inside a light
+ * blue pill. Chats shows how many messages are unread (Figma "My chats").
+ */
 @Composable
 fun CampusHangoutBottomBar(
     currentDestination: NavDestination?,
     onSelect: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier,
+    unreadChats: Int = 0,
 ) {
     NavigationBar(modifier = modifier, containerColor = MaterialTheme.colorScheme.surface) {
         TopLevelDestination.entries.forEach { destination ->
@@ -27,10 +35,26 @@ fun CampusHangoutBottomBar(
                 selected = selected,
                 onClick = { onSelect(destination) },
                 icon = {
-                    Icon(
-                        painter = painterResource(if (selected) destination.selectedIconRes else destination.iconRes),
-                        contentDescription = stringResource(destination.labelRes),
-                    )
+                    val unread = if (destination == TopLevelDestination.CHATS) unreadChats else 0
+                    val label = stringResource(destination.labelRes)
+                    val description = if (unread > 0) stringResource(R.string.nav_chats_unread, label, unread) else label
+                    BadgedBox(
+                        badge = {
+                            if (unread > 0) {
+                                Badge(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ) {
+                                    Text(if (unread > MAX_BADGE) "$MAX_BADGE+" else unread.toString())
+                                }
+                            }
+                        },
+                    ) {
+                        Icon(
+                            painter = painterResource(if (selected) destination.selectedIconRes else destination.iconRes),
+                            contentDescription = description,
+                        )
+                    }
                 },
                 alwaysShowLabel = false,
                 colors = NavigationBarItemDefaults.colors(
@@ -49,3 +73,5 @@ fun NavDestination?.isTopLevel(): Boolean =
 
 private fun NavDestination?.isInHierarchy(destination: TopLevelDestination): Boolean =
     this?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
+
+private const val MAX_BADGE = 99

@@ -19,12 +19,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.campushangout.android.designsystem.theme.Coral200
-import com.campushangout.android.designsystem.theme.Coral900
-import com.campushangout.android.designsystem.theme.Inter
-import com.campushangout.android.designsystem.theme.Navy800
-import com.campushangout.android.designsystem.theme.Sky50
+import com.campushangout.android.designsystem.theme.LightBlue
+import com.campushangout.android.designsystem.theme.Background
+import com.campushangout.android.designsystem.theme.Gray300
+import com.campushangout.android.designsystem.theme.Ink
 import com.campushangout.android.designsystem.theme.White
+import com.campushangout.android.designsystem.theme.Inter
 import com.campushangout.android.designsystem.theme.avatarColors
 
 /** "Jamie Lee" -> "JL", "ParkJinho" -> "P". */
@@ -44,8 +44,8 @@ fun ChAvatar(
     ring: Boolean = false,
 ) {
     val (fill, text) = when {
-        ring -> White to Coral900
-        anonymous -> Sky50 to Navy800
+        ring -> White to Ink
+        anonymous -> Background to Ink
         else -> avatarColors(colorIndex)
     }
     Box(
@@ -53,7 +53,7 @@ fun ChAvatar(
             .size(size)
             .clip(CircleShape)
             .background(fill)
-            .then(if (ring) Modifier.border(1.dp, Coral200, CircleShape) else Modifier),
+            .then(if (ring || anonymous) Modifier.border(1.dp, Gray300, CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         if (anonymous && !ring) {
@@ -99,12 +99,12 @@ fun ChAvatarStack(
                     .offset(x = step * people.size)
                     .size(size)
                     .clip(CircleShape)
-                    .background(Coral200),
+                    .background(LightBlue),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "+$extra",
-                    color = Coral900,
+                    color = Ink,
                     style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.36f).sp),
                 )
             }

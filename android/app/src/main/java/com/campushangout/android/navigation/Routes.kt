@@ -44,3 +44,9 @@ data object MyRoomsRoute
 
 @Serializable
 data object HelpRoute
+
+@Serializable
+data object EditProfileRoute
+
+@Serializable
+data class ChatRoomRoute(val roomId: Long)

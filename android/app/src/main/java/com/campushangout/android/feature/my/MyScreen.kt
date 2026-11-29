@@ -3,19 +3,14 @@ package com.campushangout.android.feature.my
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,9 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +36,9 @@ import com.campushangout.android.data.auth.AuthRepository
 import com.campushangout.android.designsystem.component.ChAvatar
 import com.campushangout.android.designsystem.component.ChButton
 import com.campushangout.android.designsystem.component.ChButtonStyle
+import com.campushangout.android.designsystem.theme.ChTheme
+import com.campushangout.android.designsystem.component.ChButtonSize
+import com.campushangout.android.designsystem.component.ChCard
 import com.campushangout.android.designsystem.component.ChDialog
 import com.campushangout.android.designsystem.component.ChIcons
 import com.campushangout.android.designsystem.component.ChListRow
@@ -70,13 +66,15 @@ class MyViewModel(private val auth: AuthRepository) : ViewModel() {
 
 /** Navigation out of My campus. */
 data class MyActions(
+    val editProfile: () -> Unit,
     val myRooms: () -> Unit,
     val help: () -> Unit,
-    val showMessage: (String) -> Unit,
 )
 
-/** Figma "My campus": profile card, interests, menu and log out (A24). */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * My campus: one plain profile card and a short menu of item names only, as the team agreed in
+ * Figma (fewer colors, no icons or descriptions in lists).
+ */
 @Composable
 fun MyScreen(me: Me, actions: MyActions, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
@@ -88,8 +86,7 @@ fun MyScreen(me: Me, actions: MyActions, modifier: Modifier = Modifier) {
     var showLogout by rememberSaveable { mutableStateOf(false) }
     val profile = me.profile
     val name = profile?.name ?: me.email
-    val interests = allInterests.filter { it.id in profile?.interestIds.orEmpty() }
-    val editSoon = stringResource(R.string.edit_profile_coming_soon)
+    val interests = allInterests.filter { it.id in profile?.interestIds.orEmpty() }.joinToString(", ") { it.name }
 
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ChTopAppBar(title = stringResource(R.string.my_title), large = true)
@@ -100,78 +97,47 @@ fun MyScreen(me: Me, actions: MyActions, modifier: Modifier = Modifier) {
                 .padding(horizontal = Spacing.screen, vertical = Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
-            ProfileCard(
-                name = name,
-                colorIndex = profile?.color ?: 1,
-                line = listOf(profile?.major.orEmpty(), countryName(profile?.nationality)).filter { it.isNotBlank() }.joinToString(" · "),
-                bio = profile?.bio,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Text(stringResource(R.string.my_interests), style = MaterialTheme.typography.titleSmall)
-                if (interests.isEmpty()) {
-                    Text(
-                        stringResource(R.string.my_interests_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        interests.forEach { interest ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(painterResource(ChIcons.Check), contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(Spacing.xs))
-                                Text(interest.name, style = MaterialTheme.typography.bodyMedium)
-                            }
+            ChCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ChAvatar(name = name, colorIndex = profile?.color ?: 1, size = 56.dp)
+                    Spacer(Modifier.width(Spacing.md))
+                    Column {
+                        Text(name, style = MaterialTheme.typography.titleMedium)
+                        val line = listOf(profile?.major.orEmpty(), countryName(profile?.nationality)).filter { it.isNotBlank() }
+                        if (line.isNotEmpty()) {
+                            Text(
+                                line.joinToString(", "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
+                ProfileLine(label = stringResource(R.string.edit_profile_bio), value = profile?.bio.orEmpty())
+                ProfileLine(label = stringResource(R.string.my_interests), value = interests)
+                ChButton(
+                    text = stringResource(R.string.my_edit_profile),
+                    onClick = actions.editProfile,
+                    style = ChButtonStyle.Secondary,
+                    size = ChButtonSize.Small,
+                )
             }
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
                 Column {
-                    ChListRow(
-                        title = stringResource(R.string.my_edit_profile),
-                        subtitle = stringResource(R.string.my_edit_profile_sub),
-                        icon = ChIcons.MyOutline,
-                        onClick = { actions.showMessage(editSoon) },
-                    )
+                    ChListRow(title = stringResource(R.string.my_rooms_title), onClick = actions.myRooms)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    ChListRow(
-                        title = stringResource(R.string.my_rooms_title),
-                        subtitle = stringResource(R.string.my_rooms_sub),
-                        icon = ChIcons.HomeOutline,
-                        onClick = actions.myRooms,
-                    )
+                    ChListRow(title = stringResource(R.string.help_title), onClick = actions.help)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    ChListRow(
-                        title = stringResource(R.string.help_title),
-                        subtitle = stringResource(R.string.help_sub),
-                        icon = ChIcons.Lock,
-                        onClick = actions.help,
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    ChListRow(
-                        title = stringResource(R.string.server_title),
-                        subtitle = serverUrl,
-                        icon = ChIcons.Globe,
-                        onClick = { showServerDialog = true },
-                    )
+                    ChListRow(title = stringResource(R.string.server_title), subtitle = serverUrl, onClick = { showServerDialog = true })
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     ChListRow(
                         title = stringResource(R.string.action_logout),
-                        icon = ChIcons.Lock,
                         tint = MaterialTheme.colorScheme.error,
                         showChevron = false,
                         onClick = { showLogout = true },
                     )
                 }
             }
-            Text(
-                text = stringResource(R.string.my_footer),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 
@@ -189,31 +155,22 @@ fun MyScreen(me: Me, actions: MyActions, modifier: Modifier = Modifier) {
             },
             dismissLabel = stringResource(R.string.action_cancel),
             onDismiss = { showLogout = false },
+            destructive = true,
             icon = ChIcons.Lock,
         )
     }
 }
 
-/** Navy card with the avatar, name, major and country, and the status message. */
+/** "Status message: ..." inside the profile card; an empty value shows a gray hint. */
 @Composable
-private fun ProfileCard(name: String, colorIndex: Int, line: String, bio: String?) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-    ) {
-        Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ChAvatar(name = name, colorIndex = colorIndex, size = 56.dp)
-                Spacer(Modifier.width(Spacing.md))
-                Column {
-                    Text(name, style = MaterialTheme.typography.titleMedium)
-                    if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            if (!bio.isNullOrBlank()) Text(bio, style = MaterialTheme.typography.bodyMedium)
-        }
+private fun ProfileLine(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = value.ifBlank { stringResource(R.string.my_not_set) },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (value.isBlank()) ChTheme.colors.textMuted else MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

@@ -33,13 +33,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.campushangout.android.designsystem.theme.Coral200
-import com.campushangout.android.designsystem.theme.Coral50
-import com.campushangout.android.designsystem.theme.Coral900
-import com.campushangout.android.designsystem.theme.Ink700
-import com.campushangout.android.designsystem.theme.Red600
-import com.campushangout.android.designsystem.theme.Spacing
+import com.campushangout.android.designsystem.theme.CauBlue
+import com.campushangout.android.designsystem.theme.LightBlue
+import com.campushangout.android.designsystem.theme.Gray700
+import com.campushangout.android.designsystem.theme.Ink
+import com.campushangout.android.designsystem.theme.Red
 import com.campushangout.android.designsystem.theme.White
+import com.campushangout.android.designsystem.theme.Spacing
 
 /** Centered spinner. */
 @Composable
@@ -97,9 +97,9 @@ fun ChStatusPage(
     }
 }
 
-/** Coral circle with an icon, used on empty states and status pages. */
+/** Light blue circle with an icon, used on empty states and status pages. */
 @Composable
-fun ChIconBadge(@DrawableRes icon: Int, modifier: Modifier = Modifier, container: Color = Coral200, tint: Color = Coral900) {
+fun ChIconBadge(@DrawableRes icon: Int, modifier: Modifier = Modifier, container: Color = LightBlue, tint: Color = CauBlue) {
     Box(
         modifier = modifier.size(52.dp).clip(CircleShape).background(container),
         contentAlignment = Alignment.Center,
@@ -123,7 +123,7 @@ fun ChEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        ChIconBadge(icon = icon, container = Coral50)
+        ChIconBadge(icon = icon)
         Text(text = title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(
             text = body,
@@ -138,7 +138,7 @@ fun ChEmptyState(
 }
 
 /** Tone of [ChInfoBox]. */
-enum class ChInfoTone { Coral, Error, White }
+enum class ChInfoTone { Info, Error, White }
 
 /** Figma tip box ("Name and photo must be visible") or error box ("Verification rejected"). */
 @Composable
@@ -146,12 +146,12 @@ fun ChInfoBox(
     body: String,
     modifier: Modifier = Modifier,
     title: String? = null,
-    tone: ChInfoTone = ChInfoTone.Coral,
+    tone: ChInfoTone = ChInfoTone.Info,
     @DrawableRes icon: Int? = null,
 ) {
     val (container, content, border) = when (tone) {
-        ChInfoTone.Coral -> Triple(Coral200, Coral900, null)
-        ChInfoTone.Error -> Triple(White, Red600, BorderStroke(1.dp, Red600))
+        ChInfoTone.Info -> Triple(LightBlue, Ink, null)
+        ChInfoTone.Error -> Triple(White, Red, BorderStroke(1.dp, Red))
         ChInfoTone.White -> Triple(White, MaterialTheme.colorScheme.onSurface, null)
     }
     Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = container, contentColor = content, border = border) {
@@ -177,9 +177,9 @@ fun ChFooterNote(text: String, modifier: Modifier = Modifier, @DrawableRes icon:
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = Ink700, modifier = Modifier.size(14.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = Gray700, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(6.dp))
-        Text(text = text, style = MaterialTheme.typography.bodySmall, color = Ink700)
+        Text(text = text, style = MaterialTheme.typography.bodySmall, color = Gray700)
     }
 }
 

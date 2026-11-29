@@ -26,7 +26,6 @@ import com.campushangout.android.core.model.RoomSummary
 import com.campushangout.android.core.model.RoomValues
 import com.campushangout.android.core.model.isAnonymous
 import com.campushangout.android.core.model.isJoined
-import com.campushangout.android.core.ui.categoryEmoji
 import com.campushangout.android.core.ui.formatMeetupTime
 import com.campushangout.android.core.ui.label
 import com.campushangout.android.designsystem.component.ChAvatar
@@ -74,7 +73,7 @@ fun RoomCard(
     ) {
         Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ChBadge(text = room.category.label(), emoji = categoryEmoji(room.category.code))
+                ChBadge(text = room.category.label())
                 Spacer(Modifier.weight(1f))
                 StatusBadge(status = room.status)
             }
@@ -109,7 +108,7 @@ internal fun StatusBadge(status: String) {
     }
 }
 
-/** "Host · ParkJinho" with the host avatar, the anonymous badge, and up to three member initials. */
+/** "Host: ParkJinho" with the host avatar, the anonymous badge, and up to three member initials. */
 @Composable
 internal fun HostRow(host: MemberView?, anonymous: Boolean, preview: List<MemberView>) {
     if (host == null && !anonymous && preview.isEmpty()) return

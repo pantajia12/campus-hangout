@@ -22,19 +22,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.campushangout.android.designsystem.theme.Coral200
-import com.campushangout.android.designsystem.theme.Coral500
-import com.campushangout.android.designsystem.theme.Coral900
-import com.campushangout.android.designsystem.theme.Ink300
-import com.campushangout.android.designsystem.theme.Ink500
-import com.campushangout.android.designsystem.theme.Ink700
-import com.campushangout.android.designsystem.theme.Navy600
-import com.campushangout.android.designsystem.theme.Red600
-import com.campushangout.android.designsystem.theme.Sky50
+import com.campushangout.android.designsystem.theme.CauBlue
+import com.campushangout.android.designsystem.theme.LightBlue
+import com.campushangout.android.designsystem.theme.Background
+import com.campushangout.android.designsystem.theme.Gray300
+import com.campushangout.android.designsystem.theme.Gray500
+import com.campushangout.android.designsystem.theme.Ink
+import com.campushangout.android.designsystem.theme.Red
 import com.campushangout.android.designsystem.theme.White
 
-/** Figma button styles. Orange is for Knock; Danger only for "Leave" style confirmations. */
-enum class ChButtonStyle { Primary, Secondary, Tonal, Orange, Text, Danger }
+/** Button styles. Danger is only for confirmations that remove something (leave, cancel, log out). */
+enum class ChButtonStyle { Primary, Secondary, Tonal, Text, Danger }
 
 /** Large 52dp for screen actions, Small for dialogs and cards. */
 enum class ChButtonSize { Large, Small }
@@ -52,12 +50,11 @@ fun ChButton(
     fillWidth: Boolean = true,
 ) {
     val (container, content) = when (style) {
-        ChButtonStyle.Primary -> Navy600 to White
-        ChButtonStyle.Secondary -> White to Coral900
-        ChButtonStyle.Tonal -> Coral200 to Coral900
-        ChButtonStyle.Orange -> Coral500 to Coral900
-        ChButtonStyle.Text -> Color.Transparent to Coral900
-        ChButtonStyle.Danger -> Red600 to White
+        ChButtonStyle.Primary -> CauBlue to White
+        ChButtonStyle.Secondary -> White to Ink
+        ChButtonStyle.Tonal -> LightBlue to Ink
+        ChButtonStyle.Text -> Color.Transparent to CauBlue
+        ChButtonStyle.Danger -> Red to White
     }
     val large = size == ChButtonSize.Large
     val widthModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier
@@ -69,10 +66,15 @@ fun ChButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = container,
             contentColor = content,
-            disabledContainerColor = if (style == ChButtonStyle.Text) Color.Transparent else Sky50,
-            disabledContentColor = Ink500,
+            // One disabled look everywhere (room full, request sent, ended), as the team agreed in Figma.
+            disabledContainerColor = if (style == ChButtonStyle.Text) Color.Transparent else Background,
+            disabledContentColor = Gray500,
         ),
-        border = if (style == ChButtonStyle.Secondary) BorderStroke(1.dp, if (enabled) Ink700 else Ink300) else null,
+        border = when {
+            !enabled && style != ChButtonStyle.Text -> BorderStroke(1.dp, Gray300)
+            style == ChButtonStyle.Secondary -> BorderStroke(1.dp, Gray500)
+            else -> null
+        },
         contentPadding = PaddingValues(horizontal = if (large) 24.dp else 16.dp),
         elevation = null,
     ) {

@@ -8,6 +8,7 @@ import com.campushangout.android.core.model.CreateProfileBody
 import com.campushangout.android.core.model.Credentials
 import com.campushangout.android.core.model.Me
 import com.campushangout.android.core.model.Option
+import com.campushangout.android.core.model.PatchProfileBody
 import com.campushangout.android.core.model.SignupResult
 import com.campushangout.android.core.model.StudentVerification
 import com.campushangout.android.core.network.ApiResult
@@ -43,6 +44,8 @@ class AuthRepository(
 
     suspend fun createProfile(body: CreateProfileBody): ApiResult<Me> =
         apiCall(json) { api.createProfile(body) }
+
+    suspend fun patchProfile(body: PatchProfileBody): ApiResult<Me> = apiCall(json) { api.patchProfile(body) }
 
     suspend fun studentIdStatus(): ApiResult<StudentVerification> = apiCall(json) { api.studentIdStatus() }
 

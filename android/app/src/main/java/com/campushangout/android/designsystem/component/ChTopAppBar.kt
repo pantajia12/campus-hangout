@@ -1,6 +1,8 @@
 package com.campushangout.android.designsystem.component
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -23,12 +25,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.campushangout.android.R
-import com.campushangout.android.designsystem.theme.Ink900
+import com.campushangout.android.designsystem.theme.Ink
 import com.campushangout.android.designsystem.theme.White
 
 /**
  * Figma top app bar: white, back chevron + title on the left, actions on the right.
- * Tab roots use [large] titles and may show the logo ("Explore rooms").
+ * Tab roots use [large] titles and may show the logo ("Explore rooms"). A [subtitle] adds one
+ * quiet line under the title (chat: people and time); [onTitleClick] makes the title tappable.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,12 +41,17 @@ fun ChTopAppBar(
     onBack: (() -> Unit)? = null,
     large: Boolean = false,
     showLogo: Boolean = false,
+    subtitle: String? = null,
+    onTitleClick: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
         modifier = modifier,
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = if (onTitleClick != null) Modifier.clickable(onClick = onTitleClick) else Modifier,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (showLogo) {
                     Image(
                         painter = painterResource(R.drawable.logo_campus_hangout),
@@ -52,12 +60,27 @@ fun ChTopAppBar(
                     )
                     Spacer(Modifier.width(10.dp))
                 }
-                Text(
-                    text = title,
-                    style = if (large) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column {
+                    Text(
+                        text = title,
+                        style = when {
+                            large -> MaterialTheme.typography.headlineSmall
+                            subtitle != null -> MaterialTheme.typography.titleMedium
+                            else -> MaterialTheme.typography.titleLarge
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (subtitle != null) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         },
         navigationIcon = {
@@ -71,9 +94,9 @@ fun ChTopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = White,
             scrolledContainerColor = White,
-            titleContentColor = Ink900,
-            navigationIconContentColor = Ink900,
-            actionIconContentColor = Ink900,
+            titleContentColor = Ink,
+            navigationIconContentColor = Ink,
+            actionIconContentColor = Ink,
         ),
     )
 }

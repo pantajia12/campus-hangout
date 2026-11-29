@@ -9,7 +9,7 @@ import com.campushangout.android.core.network.ApiResult
 
 /** Text a ViewModel wants to show, resolved to a localized string only in the UI. */
 sealed interface UiText {
-    data class Res(@StringRes val id: Int, val args: List<Any> = emptyList()) : UiText
+    data class Res(@param:StringRes val id: Int, val args: List<Any> = emptyList()) : UiText
     data class Plain(val text: String) : UiText
 }
 

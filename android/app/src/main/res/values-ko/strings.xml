@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 한국어 문자열. 키를 추가하면 values/strings.xml에도 넣는다. -->
+<!-- 한국어 문자열. 키를 추가하면 values/strings.xml에도 넣는다. 키보드로 입력할 수 있는 문자만 쓴다. -->
 <resources>
 
     <string name="app_name">Campus Hangout</string>
 
     <string name="action_back">뒤로</string>
     <string name="action_cancel">취소</string>
+    <string name="action_close">닫기</string>
     <string name="action_done">완료</string>
     <string name="action_logout">로그아웃</string>
     <string name="action_next">다음</string>
@@ -62,7 +63,7 @@
     <string name="onboarding_meet_body">캠퍼스 대화를 커피 한잔, 스터디, 한국에서의 첫 모험으로 이어 가세요.</string>
     <string name="onboarding_meet_caption">작은 약속, 진짜 인연.</string>
     <string name="onboarding_meet_card_place">정문에서 만나요</string>
-    <string name="onboarding_meet_card_time">금요일 · 오후 3:00</string>
+    <string name="onboarding_meet_card_time">금요일 오후 3:00</string>
     <string name="onboarding_meet_card_title">캠퍼스 커피 산책</string>
     <string name="onboarding_meet_title">진짜로 만나요</string>
     <string name="onboarding_people_body">한국이 처음인가요? 관심사와 언어, 호기심이 통하는 학생을 만나 보세요.</string>
@@ -114,7 +115,7 @@
     <string name="student_id_rejected_box">인증이 반려되었어요</string>
     <string name="student_id_rejected_no_reason">사진을 알아보기 어려웠어요.</string>
     <string name="student_id_rejected_title">더 선명한 사진을 올려 주세요</string>
-    <string name="student_id_rules">JPG 또는 PNG · 최대 10MB</string>
+    <string name="student_id_rules">JPG 또는 PNG, 최대 10MB</string>
     <string name="student_id_submit">심사 요청</string>
     <string name="student_id_tip_body">지금 쓰는 학생증을 선명하게 찍어 주세요. 네 모서리와 이름, 사진이 모두 보여야 해요.</string>
     <string name="student_id_tip_title">이름과 사진이 보여야 해요</string>
@@ -144,7 +145,7 @@
 
     <string name="server_button">서버</string>
     <string name="server_current">서버: %1$s</string>
-    <string name="server_help">에뮬레이터: 10.0.2.2:8080 · USB로 연결한 휴대폰: adb reverse tcp:8080 tcp:8080 실행 후 127.0.0.1:8080 · 같은 Wi-Fi의 휴대폰: server-run.ps1이 보여 주는 PC 주소 · 또는 배포 서버 주소</string>
+    <string name="server_help">에뮬레이터: 10.0.2.2:8080. USB로 연결한 휴대폰: adb reverse tcp:8080 tcp:8080 실행 후 127.0.0.1:8080. 같은 Wi-Fi의 휴대폰: server-run.ps1이 보여 주는 PC 주소. 또는 배포 서버 주소.</string>
     <string name="server_hint">192.168.0.12:8080</string>
     <string name="server_invalid">192.168.0.12:8080 같은 형식으로 입력해 주세요</string>
     <string name="server_reset">기본값으로 되돌리기</string>
@@ -153,6 +154,7 @@
     <string name="server_use_usb">USB 케이블 사용 (adb reverse)</string>
 
     <string name="nav_chats">내 채팅</string>
+    <string name="nav_chats_unread">%1$s, 읽지 않은 메시지 %2$d개</string>
     <string name="nav_friends">친구 찾기</string>
     <string name="nav_home">둘러보기</string>
     <string name="nav_my">마이 캠퍼스</string>
@@ -170,18 +172,18 @@
 
     <string name="hero_all_body">작은 약속, 새로운 얼굴. 조금 더 집처럼 편하게.</string>
     <string name="hero_all_title">오늘은 누구와 만날까요?</string>
-    <string name="hero_campus_body">캠퍼스를 익숙하게 만들어 줄 사람들을 만나요.</string>
-    <string name="hero_campus_title">캠퍼스를 조금 더 편하게</string>
-    <string name="hero_food_body">함께 먹는 한 끼로 캠퍼스를 알아 가요.</string>
-    <string name="hero_food_title">맛있는 음식, 새로운 친구</string>
-    <string name="hero_hobby_body">영화, 음악, 창작을 함께할 친구를 만나요.</string>
-    <string name="hero_hobby_title">좋아하는 걸 함께해요</string>
-    <string name="hero_sports_body">가벼운 달리기, 산책, 운동을 함께해요.</string>
-    <string name="hero_sports_title">함께 바깥 공기 마시러</string>
-    <string name="hero_study_body">스터디 메이트를 찾거나 새 언어를 연습해요.</string>
-    <string name="hero_study_title">함께 배우고 함께 성장해요</string>
-    <string name="hero_travel_body">새 친구와 서울 곳곳으로 작은 모험을 떠나요.</string>
-    <string name="hero_travel_title">새로운 곳을 함께 가 봐요</string>
+    <string name="hero_campus_body">커피 한잔, 산책, 수업 사이의 짧은 대화.</string>
+    <string name="hero_campus_title">오늘 캠퍼스에 누가 있을까요?</string>
+    <string name="hero_food_body">한 끼 함께하며 새로운 사람을 만나요.</string>
+    <string name="hero_food_title">같이 밥 먹을 사람 있나요?</string>
+    <string name="hero_hobby_body">영화, 음악, 게임. 좋아하는 걸 함께 나눠요.</string>
+    <string name="hero_hobby_title">취향이 맞는 사람 있나요?</string>
+    <string name="hero_sports_body">운동을 고르고, 팀을 만들고, 친구를 찾아요.</string>
+    <string name="hero_sports_title">같이 몸 움직일 사람 있나요?</string>
+    <string name="hero_study_body">집중할 시간과 잘 맞는 스터디 친구를 찾아요.</string>
+    <string name="hero_study_title">같이 공부할 사람 있나요?</string>
+    <string name="hero_travel_body">작은 여행도 새 친구와 함께라면 더 즐거워요.</string>
+    <string name="hero_travel_title">다음엔 어디로 가 볼까요?</string>
 
     <string name="room_about_plan">모임 소개</string>
     <string name="room_ask_to_join">참여 요청</string>
@@ -189,36 +191,38 @@
     <string name="room_count">%1$d/%2$d</string>
     <string name="room_details_title">모임 정보</string>
     <string name="room_form_anonymous_help">모두 닉네임으로 참여하고 실명은 보이지 않아요.</string>
-    <string name="room_form_category">카테고리 · 하나 선택</string>
+    <string name="room_form_category">카테고리 (하나 선택)</string>
     <string name="room_form_category_error">카테고리를 골라 주세요.</string>
     <string name="room_form_check">표시된 항목을 확인해 주세요.</string>
     <string name="room_form_counter">%1$d / %2$d자</string>
     <string name="room_form_date">날짜</string>
     <string name="room_form_description">소개</string>
-    <string name="room_form_description_help">영어·한국어 초보도 환영해요.</string>
+    <string name="room_form_description_help">영어, 한국어 초보도 환영해요.</string>
     <string name="room_form_description_placeholder">서울이 처음인가요? 강가에서 간식 나눠 먹어요.</string>
-    <string name="room_form_identity">참여자 표시 방식</string>
+    <string name="room_form_fixed_create">참여 방식과 인원은 나중에 바꿀 수 없어요.</string>
+    <string name="room_form_fixed_edit">참여 방식과 인원은 모임을 만들 때 정해져서 바꿀 수 없어요.</string>
+    <string name="room_form_identity">참여 방식</string>
     <string name="room_form_intro">작은 약속이 좋은 친구의 시작이 돼요. 누구나 환영해요.</string>
     <string name="room_form_location">장소</string>
     <string name="room_form_location_placeholder">여의나루역 2번 출구</string>
     <string name="room_form_people">인원</string>
+    <string name="room_form_people_fewer">인원 줄이기</string>
     <string name="room_form_people_help">나를 포함해 %1$d~%2$d명</string>
+    <string name="room_form_people_more">인원 늘리기</string>
     <string name="room_form_people_value">%1$d명</string>
     <string name="room_form_real_name_help">참여자끼리 프로필 이름이 보여요.</string>
     <string name="room_form_save">변경 사항 저장</string>
-    <string name="room_form_time">시간 · 한국</string>
+    <string name="room_form_time">시간 (한국 시간)</string>
     <string name="room_form_title">모임 이름</string>
     <string name="room_form_title_placeholder">이번 주 토요일 한강 피크닉</string>
     <string name="room_form_visible">인증된 학생들에게 모임이 보여요.</string>
     <string name="room_form_when_error">앞으로의 시간을 골라 주세요.</string>
     <string name="room_full">정원이 찼어요</string>
-    <string name="room_host_anonymous">익명 모임</string>
-    <string name="room_host_line">%1$s · 방장</string>
-    <string name="room_host_name">방장 · %1$s</string>
-    <string name="room_host_verified">인증된 대학생</string>
+    <string name="room_host_line">방장 %1$s</string>
+    <string name="room_host_name">방장: %1$s</string>
     <string name="room_join">참여하기</string>
     <string name="room_join_hangout">모임 참여하기</string>
-    <string name="room_joined_open_chat">참여 중 · 채팅 열기</string>
+    <string name="room_joined_open_chat">채팅 열기</string>
     <string name="room_load_error">모임을 불러오지 못했어요</string>
     <string name="room_menu">모임 메뉴</string>
     <string name="room_menu_cancel">모임 취소</string>
@@ -229,13 +233,13 @@
     <string name="room_note_canceled">방장이 취소한 모임이에요.</string>
     <string name="room_note_ended">끝난 모임이에요.</string>
     <string name="room_note_full">%1$d자리가 모두 찼어요. 다른 모임을 둘러보세요.</string>
-    <string name="room_note_join">지금 참여하면 바로 단체 채팅이 열려요.</string>
-    <string name="room_note_member">참여 중이에요 · 단체 채팅을 쓸 수 있어요.</string>
+    <string name="room_note_join">참여하면 바로 단체 채팅이 열려요.</string>
+    <string name="room_note_member">참여 중이에요. 단체 채팅을 쓸 수 있어요.</string>
     <string name="room_note_pending">방장의 승인을 기다리고 있어요.</string>
     <string name="room_open_chat">모임 채팅 열기</string>
-    <string name="room_participants_count">참여자 · %1$d명</string>
-    <string name="room_participants_full">%1$d/%2$d명 참여 · 마감</string>
-    <string name="room_participants_spots">%1$d/%2$d명 참여 · %3$d자리 남음</string>
+    <string name="room_participants_count">참여자 %1$d명</string>
+    <string name="room_participants_full">%1$d/%2$d명 참여, 마감</string>
+    <string name="room_participants_spots">%1$d/%2$d명 참여, %3$d자리 남음</string>
     <string name="room_ready_body">작은 약속에 사람들을 초대해 보세요.</string>
     <string name="room_ready_title">모임이 만들어졌어요</string>
     <string name="room_requested">요청함</string>
@@ -263,41 +267,77 @@
 
     <string name="joined_body">프로필 이름으로 참여했어요.</string>
     <string name="joined_body_nickname">%1$s(으)로 참여했어요.</string>
-    <string name="joined_line">%1$d/%2$d명 참여 · 단체 채팅에서 인사해 보세요.</string>
+    <string name="joined_line">%1$d/%2$d명 참여. 단체 채팅에서 인사해 보세요.</string>
     <string name="joined_title">참여했어요!</string>
 
-    <string name="chat_coming_soon">단체 채팅은 다음 업데이트에서 열려요.</string>
-    <string name="chats_body">모임에 참여하거나 노크에 답하면 채팅이 열려요.</string>
-    <string name="chats_empty_body">아직 대화가 없어요. 모임에 참여해 관심사가 맞는 사람을 만나 보세요.</string>
-    <string name="chats_empty_title">다음 인사가 기다리고 있어요</string>
+    <string name="chat_counter">%1$d/%2$d</string>
+    <string name="chat_delete">삭제</string>
+    <string name="chat_empty">아직 메시지가 없어요. 먼저 인사해 보세요!</string>
+    <string name="chat_header_line">%1$d명, %2$s</string>
+    <string name="chat_header_people">%1$d명</string>
+    <string name="chat_input_placeholder">메시지를 입력하세요</string>
+    <string name="chat_latest">최신 메시지</string>
+    <string name="chat_load_error">채팅방을 열지 못했어요</string>
+    <string name="chat_menu_details">모임 정보</string>
+    <string name="chat_not_member_body">모임에서 나갔거나 아직 참여하지 않았어요. 모임 정보에서 참여할 수 있어요.</string>
+    <string name="chat_not_member_title">이 채팅방의 멤버가 아니에요</string>
+    <string name="chat_not_sent">보내지 못했어요</string>
+    <string name="chat_older_failed">이전 메시지를 불러오지 못했어요.</string>
+    <string name="chat_read_only">취소된 모임이에요. 대화는 볼 수 있지만 메시지는 보낼 수 없어요.</string>
+    <string name="chat_reconnecting">다시 연결하는 중이에요. 새 메시지가 늦게 보일 수 있어요.</string>
+    <string name="chat_retry">다시 보내기</string>
+    <string name="chat_room_menu">채팅방 메뉴</string>
+    <string name="chat_send">보내기</string>
+    <string name="chat_sending">보내는 중</string>
+    <string name="chat_start">대화의 처음이에요.</string>
+    <string name="chat_system_canceled">방장이 모임을 취소했어요</string>
+    <string name="chat_system_joined">%1$s님이 들어왔어요</string>
+    <string name="chat_system_left">%1$s님이 나갔어요</string>
+    <string name="chat_system_updated">방장이 모임 정보를 바꿨어요</string>
+    <string name="chat_view_room">모임 보기</string>
+    <string name="chat_you">나</string>
+    <string name="chats_all_read">새 메시지가 없어요.</string>
+    <string name="chats_empty_body">모임에 참여하면 단체 채팅이 여기에 생겨요.</string>
+    <string name="chats_empty_title">아직 채팅이 없어요</string>
     <string name="chats_explore">모임 둘러보기</string>
     <string name="chats_header">사람들과 조금 더 가까이</string>
+    <string name="chats_load_error">채팅 목록을 불러오지 못했어요</string>
+    <string name="chats_no_messages">아직 메시지가 없어요</string>
+    <string name="chats_preview">%1$s: %2$s</string>
     <string name="chats_title">내 채팅</string>
+    <string name="chats_unread_count">읽지 않음 %1$d개</string>
+    <string name="chats_yesterday">어제</string>
 
     <string name="create_room_title">모임 만들기</string>
 
-    <string name="edit_profile_coming_soon">프로필 수정은 다음 업데이트에서 열려요.</string>
+    <string name="edit_profile_bio">상태 메시지</string>
+    <string name="edit_profile_bio_placeholder">한 줄로 나를 소개해 보세요</string>
+    <string name="edit_profile_color">프로필 색상</string>
+    <string name="edit_profile_color_option">색상 %1$d</string>
+    <string name="edit_profile_interests_help">이야기 나누고 싶은 주제를 골라 주세요.</string>
+    <string name="edit_profile_saved">프로필을 저장했어요</string>
     <string name="edit_room_title">모임 수정</string>
 
     <string name="search_again">다시 검색</string>
     <string name="search_body">모임 이름이나 관심사로 찾아보세요.</string>
     <string name="search_button">검색</string>
     <string name="search_explore_all">모든 모임 보기</string>
-    <string name="search_none_body">“%1$s”에 맞는 모임이 없어요. 다른 단어로 찾거나 카테고리를 둘러보세요.</string>
+    <string name="search_none_body">\"%1$s\"에 맞는 모임이 없어요. 다른 단어로 찾거나 카테고리를 둘러보세요.</string>
     <string name="search_none_title">모임을 찾지 못했어요</string>
     <string name="search_placeholder">한강 피크닉</string>
-    <string name="search_results_for">“%1$s” 검색 결과</string>
+    <string name="search_results_for">\"%1$s\" 검색 결과</string>
     <string name="search_title">모임 검색</string>
     <string name="search_try_category">카테고리로 찾기</string>
 
     <string name="my_edit_profile">프로필 수정</string>
-    <string name="my_edit_profile_sub">상태 메시지, 색상, 관심사</string>
-    <string name="my_footer">Campus Hangout · 신뢰로 만드는 커뮤니티</string>
     <string name="my_interests">관심사</string>
-    <string name="my_interests_empty">아직 관심사가 없어요.</string>
-    <string name="my_rooms_empty_body">모임에 참여하면 여기에 보여요. 홈에서 직접 만들 수도 있어요.</string>
-    <string name="my_rooms_empty_title">아직 모임이 없어요</string>
-    <string name="my_rooms_sub">참여 중·내가 연 모임</string>
+    <string name="my_not_set">아직 없어요</string>
+    <string name="my_rooms_empty_body">참여한 모임이 여기에 보여요.</string>
+    <string name="my_rooms_empty_title">아직 참여한 모임이 없어요</string>
+    <string name="my_rooms_hosting">내가 연 모임</string>
+    <string name="my_rooms_hosting_empty_body">모임을 만들면 여기에 보여요. 여기서 수정하거나 취소할 수 있어요.</string>
+    <string name="my_rooms_hosting_empty_title">아직 연 모임이 없어요</string>
+    <string name="my_rooms_joined">참여한 모임</string>
     <string name="my_rooms_title">내 모임</string>
     <string name="my_title">마이 캠퍼스</string>
 
@@ -314,10 +354,9 @@
     <string name="help_intro">공개된 장소에서 만나고, 서로의 경계를 존중하고, 개인정보는 지켜 주세요.</string>
     <string name="help_leave_body">모임 메뉴에서 나가기를 고르세요. 자리가 남아 있으면 다시 참여할 수 있어요.</string>
     <string name="help_leave_title">언제든 나갈 수 있어요</string>
-    <string name="help_report_body">단체 채팅에서는 메뉴 → 신고, 노크는 메시지 요청 → 요청 신고를 누르세요.</string>
-    <string name="help_report_title">문제 신고</string>
-    <string name="help_sub">언제든 도와드릴게요</string>
-    <string name="help_title">도움말·안전</string>
+    <string name="help_report_body">바로 모임에서 나가고 학교 담당자에게 알려 주세요. 앱 안의 신고 기능은 다음 업데이트에서 추가할 예정이에요.</string>
+    <string name="help_report_title">불편한 일이 생기면</string>
+    <string name="help_title">도움말과 안전</string>
 
     <string name="logout_body">다시 로그인하면 모임과 대화로 돌아올 수 있어요.</string>
     <string name="logout_title">로그아웃할까요?</string>
@@ -326,5 +365,9 @@
 
     <plurals name="home_room_count">
         <item quantity="other">모임 %d개</item>
+    </plurals>
+
+    <plurals name="chats_new_count">
+        <item quantity="other">새 메시지가 있는 채팅 %d개</item>
     </plurals>
 </resources>

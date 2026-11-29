@@ -2,17 +2,20 @@ package com.campushangout.android.feature.room
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.campushangout.android.core.model.ChatValues
 import com.campushangout.android.core.model.RoomDetail
 import com.campushangout.android.core.model.RoomValues
 import com.campushangout.android.core.network.ApiResult
 import com.campushangout.android.core.ui.UiText
 import com.campushangout.android.core.ui.toUiText
+import com.campushangout.android.data.chat.ChatSocket
 import com.campushangout.android.data.room.RoomRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,6 +37,7 @@ sealed interface RoomDetailEvent {
 class RoomDetailViewModel(
     private val roomId: Long,
     private val rooms: RoomRepository,
+    socket: ChatSocket,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RoomDetailUiState())
@@ -44,6 +48,12 @@ class RoomDetailViewModel(
 
     init {
         load()
+        // Live changes: plan edited, someone joined or left, my request was accepted or declined.
+        viewModelScope.launch {
+            socket.events
+                .filter { it.roomId == roomId && it.type in LIVE_EVENTS }
+                .collect { if (!_state.value.working) load() }
+        }
     }
 
     fun load() {
@@ -92,6 +102,14 @@ class RoomDetailViewModel(
         } else {
             result.toUiText()
         }
+    }
+
+    private companion object {
+        val LIVE_EVENTS = setOf(
+            ChatValues.SOCKET_ROOM_UPDATED,
+            ChatValues.SOCKET_JOIN_REQUEST_DECIDED,
+            ChatValues.SOCKET_MESSAGE_CREATED,
+        )
     }
 
     /** Runs one action, shows its error if any, and reloads the room so every badge is current. */

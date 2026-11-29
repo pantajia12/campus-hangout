@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Default (English) strings, copy from Figma. Korean is in values-ko/strings.xml. Add every key to both files. -->
+<!-- Default (English) strings, copy from Figma. Korean is in values-ko/strings.xml. Add every key to both files. Keyboard characters only. -->
 <resources>
 
     <string name="app_name">Campus Hangout</string>
 
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
     <string name="action_done">Done</string>
     <string name="action_logout">Log out</string>
     <string name="action_next">Next</string>
@@ -62,7 +63,7 @@
     <string name="onboarding_meet_body">Turn a campus chat into a coffee, a study session, or your first adventure in Korea.</string>
     <string name="onboarding_meet_caption">Small plans. Real connections.</string>
     <string name="onboarding_meet_card_place">Meet at the main gate</string>
-    <string name="onboarding_meet_card_time">Friday · 3:00 PM</string>
+    <string name="onboarding_meet_card_time">Friday, 3:00 PM</string>
     <string name="onboarding_meet_card_title">Campus coffee walk</string>
     <string name="onboarding_meet_title">Meet for real</string>
     <string name="onboarding_people_body">New to Korea? Meet students who share your interests, your language, or your curiosity.</string>
@@ -114,7 +115,7 @@
     <string name="student_id_rejected_box">Verification rejected</string>
     <string name="student_id_rejected_no_reason">Your photo could not be read.</string>
     <string name="student_id_rejected_title">Upload a clearer image</string>
-    <string name="student_id_rules">JPG or PNG · Up to 10 MB</string>
+    <string name="student_id_rules">JPG or PNG, up to 10 MB</string>
     <string name="student_id_submit">Submit for review</string>
     <string name="student_id_tip_body">Choose a clear image of your current student ID. Show all four corners, your name and photo.</string>
     <string name="student_id_tip_title">Name and photo must be visible</string>
@@ -153,6 +154,7 @@
     <string name="server_use_usb">Use a USB cable (adb reverse)</string>
 
     <string name="nav_chats">My chats</string>
+    <string name="nav_chats_unread">%1$s, %2$d unread</string>
     <string name="nav_friends">Meet people</string>
     <string name="nav_home">Explore</string>
     <string name="nav_my">My campus</string>
@@ -170,18 +172,18 @@
 
     <string name="hero_all_body">Small plans. New faces. A little more like home.</string>
     <string name="hero_all_title">Who\'s hanging out today?</string>
-    <string name="hero_campus_body">Meet the people who make campus feel familiar.</string>
-    <string name="hero_campus_title">Feel a little more at home</string>
-    <string name="hero_food_body">Explore campus, one shared meal at a time.</string>
-    <string name="hero_food_title">Good food, new friends</string>
-    <string name="hero_hobby_body">Make time for films, music and creative company.</string>
-    <string name="hero_hobby_title">Share what you love</string>
-    <string name="hero_sports_body">Find company for an easy run, walk or game.</string>
-    <string name="hero_sports_title">A little fresh air, together</string>
-    <string name="hero_study_body">Find a study partner or practise a new language.</string>
-    <string name="hero_study_title">Learn together, grow together</string>
-    <string name="hero_travel_body">Small adventures around Seoul, with new company.</string>
-    <string name="hero_travel_title">See somewhere new together</string>
+    <string name="hero_campus_body">Coffee, a walk, a chat between classes.</string>
+    <string name="hero_campus_title">Who\'s around campus today?</string>
+    <string name="hero_food_body">Grab a bite. Share a table. Meet someone new.</string>
+    <string name="hero_food_title">Who\'s hungry for good company?</string>
+    <string name="hero_hobby_body">Films, music, games. Share what you love.</string>
+    <string name="hero_hobby_title">Who\'s into the same things?</string>
+    <string name="hero_sports_body">Pick a game. Join a team. Find your people.</string>
+    <string name="hero_sports_title">Who\'s ready to get moving?</string>
+    <string name="hero_study_body">Find your focus, and a study buddy to match.</string>
+    <string name="hero_study_title">Who\'s up for a study session?</string>
+    <string name="hero_travel_body">Little adventures are better with new friends.</string>
+    <string name="hero_travel_title">Where are we heading next?</string>
 
     <string name="room_about_plan">A little about the plan</string>
     <string name="room_ask_to_join">Ask to join</string>
@@ -189,7 +191,7 @@
     <string name="room_count">%1$d/%2$d</string>
     <string name="room_details_title">Room details</string>
     <string name="room_form_anonymous_help">Everyone joins with a nickname. Real names stay hidden.</string>
-    <string name="room_form_category">Category · choose one</string>
+    <string name="room_form_category">Category (choose one)</string>
     <string name="room_form_category_error">Choose a category.</string>
     <string name="room_form_check">Check your room details: the marked fields need a value.</string>
     <string name="room_form_counter">%1$d / %2$d characters</string>
@@ -197,28 +199,30 @@
     <string name="room_form_description">Description</string>
     <string name="room_form_description_help">English and Korean beginners are welcome.</string>
     <string name="room_form_description_placeholder">New to Seoul? Let\'s share snacks by the river.</string>
-    <string name="room_form_identity">How people appear</string>
+    <string name="room_form_fixed_create">Join mode and the number of people can\'t be changed later.</string>
+    <string name="room_form_fixed_edit">Join mode and the number of people were set when the room was created.</string>
+    <string name="room_form_identity">How people join</string>
     <string name="room_form_intro">A small plan can start a great friendship. Everyone is welcome.</string>
     <string name="room_form_location">Location</string>
     <string name="room_form_location_placeholder">Yeouinaru Station, Exit 2</string>
     <string name="room_form_people">People</string>
+    <string name="room_form_people_fewer">Fewer people</string>
     <string name="room_form_people_help">Including you, %1$d to %2$d people.</string>
+    <string name="room_form_people_more">More people</string>
     <string name="room_form_people_value">%1$d people</string>
     <string name="room_form_real_name_help">Members see each other\'s profile names.</string>
     <string name="room_form_save">Save changes</string>
-    <string name="room_form_time">Time · KST</string>
+    <string name="room_form_time">Time (KST)</string>
     <string name="room_form_title">Room title</string>
     <string name="room_form_title_placeholder">Han River picnic this Sat</string>
     <string name="room_form_visible">Your room will be visible to verified students.</string>
     <string name="room_form_when_error">Choose a time in the future.</string>
     <string name="room_full">Room is full</string>
-    <string name="room_host_anonymous">Anonymous room</string>
-    <string name="room_host_line">%1$s · Host</string>
-    <string name="room_host_name">Host · %1$s</string>
-    <string name="room_host_verified">Verified university student</string>
+    <string name="room_host_line">Hosted by %1$s</string>
+    <string name="room_host_name">Host: %1$s</string>
     <string name="room_join">Join</string>
     <string name="room_join_hangout">Join hangout</string>
-    <string name="room_joined_open_chat">Joined · Open chat</string>
+    <string name="room_joined_open_chat">Open chat</string>
     <string name="room_load_error">Couldn\'t load this room</string>
     <string name="room_menu">Room menu</string>
     <string name="room_menu_cancel">Cancel hangout</string>
@@ -229,13 +233,13 @@
     <string name="room_note_canceled">The host canceled this hangout.</string>
     <string name="room_note_ended">This hangout has ended.</string>
     <string name="room_note_full">All %1$d places are taken. Explore another room.</string>
-    <string name="room_note_join">Join now · Group chat opens immediately.</string>
-    <string name="room_note_member">You\'re a member · Group chat is ready.</string>
+    <string name="room_note_join">Join now and the group chat opens right away.</string>
+    <string name="room_note_member">You\'re a member. The group chat is ready.</string>
     <string name="room_note_pending">Your request is waiting for the host.</string>
     <string name="room_open_chat">Open room chat</string>
-    <string name="room_participants_count">Participants · %1$d</string>
-    <string name="room_participants_full">%1$d/%2$d participants · Full</string>
-    <string name="room_participants_spots">%1$d/%2$d participants · %3$d spots left</string>
+    <string name="room_participants_count">Participants (%1$d)</string>
+    <string name="room_participants_full">%1$d/%2$d participants, full</string>
+    <string name="room_participants_spots">%1$d/%2$d participants, %3$d spots left</string>
     <string name="room_ready_body">Invite people to a small plan.</string>
     <string name="room_ready_title">Your room is ready</string>
     <string name="room_requested">Requested</string>
@@ -263,41 +267,77 @@
 
     <string name="joined_body">You joined with your profile name.</string>
     <string name="joined_body_nickname">You joined as %1$s.</string>
-    <string name="joined_line">%1$d/%2$d participants · Say hello to the group.</string>
+    <string name="joined_line">%1$d/%2$d participants. Say hello to the group.</string>
     <string name="joined_title">You\'re in!</string>
 
-    <string name="chat_coming_soon">Group chat opens in the next update.</string>
-    <string name="chats_body">Chats open after joining a hangout or replying to a Knock.</string>
-    <string name="chats_empty_body">No conversations yet. Join a hangout and meet someone who shares your interests.</string>
-    <string name="chats_empty_title">Your next hello is waiting</string>
+    <string name="chat_counter">%1$d/%2$d</string>
+    <string name="chat_delete">Delete</string>
+    <string name="chat_empty">No messages yet. Say hello!</string>
+    <string name="chat_header_line">%1$d people, %2$s</string>
+    <string name="chat_header_people">%1$d people</string>
+    <string name="chat_input_placeholder">Write a message</string>
+    <string name="chat_latest">Latest</string>
+    <string name="chat_load_error">Couldn\'t open the chat</string>
+    <string name="chat_menu_details">Room details</string>
+    <string name="chat_not_member_body">You left this hangout or haven\'t joined it yet. Open the room to join.</string>
+    <string name="chat_not_member_title">You\'re not in this chat</string>
+    <string name="chat_not_sent">Not sent</string>
+    <string name="chat_older_failed">Couldn\'t load older messages.</string>
+    <string name="chat_read_only">This hangout was canceled. You can still read the chat, but not send messages.</string>
+    <string name="chat_reconnecting">Reconnecting. New messages may show up late.</string>
+    <string name="chat_retry">Retry</string>
+    <string name="chat_room_menu">Room menu</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_sending">Sending</string>
+    <string name="chat_start">This is the start of the chat.</string>
+    <string name="chat_system_canceled">The host canceled this hangout</string>
+    <string name="chat_system_joined">%1$s joined</string>
+    <string name="chat_system_left">%1$s left</string>
+    <string name="chat_system_updated">The host updated the plan</string>
+    <string name="chat_view_room">View room</string>
+    <string name="chat_you">You</string>
+    <string name="chats_all_read">You\'re all caught up.</string>
+    <string name="chats_empty_body">Join a hangout and its group chat shows up here.</string>
+    <string name="chats_empty_title">No chats yet</string>
     <string name="chats_explore">Explore hangouts</string>
     <string name="chats_header">A little closer to your people</string>
+    <string name="chats_load_error">Couldn\'t load your chats</string>
+    <string name="chats_no_messages">No messages yet</string>
+    <string name="chats_preview">%1$s: %2$s</string>
     <string name="chats_title">My chats</string>
+    <string name="chats_unread_count">%1$d unread</string>
+    <string name="chats_yesterday">Yesterday</string>
 
     <string name="create_room_title">Create room</string>
 
-    <string name="edit_profile_coming_soon">Profile editing opens in the next update.</string>
+    <string name="edit_profile_bio">Status message</string>
+    <string name="edit_profile_bio_placeholder">Say hello in one line</string>
+    <string name="edit_profile_color">Avatar color</string>
+    <string name="edit_profile_color_option">Color %1$d</string>
+    <string name="edit_profile_interests_help">Pick what you\'d like to talk about.</string>
+    <string name="edit_profile_saved">Profile saved</string>
     <string name="edit_room_title">Edit room</string>
 
     <string name="search_again">Try another search</string>
     <string name="search_body">Search by a room title or shared interest.</string>
     <string name="search_button">Search</string>
     <string name="search_explore_all">Explore all rooms</string>
-    <string name="search_none_body">No hangouts match “%1$s”. Try another keyword or explore a category.</string>
+    <string name="search_none_body">No hangouts match \"%1$s\". Try another keyword or explore a category.</string>
     <string name="search_none_title">No rooms found</string>
     <string name="search_placeholder">Han River picnic</string>
-    <string name="search_results_for">Results for “%1$s”</string>
+    <string name="search_results_for">Results for \"%1$s\"</string>
     <string name="search_title">Search rooms</string>
     <string name="search_try_category">Try a category</string>
 
     <string name="my_edit_profile">Edit profile</string>
-    <string name="my_edit_profile_sub">Status message, color and interests</string>
-    <string name="my_footer">Campus Hangout · A community built on trust</string>
     <string name="my_interests">Interests</string>
-    <string name="my_interests_empty">No interests yet.</string>
-    <string name="my_rooms_empty_body">Join a hangout to see it here. You can also create a plan from Home.</string>
-    <string name="my_rooms_empty_title">No rooms yet</string>
-    <string name="my_rooms_sub">Joined and hosting</string>
+    <string name="my_not_set">Not set</string>
+    <string name="my_rooms_empty_body">Rooms you join show up here.</string>
+    <string name="my_rooms_empty_title">No joined rooms yet</string>
+    <string name="my_rooms_hosting">Hosting</string>
+    <string name="my_rooms_hosting_empty_body">Rooms you create show up here, so you can edit or cancel them.</string>
+    <string name="my_rooms_hosting_empty_title">You haven\'t opened a room yet</string>
+    <string name="my_rooms_joined">Joined</string>
     <string name="my_rooms_title">My rooms</string>
     <string name="my_title">My campus</string>
 
@@ -314,9 +354,8 @@
     <string name="help_intro">Meet in a public place, respect boundaries and keep personal information private.</string>
     <string name="help_leave_body">Open the room menu and choose Leave. You can rejoin if a place is still available.</string>
     <string name="help_leave_title">Leave whenever you need to</string>
-    <string name="help_report_body">In a group chat, open Menu → Report. For a Knock, open the message request → Report request.</string>
-    <string name="help_report_title">Report a problem</string>
-    <string name="help_sub">We\'re here for you</string>
+    <string name="help_report_body">Leave the room right away and tell campus staff. A Report button is planned for a later update.</string>
+    <string name="help_report_title">If something feels wrong</string>
     <string name="help_title">Help &amp; Safety</string>
 
     <string name="logout_body">You can sign in again to return to your rooms and conversations.</string>
@@ -327,5 +366,10 @@
     <plurals name="home_room_count">
         <item quantity="one">%d room</item>
         <item quantity="other">%d rooms</item>
+    </plurals>
+
+    <plurals name="chats_new_count">
+        <item quantity="one">%d chat with new messages</item>
+        <item quantity="other">%d chats with new messages</item>
     </plurals>
 </resources>

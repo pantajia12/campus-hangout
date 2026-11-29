@@ -285,7 +285,7 @@ private fun rememberPhotoPreview(uri: Uri?): ImageBitmap? {
     return preview
 }
 
-/** "student-id.jpg · 1.8 MB" for the chosen file. */
+/** "student-id.jpg, 1.8 MB" for the chosen file. */
 @Composable
 private fun rememberFileInfo(uri: Uri?): String? {
     val context = LocalContext.current
@@ -301,6 +301,6 @@ private fun fileInfo(context: Context, uri: Uri): String? = runCatching {
             if (!cursor.moveToFirst()) return@use null
             val name = cursor.getString(0)
             val size = if (cursor.isNull(1)) null else Formatter.formatShortFileSize(context, cursor.getLong(1))
-            listOfNotNull(name, size).joinToString(" · ")
+            listOfNotNull(name, size).joinToString(", ")
         }
 }.getOrNull()

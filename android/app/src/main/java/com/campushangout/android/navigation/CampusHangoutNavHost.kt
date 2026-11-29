@@ -2,6 +2,7 @@ package com.campushangout.android.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -9,10 +10,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.campushangout.android.core.model.Me
 import com.campushangout.android.feature.chat.ChatListScreen
+import com.campushangout.android.feature.chat.ChatRoomActions
+import com.campushangout.android.feature.chat.ChatRoomScreen
 import com.campushangout.android.feature.friends.FriendsScreen
 import com.campushangout.android.feature.home.HomeActions
 import com.campushangout.android.feature.home.HomeScreen
 import com.campushangout.android.feature.home.SearchScreen
+import com.campushangout.android.feature.my.EditProfileScreen
 import com.campushangout.android.feature.my.HelpScreen
 import com.campushangout.android.feature.my.MyActions
 import com.campushangout.android.feature.my.MyScreen
@@ -24,21 +28,18 @@ import com.campushangout.android.feature.room.RoomDetailActions
 import com.campushangout.android.feature.room.RoomDetailScreen
 import com.campushangout.android.feature.room.RoomFormScreen
 
-/**
- * Everything an approved user can reach. [openChat] is a placeholder until group chat ships;
- * [showMessage] shows a snackbar.
- */
+/** Everything an approved user can reach. [showMessage] shows a snackbar. */
 @Composable
 fun CampusHangoutNavHost(
     navController: NavHostController,
     me: Me,
-    openChat: () -> Unit,
     showMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val back: () -> Unit = { navController.popBackStack() }
     val openRoom: (Long) -> Unit = { navController.navigate(RoomDetailRoute(it)) }
     val goHome: () -> Unit = { navController.navigateToTopLevel(TopLevelDestination.HOME) }
+    val openChat: (Long) -> Unit = { roomId -> navController.openChat(roomId) }
 
     NavHost(
         navController = navController,
@@ -57,15 +58,15 @@ fun CampusHangoutNavHost(
                 ),
             )
         }
-        composable<ChatsRoute> { ChatListScreen(onExplore = goHome, onMyRooms = { navController.navigate(MyRoomsRoute) }) }
+        composable<ChatsRoute> { ChatListScreen(onOpenChat = openChat, onGoHome = goHome) }
         composable<FriendsRoute> { FriendsScreen(onExplore = goHome) }
         composable<MyRoute> {
             MyScreen(
                 me = me,
                 actions = MyActions(
+                    editProfile = { navController.navigate(EditProfileRoute) },
                     myRooms = { navController.navigate(MyRoomsRoute) },
                     help = { navController.navigate(HelpRoute) },
-                    showMessage = showMessage,
                 ),
             )
         }
@@ -111,20 +112,75 @@ fun CampusHangoutNavHost(
                         popUpTo<RoomCreatedRoute> { inclusive = true }
                     }
                 },
-                onOpenChat = openChat,
+                onOpenChat = {
+                    navController.navigate(ChatRoomRoute(roomId)) {
+                        popUpTo<RoomCreatedRoute> { inclusive = true }
+                    }
+                },
                 onBack = back,
             )
         }
         composable<JoinedRoute> { entry ->
-            JoinedScreen(roomId = entry.toRoute<JoinedRoute>().roomId, onOpenChat = openChat, onHome = goHome)
+            val roomId = entry.toRoute<JoinedRoute>().roomId
+            JoinedScreen(
+                roomId = roomId,
+                onOpenChat = {
+                    navController.navigate(ChatRoomRoute(roomId)) {
+                        popUpTo<JoinedRoute> { inclusive = true }
+                    }
+                },
+                onHome = goHome,
+            )
+        }
+        composable<ChatRoomRoute> { entry ->
+            ChatRoomScreen(
+                roomId = entry.toRoute<ChatRoomRoute>().roomId,
+                actions = ChatRoomActions(
+                    back = back,
+                    roomDetails = openRoom,
+                    participants = { navController.navigate(ParticipantsRoute(it)) },
+                ),
+            )
         }
         composable<ParticipantsRoute> { entry ->
             ParticipantsScreen(roomId = entry.toRoute<ParticipantsRoute>().roomId, onBack = back)
         }
         composable<MyRoomsRoute> {
-            MyRoomsScreen(onBack = back, onOpenRoom = openRoom, onOpenChat = openChat, onExplore = goHome)
+            MyRoomsScreen(
+                onBack = back,
+                onOpenRoom = openRoom,
+                onOpenChat = openChat,
+                onExplore = goHome,
+                onCreate = { navController.navigate(CreateRoomRoute) },
+            )
         }
         composable<HelpRoute> { HelpScreen(onBack = back) }
+        composable<EditProfileRoute> {
+            EditProfileScreen(
+                me = me,
+                onBack = back,
+                onSaved = { message ->
+                    navController.popBackStack()
+                    showMessage(message)
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Opens a room's chat. Coming from that same chat (chat, then room details, then "Open chat"),
+ * it goes back instead of stacking a second copy.
+ */
+fun NavHostController.openChat(roomId: Long) {
+    val previous = previousBackStackEntry
+    val cameFromSameChat = previous != null &&
+        previous.destination.hasRoute(ChatRoomRoute::class) &&
+        previous.toRoute<ChatRoomRoute>().roomId == roomId
+    if (cameFromSameChat) {
+        popBackStack()
+    } else {
+        navigate(ChatRoomRoute(roomId)) { launchSingleTop = true }
     }
 }
 

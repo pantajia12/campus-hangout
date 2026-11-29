@@ -8,9 +8,9 @@ import com.campushangout.android.designsystem.component.ChIcons
 /** The bottom tabs, in order. Selected tabs use the filled icon (Figma bottom navigation). */
 enum class TopLevelDestination(
     val route: Any,
-    @DrawableRes val iconRes: Int,
-    @DrawableRes val selectedIconRes: Int,
-    @StringRes val labelRes: Int,
+    @param:DrawableRes val iconRes: Int,
+    @param:DrawableRes val selectedIconRes: Int,
+    @param:StringRes val labelRes: Int,
 ) {
     HOME(HomeRoute, ChIcons.HomeOutline, ChIcons.HomeFilled, R.string.nav_home),
     CHATS(ChatsRoute, ChIcons.ChatOutline, ChIcons.ChatFilled, R.string.nav_chats),

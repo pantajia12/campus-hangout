@@ -20,9 +20,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.campushangout.android.R
-import com.campushangout.android.designsystem.theme.Coral200
-import com.campushangout.android.designsystem.theme.Coral50
-import com.campushangout.android.designsystem.theme.Ink700
+import com.campushangout.android.designsystem.theme.CauBlue
+import com.campushangout.android.designsystem.theme.LightBlue
+import com.campushangout.android.designsystem.theme.Gray700
+import com.campushangout.android.designsystem.theme.Ink
 
 /** Sign-up progress (Figma): Account, Profile, Verify, Approval. [current] is 0-based. */
 @Composable
@@ -45,13 +46,13 @@ fun ChSignupStepper(current: Int, modifier: Modifier = Modifier) {
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(CircleShape)
-                        .background(if (index <= current) Coral200 else Coral50),
+                        .background(if (index <= current) CauBlue else LightBlue),
                 )
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (index == current) FontWeight.SemiBold else FontWeight.Normal,
-                    color = Ink700,
+                    color = if (index == current) Ink else Gray700,
                 )
             }
         }

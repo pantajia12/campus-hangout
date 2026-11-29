@@ -43,7 +43,7 @@ private const val POPULAR_COUNT = 3
 sealed interface HomeEvent {
     data class OpenRoom(val roomId: Long) : HomeEvent
     data class Joined(val roomId: Long) : HomeEvent
-    data object OpenChat : HomeEvent
+    data class OpenChat(val roomId: Long) : HomeEvent
     data class Error(val text: UiText) : HomeEvent
 }
 
@@ -82,7 +82,7 @@ class HomeViewModel(private val rooms: RoomRepository) : ViewModel() {
     /** The card button. Rooms that need a nickname or the host's approval open the details instead. */
     fun onCardAction(room: RoomSummary, action: RoomCardAction) {
         when (action) {
-            RoomCardAction.OpenChat -> _events.trySend(HomeEvent.OpenChat)
+            RoomCardAction.OpenChat -> _events.trySend(HomeEvent.OpenChat(room.id))
             RoomCardAction.Join -> if (room.mode == RoomValues.MODE_ANONYMOUS) {
                 _events.trySend(HomeEvent.OpenRoom(room.id))
             } else {

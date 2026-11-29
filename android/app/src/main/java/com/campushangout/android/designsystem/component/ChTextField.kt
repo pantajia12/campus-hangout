@@ -19,12 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.campushangout.android.designsystem.theme.Ink300
-import com.campushangout.android.designsystem.theme.Ink500
-import com.campushangout.android.designsystem.theme.Ink700
-import com.campushangout.android.designsystem.theme.Navy600
-import com.campushangout.android.designsystem.theme.Red600
-import com.campushangout.android.designsystem.theme.Sky50
+import com.campushangout.android.designsystem.theme.CauBlue
+import com.campushangout.android.designsystem.theme.Background
+import com.campushangout.android.designsystem.theme.Gray300
+import com.campushangout.android.designsystem.theme.Gray500
+import com.campushangout.android.designsystem.theme.Gray700
+import com.campushangout.android.designsystem.theme.Red
 import com.campushangout.android.designsystem.theme.White
 
 /**
@@ -64,7 +64,7 @@ fun ChTextField(
                 readOnly = onClick != null,
                 textStyle = MaterialTheme.typography.bodyLarge,
                 placeholder = if (placeholder != null) {
-                    { Text(text = placeholder, style = MaterialTheme.typography.bodyLarge, color = Ink500) }
+                    { Text(text = placeholder, style = MaterialTheme.typography.bodyLarge, color = Gray500) }
                 } else {
                     null
                 },
@@ -81,12 +81,12 @@ fun ChTextField(
                     focusedContainerColor = White,
                     unfocusedContainerColor = White,
                     errorContainerColor = White,
-                    disabledContainerColor = Sky50,
-                    focusedBorderColor = Navy600,
-                    unfocusedBorderColor = Ink700,
-                    errorBorderColor = Red600,
-                    disabledBorderColor = Ink300,
-                    cursorColor = Navy600,
+                    disabledContainerColor = Background,
+                    focusedBorderColor = CauBlue,
+                    unfocusedBorderColor = Gray500,
+                    errorBorderColor = Red,
+                    disabledBorderColor = Gray300,
+                    cursorColor = CauBlue,
                 ),
             )
             if (onClick != null && enabled) {
@@ -104,11 +104,11 @@ fun ChTextField(
                 Text(
                     text = note.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (error != null) MaterialTheme.colorScheme.error else Ink700,
+                    color = if (error != null) MaterialTheme.colorScheme.error else Gray700,
                     modifier = Modifier.weight(1f),
                 )
                 if (counter != null) {
-                    Text(text = counter, style = MaterialTheme.typography.bodySmall, color = Ink700)
+                    Text(text = counter, style = MaterialTheme.typography.bodySmall, color = Gray700)
                 }
             }
         }

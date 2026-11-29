@@ -1,0 +1,304 @@
+package com.campushangout.android.feature.chat
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.campushangout.android.core.model.ChatMessage
+import com.campushangout.android.core.model.ChatValues
+import com.campushangout.android.core.model.RoomDetail
+import com.campushangout.android.core.model.RoomValues
+import com.campushangout.android.core.model.SocketEvent
+import com.campushangout.android.core.model.isMine
+import com.campushangout.android.core.model.isSystem
+import com.campushangout.android.core.network.ApiResult
+import com.campushangout.android.core.ui.UiText
+import com.campushangout.android.core.ui.toUiText
+import com.campushangout.android.data.chat.ChatRepository
+import com.campushangout.android.data.chat.ChatSocket
+import com.campushangout.android.data.room.RoomRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+data class ChatRoomUiState(
+    val room: RoomDetail? = null,
+    /** Oldest first, no duplicates. */
+    val messages: List<ChatMessage> = emptyList(),
+    val pending: List<PendingMessage> = emptyList(),
+    val loading: Boolean = true,
+    val loadError: UiText? = null,
+    /** Left the room (here or on another phone) or never joined: the chat is closed to us. */
+    val notMember: Boolean = false,
+    val hasOlder: Boolean = false,
+    val loadingOlder: Boolean = false,
+    val olderFailed: Boolean = false,
+    /** Live updates are on. When off, a quiet banner says messages may be late. */
+    val connected: Boolean = true,
+    val working: Boolean = false,
+    val actionError: UiText? = null,
+) {
+    val canceled: Boolean get() = room?.status == RoomValues.STATUS_CANCELED
+    val isHost: Boolean get() = room?.myStatus == RoomValues.MY_HOST
+    val canSend: Boolean get() = room != null && !notMember && !canceled
+}
+
+sealed interface ChatRoomEvent {
+    data object Left : ChatRoomEvent
+}
+
+/**
+ * Group chat of one room. History comes over REST (newest page first, older pages on scroll);
+ * new messages arrive on the WebSocket. Sending goes through REST, one message at a time so the
+ * order is kept, and a message that fails stays on screen with Retry.
+ */
+class ChatRoomViewModel(
+    private val roomId: Long,
+    private val chats: ChatRepository,
+    private val rooms: RoomRepository,
+    private val socket: ChatSocket,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(ChatRoomUiState(connected = socket.connected.value))
+    val state: StateFlow<ChatRoomUiState> = _state.asStateFlow()
+
+    private val _events = Channel<ChatRoomEvent>(Channel.BUFFERED)
+    val events: Flow<ChatRoomEvent> = _events.receiveAsFlow()
+
+    private val sendLock = Mutex()
+    private var nextLocalId = -1L
+    private var readJob: Job? = null
+    private var lastReadSent = 0L
+
+    init {
+        load()
+        viewModelScope.launch { socket.events.collect(::onSocketEvent) }
+        viewModelScope.launch {
+            socket.connected.collect { connected ->
+                val wasConnected = _state.value.connected
+                _state.update { it.copy(connected = connected) }
+                // Events sent while we were offline are not replayed, so fetch what we missed.
+                if (connected && !wasConnected && !_state.value.loading) refreshLatest()
+            }
+        }
+    }
+
+    /** Room and newest messages together. The server marks the newest message read. */
+    fun load() {
+        _state.update { it.copy(loading = it.room == null, loadError = null) }
+        viewModelScope.launch {
+            val roomCall = async { rooms.detail(roomId) }
+            val page = chats.messages(roomId)
+            val room = roomCall.await()
+            when {
+                page.isNotMember() || (room is ApiResult.Success && !room.data.isMember()) ->
+                    _state.update { it.copy(loading = false, notMember = true, room = (room as? ApiResult.Success)?.data) }
+                room !is ApiResult.Success -> _state.update { it.copy(loading = false, loadError = room.toUiText()) }
+                page !is ApiResult.Success -> _state.update { it.copy(loading = false, room = room.data, loadError = page.toUiText()) }
+                else -> {
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            room = room.data,
+                            notMember = false,
+                            messages = page.data.items.reversed(),
+                            hasOlder = page.data.hasNext,
+                            olderFailed = false,
+                        )
+                    }
+                    lastReadSent = page.data.items.firstOrNull()?.id ?: lastReadSent
+                    chats.refreshUnread()
+                }
+            }
+        }
+    }
+
+    /** Back on screen (from room details, or the app was in the background). */
+    fun onResumed() {
+        if (_state.value.loading) return
+        reloadRoom()
+        markReadSoon()
+    }
+
+    fun loadOlder() {
+        val current = _state.value
+        val oldest = current.messages.firstOrNull()?.id ?: return
+        if (!current.hasOlder || current.loadingOlder) return
+        _state.update { it.copy(loadingOlder = true, olderFailed = false) }
+        viewModelScope.launch {
+            when (val page = chats.messages(roomId, before = oldest)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(
+                        loadingOlder = false,
+                        messages = mergeMessages(it.messages, page.data.items),
+                        hasOlder = page.data.hasNext,
+                    )
+                }
+                else -> _state.update { it.copy(loadingOlder = false, olderFailed = true) }
+            }
+        }
+    }
+
+    fun send(text: String) {
+        val content = text.trim().take(ChatValues.BODY_MAX)
+        if (content.isEmpty() || !_state.value.canSend) return
+        val pending = PendingMessage(localId = nextLocalId--, content = content)
+        _state.update { it.copy(pending = it.pending + pending) }
+        deliver(pending)
+    }
+
+    fun retry(localId: Long) {
+        val pending = _state.value.pending.firstOrNull { it.localId == localId } ?: return
+        if (!pending.failed || !_state.value.canSend) return
+        updatePending(localId) { it.copy(failed = false) }
+        deliver(pending.copy(failed = false))
+    }
+
+    fun discard(localId: Long) {
+        _state.update { state -> state.copy(pending = state.pending.filterNot { it.localId == localId }) }
+    }
+
+    fun leave() = act {
+        val result = rooms.leave(roomId)
+        if (result is ApiResult.Success) {
+            chats.refreshUnread()
+            _events.send(ChatRoomEvent.Left)
+            null
+        } else {
+            result.toUiText()
+        }
+    }
+
+    /** Host only. The chat stays readable for everyone; nobody can send any more. */
+    fun cancelMeetup() = act {
+        val result = rooms.cancel(roomId)
+        if (result is ApiResult.Success) {
+            reloadRoom()
+            null
+        } else {
+            result.toUiText()
+        }
+    }
+
+    fun clearActionError() = _state.update { it.copy(actionError = null) }
+
+    private fun deliver(pending: PendingMessage) {
+        viewModelScope.launch {
+            val result = sendLock.withLock { chats.send(roomId, pending.content) }
+            when {
+                result is ApiResult.Success -> _state.update { state ->
+                    state.copy(
+                        pending = state.pending.filterNot { it.localId == pending.localId },
+                        messages = mergeMessages(state.messages, listOf(result.data)),
+                    )
+                }
+                result.isNotMember() -> {
+                    updatePending(pending.localId) { it.copy(failed = true) }
+                    _state.update { it.copy(notMember = true) }
+                }
+                result is ApiResult.Failure && result.code == READ_ONLY -> {
+                    updatePending(pending.localId) { it.copy(failed = true) }
+                    reloadRoom()
+                }
+                else -> updatePending(pending.localId) { it.copy(failed = true) }
+            }
+        }
+    }
+
+    private fun onSocketEvent(event: SocketEvent) {
+        if (event.roomId != roomId) return
+        when (event.type) {
+            ChatValues.SOCKET_MESSAGE_CREATED -> event.message?.let(::onMessage)
+            ChatValues.SOCKET_ROOM_UPDATED -> reloadRoom()
+        }
+    }
+
+    private fun onMessage(message: ChatMessage) {
+        _state.update { state ->
+            // My own message from the socket can beat the REST answer: drop the matching pending copy.
+            val pending = if (message.isMine) {
+                val match = state.pending.firstOrNull { !it.failed && it.content == message.content }
+                if (match == null) state.pending else state.pending - match
+            } else {
+                state.pending
+            }
+            state.copy(messages = mergeMessages(state.messages, listOf(message)), pending = pending)
+        }
+        // Joins, leaves and plan changes alter the member count and the header.
+        if (message.isSystem) reloadRoom()
+        if (!message.isMine) markReadSoon()
+    }
+
+    /** After a reconnect: newest page, merged. If more than a page was missed, start over from it. */
+    private fun refreshLatest() {
+        viewModelScope.launch {
+            val page = chats.messages(roomId) as? ApiResult.Success ?: return@launch
+            val items = page.data.items
+            _state.update { state ->
+                val newestKnown = state.messages.lastOrNull()?.id ?: 0L
+                val gap = page.data.hasNext && (items.lastOrNull()?.id ?: 0L) > newestKnown
+                if (gap) {
+                    state.copy(messages = items.reversed(), hasOlder = true)
+                } else {
+                    state.copy(messages = mergeMessages(state.messages, items))
+                }
+            }
+            reloadRoom()
+            chats.refreshUnread()
+        }
+    }
+
+    private fun reloadRoom() {
+        viewModelScope.launch {
+            when (val room = rooms.detail(roomId)) {
+                is ApiResult.Success -> _state.update { it.copy(room = room.data, notMember = !room.data.isMember()) }
+                else -> Unit
+            }
+        }
+    }
+
+    /** One read update for a burst of messages. */
+    private fun markReadSoon() {
+        readJob?.cancel()
+        readJob = viewModelScope.launch {
+            delay(READ_DELAY_MS)
+            val newest = _state.value.messages.lastOrNull()?.id ?: return@launch
+            if (newest <= lastReadSent || _state.value.notMember) return@launch
+            if (chats.markRead(roomId, newest) is ApiResult.Success) {
+                lastReadSent = newest
+                chats.refreshUnread()
+            }
+        }
+    }
+
+    private fun updatePending(localId: Long, change: (PendingMessage) -> PendingMessage) {
+        _state.update { state -> state.copy(pending = state.pending.map { if (it.localId == localId) change(it) else it }) }
+    }
+
+    private fun act(block: suspend () -> UiText?) {
+        if (_state.value.working) return
+        _state.update { it.copy(working = true, actionError = null) }
+        viewModelScope.launch {
+            val error = block()
+            _state.update { it.copy(working = false, actionError = error) }
+        }
+    }
+
+    private fun RoomDetail.isMember(): Boolean = myStatus == RoomValues.MY_MEMBER || myStatus == RoomValues.MY_HOST
+
+    private fun ApiResult<*>.isNotMember(): Boolean = this is ApiResult.Failure && code == NOT_MEMBER
+
+    private companion object {
+        const val NOT_MEMBER = "ROOM_NOT_MEMBER"
+        const val READ_ONLY = "CHAT_ROOM_READ_ONLY"
+        const val READ_DELAY_MS = 400L
+    }
+}

@@ -26,7 +26,6 @@ import com.campushangout.android.core.model.RoomSummary
 import com.campushangout.android.core.network.ApiResult
 import com.campushangout.android.core.ui.UiText
 import com.campushangout.android.core.ui.asString
-import com.campushangout.android.core.ui.categoryEmoji
 import com.campushangout.android.core.ui.label
 import com.campushangout.android.core.ui.toUiText
 import com.campushangout.android.data.room.RoomRepository
@@ -81,6 +80,9 @@ class SearchViewModel(private val rooms: RoomRepository) : ViewModel() {
 
     fun searchCategory(category: Category, label: String) = run(label = label) { rooms.explore(categoryId = category.id, size = 50) }
 
+    /** "All" in the category list: every upcoming room (team decision in Figma). */
+    fun searchAll(label: String) = run(label = label) { rooms.explore(size = 50) }
+
     fun clear() = _state.update { it.copy(query = "", searchedFor = null, results = emptyList(), error = null) }
 
     private fun run(label: String, call: suspend () -> ApiResult<com.campushangout.android.core.model.Page<RoomSummary>>) {
@@ -97,7 +99,7 @@ class SearchViewModel(private val rooms: RoomRepository) : ViewModel() {
 
 /** Figma "Search rooms" and "No rooms found". */
 @Composable
-fun SearchScreen(onBack: () -> Unit, onOpenRoom: (Long) -> Unit, onOpenChat: () -> Unit) {
+fun SearchScreen(onBack: () -> Unit, onOpenRoom: (Long) -> Unit, onOpenChat: (Long) -> Unit) {
     val container = LocalAppContainer.current
     val viewModel: SearchViewModel = viewModel { SearchViewModel(container.roomRepository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -129,10 +131,14 @@ fun SearchScreen(onBack: () -> Unit, onOpenRoom: (Long) -> Unit, onOpenChat: () 
                 state.loading -> item(key = "loading") { ChLoading() }
                 searched == null -> {
                     item(key = "try") { Text(stringResource(R.string.search_try_category), style = MaterialTheme.typography.titleSmall) }
+                    item(key = "all") {
+                        val allLabel = stringResource(R.string.category_all)
+                        ChButton(text = allLabel, onClick = { viewModel.searchAll(allLabel) }, style = ChButtonStyle.Secondary)
+                    }
                     items(state.categories, key = { it.id }) { category ->
                         val label = category.label()
                         ChButton(
-                            text = "${categoryEmoji(category.code)}  $label",
+                            text = label,
                             onClick = { viewModel.searchCategory(category, label) },
                             style = ChButtonStyle.Secondary,
                         )
@@ -163,7 +169,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenRoom: (Long) -> Unit, onOpenChat: () 
                         RoomCard(
                             room = room,
                             onClick = { onOpenRoom(room.id) },
-                            onAction = { action -> if (action == RoomCardAction.OpenChat) onOpenChat() else onOpenRoom(room.id) },
+                            onAction = { action -> if (action == RoomCardAction.OpenChat) onOpenChat(room.id) else onOpenRoom(room.id) },
                         )
                     }
                 }

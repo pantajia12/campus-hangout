@@ -17,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -45,6 +48,8 @@ import com.campushangout.android.designsystem.component.ChCard
 import com.campushangout.android.designsystem.component.ChEmptyState
 import com.campushangout.android.designsystem.component.ChIcons
 import com.campushangout.android.designsystem.component.ChLoading
+import com.campushangout.android.designsystem.component.ChIconButton
+import com.campushangout.android.designsystem.component.ChSegmented
 import com.campushangout.android.designsystem.component.ChScreenHeader
 import com.campushangout.android.designsystem.component.ChStatusPage
 import com.campushangout.android.designsystem.component.ChTopAppBar
@@ -96,7 +101,7 @@ fun RoomCreatedScreen(roomId: Long, onViewRoom: () -> Unit, onOpenChat: () -> Un
         title = stringResource(R.string.room_ready_title),
         body = stringResource(R.string.room_ready_body),
         room = state.data,
-        line = state.data?.let { "${it.category.label()} · ${formatMeetupTime(it.startsAt)}" },
+        line = state.data?.let { "${it.category.label()}, ${formatMeetupTime(it.startsAt)}" },
         onBack = onBack,
     ) {
         ChButton(text = stringResource(R.string.room_view_my_room), onClick = onViewRoom)
@@ -136,7 +141,13 @@ private fun ResultPage(
     actions: @Composable () -> Unit,
 ) {
     Scaffold(
-        topBar = { ChTopAppBar(title = "", onBack = onBack) },
+        // A close button at the top right instead of a back arrow: this page ends a flow (team decision in Figma).
+        topBar = {
+            ChTopAppBar(
+                title = "",
+                actions = { ChIconButton(ChIcons.Close, stringResource(R.string.action_close), onBack) },
+            )
+        },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         Column(
@@ -159,53 +170,88 @@ private fun ResultPage(
     }
 }
 
-/** Figma "My rooms": rooms I host or joined. */
+/** My rooms: rooms I host (to manage them) and rooms I joined, in two tabs. */
 @Composable
-fun MyRoomsScreen(onBack: () -> Unit, onOpenRoom: (Long) -> Unit, onOpenChat: () -> Unit, onExplore: () -> Unit) {
-    val loader = rememberLoader<List<RoomSummary>>("my-rooms") { rooms ->
-        when (val result = rooms.myRooms()) {
+fun MyRoomsScreen(
+    onBack: () -> Unit,
+    onOpenRoom: (Long) -> Unit,
+    onOpenChat: (Long) -> Unit,
+    onExplore: () -> Unit,
+    onCreate: () -> Unit,
+) {
+    var hosting by rememberSaveable { mutableStateOf(true) }
+    Scaffold(
+        topBar = { ChTopAppBar(title = stringResource(R.string.my_rooms_title), onBack = onBack) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            ChSegmented(
+                options = listOf(
+                    stringResource(R.string.my_rooms_hosting) to null,
+                    stringResource(R.string.my_rooms_joined) to null,
+                ),
+                selectedIndex = if (hosting) 0 else 1,
+                onSelect = { hosting = it == 0 },
+                modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.md),
+            )
+            MyRoomsList(
+                role = if (hosting) RoomValues.ROLE_HOST else RoomValues.ROLE_MEMBER,
+                onOpenRoom = onOpenRoom,
+                onOpenChat = onOpenChat,
+                onEmptyAction = if (hosting) onCreate else onExplore,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MyRoomsList(
+    role: String,
+    onOpenRoom: (Long) -> Unit,
+    onOpenChat: (Long) -> Unit,
+    onEmptyAction: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val loader = rememberLoader<List<RoomSummary>>("my-rooms-$role") { rooms ->
+        when (val result = rooms.myRooms(role = role)) {
             is ApiResult.Success -> ApiResult.Success(result.data.items)
             is ApiResult.Failure -> result
             is ApiResult.NetworkError -> result
         }
     }
     val state by loader.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { loader.load() }
-
-    Scaffold(
-        topBar = { ChTopAppBar(title = stringResource(R.string.my_rooms_title), onBack = onBack) },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
-        val data = state.data
-        val error = state.error
-        when {
-            state.loading -> ChLoading(modifier = Modifier.padding(padding))
-            data == null -> ChStatusPage(
-                standalone = false,
-                title = stringResource(R.string.home_error_title),
-                body = error?.asString().orEmpty(),
-                modifier = Modifier.padding(padding),
-            ) { ChButton(text = stringResource(R.string.action_retry), onClick = loader::load) }
-            data.isEmpty() -> ChEmptyState(
-                title = stringResource(R.string.my_rooms_empty_title),
-                body = stringResource(R.string.my_rooms_empty_body),
-                icon = ChIcons.HomeOutline,
-                actionLabel = stringResource(R.string.search_explore_all),
-                onAction = onExplore,
-                modifier = Modifier.padding(padding),
-            )
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(horizontal = Spacing.screen, vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
-                items(data, key = { it.id }) { room ->
-                    RoomCard(
-                        room = room,
-                        onClick = { onOpenRoom(room.id) },
-                        onAction = { action -> if (action == RoomCardAction.OpenChat) onOpenChat() else onOpenRoom(room.id) },
-                    )
-                }
+    LaunchedEffect(role) { loader.load() }
+    val hosting = role == RoomValues.ROLE_HOST
+    val data = state.data
+    val error = state.error
+    when {
+        state.loading -> ChLoading(modifier = modifier)
+        data == null -> ChStatusPage(
+            standalone = false,
+            title = stringResource(R.string.home_error_title),
+            body = error?.asString().orEmpty(),
+            modifier = modifier,
+        ) { ChButton(text = stringResource(R.string.action_retry), onClick = loader::load) }
+        data.isEmpty() -> ChEmptyState(
+            title = stringResource(if (hosting) R.string.my_rooms_hosting_empty_title else R.string.my_rooms_empty_title),
+            body = stringResource(if (hosting) R.string.my_rooms_hosting_empty_body else R.string.my_rooms_empty_body),
+            icon = ChIcons.HomeOutline,
+            actionLabel = stringResource(if (hosting) R.string.create_room_title else R.string.search_explore_all),
+            onAction = onEmptyAction,
+            modifier = modifier,
+        )
+        else -> LazyColumn(
+            modifier = modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, bottom = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            items(data, key = { it.id }) { room ->
+                RoomCard(
+                    room = room,
+                    onClick = { onOpenRoom(room.id) },
+                    onAction = { action -> if (action == RoomCardAction.OpenChat) onOpenChat(room.id) else onOpenRoom(room.id) },
+                )
             }
         }
     }
@@ -269,7 +315,7 @@ private fun MemberRow(member: MemberView) {
             val role = listOfNotNull(
                 stringResource(R.string.participants_host).takeIf { member.role == RoomValues.ROLE_HOST },
                 stringResource(R.string.participants_you).takeIf { member.isMe },
-            ).joinToString(" · ")
+            ).joinToString(", ")
             if (role.isNotEmpty()) {
                 Text(role, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

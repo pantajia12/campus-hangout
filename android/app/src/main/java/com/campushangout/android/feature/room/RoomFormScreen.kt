@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -37,7 +39,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.campushangout.android.R
 import com.campushangout.android.core.model.RoomValues
 import com.campushangout.android.core.ui.asString
-import com.campushangout.android.core.ui.categoryEmoji
 import com.campushangout.android.core.ui.formatMeetupClock
 import com.campushangout.android.core.ui.formatMeetupDate
 import com.campushangout.android.core.ui.label
@@ -168,7 +169,6 @@ fun RoomFormScreen(roomId: Long?, onBack: () -> Unit, onCreated: (Long) -> Unit,
                             text = category.label(),
                             selected = state.categoryId == category.id,
                             onClick = { viewModel.onCategory(category.id) },
-                            emoji = categoryEmoji(category.code),
                             enabled = !state.editing,
                         )
                     }
@@ -190,6 +190,12 @@ fun RoomFormScreen(roomId: Long?, onBack: () -> Unit, onCreated: (Long) -> Unit,
                     text = stringResource(if (state.anonymous) R.string.room_form_anonymous_help else R.string.room_form_real_name_help),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                // The server cannot switch a room between real-name and anonymous later.
+                Text(
+                    text = stringResource(if (state.editing) R.string.room_form_fixed_edit else R.string.room_form_fixed_create),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (state.anonymous && !state.editing) {
                     ChTextField(
@@ -244,9 +250,11 @@ fun RoomFormScreen(roomId: Long?, onBack: () -> Unit, onCreated: (Long) -> Unit,
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(stringResource(R.string.room_form_people), style = MaterialTheme.typography.labelLarge)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    val fewer = stringResource(R.string.room_form_people_fewer)
                     ChButton(
-                        text = "−",
+                        text = "-",
                         onClick = { viewModel.changeMaxMembers(-1) },
+                        modifier = Modifier.semantics { contentDescription = fewer },
                         style = ChButtonStyle.Secondary,
                         size = ChButtonSize.Small,
                         fillWidth = false,
@@ -257,9 +265,11 @@ fun RoomFormScreen(roomId: Long?, onBack: () -> Unit, onCreated: (Long) -> Unit,
                         modifier = Modifier.weight(1f),
                         textAlign = TextAlign.Center,
                     )
+                    val more = stringResource(R.string.room_form_people_more)
                     ChButton(
                         text = "+",
                         onClick = { viewModel.changeMaxMembers(1) },
+                        modifier = Modifier.semantics { contentDescription = more },
                         style = ChButtonStyle.Secondary,
                         size = ChButtonSize.Small,
                         fillWidth = false,

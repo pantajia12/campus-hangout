@@ -42,7 +42,6 @@ import com.campushangout.android.core.model.Category
 import com.campushangout.android.core.model.MemberView
 import com.campushangout.android.core.model.RoomSummary
 import com.campushangout.android.core.ui.asString
-import com.campushangout.android.core.ui.categoryEmoji
 import com.campushangout.android.core.ui.label
 import com.campushangout.android.core.ui.resolve
 import com.campushangout.android.designsystem.component.ChButton
@@ -63,7 +62,7 @@ import com.campushangout.android.ui.LocalAppContainer
 data class HomeActions(
     val openRoom: (Long) -> Unit,
     val joined: (Long) -> Unit,
-    val openChat: () -> Unit,
+    val openChat: (Long) -> Unit,
     val createRoom: () -> Unit,
     val search: () -> Unit,
     val showMessage: (String) -> Unit,
@@ -83,7 +82,7 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
             when (event) {
                 is HomeEvent.OpenRoom -> actions.openRoom(event.roomId)
                 is HomeEvent.Joined -> actions.joined(event.roomId)
-                HomeEvent.OpenChat -> actions.openChat()
+                is HomeEvent.OpenChat -> actions.openChat(event.roomId)
                 is HomeEvent.Error -> actions.showMessage(event.text.resolve(context))
             }
         }
@@ -165,7 +164,6 @@ private fun CategoryChips(state: HomeUiState, onSelect: (Long?) -> Unit) {
                 text = stringResource(R.string.category_all),
                 selected = state.selectedCategoryId == null,
                 onClick = { onSelect(null) },
-                emoji = categoryEmoji(null),
             )
         }
         items(state.categories, key = { it.id }) { category ->
@@ -173,7 +171,6 @@ private fun CategoryChips(state: HomeUiState, onSelect: (Long?) -> Unit) {
                 text = category.label(),
                 selected = state.selectedCategoryId == category.id,
                 onClick = { onSelect(category.id) },
-                emoji = categoryEmoji(category.code),
             )
         }
     }
@@ -298,7 +295,7 @@ private fun HomeContentPreview() {
         startsAt = "2026-11-21T05:00:00Z", location = "Yeouinaru Station",
         maxMembers = 8, memberCount = 5, mode = "REAL_NAME", joinPolicy = "OPEN",
         status = "OPEN", myStatus = "NONE", host = host,
-        memberPreview = listOf(host, MemberView(memberId = 2, displayName = "Håkon")),
+        memberPreview = listOf(host, MemberView(memberId = 2, displayName = "Hakon")),
     )
     CampusHangoutTheme {
         HomeContent(
