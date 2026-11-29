@@ -273,7 +273,7 @@ data class Message(
     val roomId: Long,
     val type: String,            // "TEXT" | "SYSTEM"
     val sender: MemberView?,     // null for SYSTEM
-    val content: String,         // TEXT: the message. SYSTEM: the name of the member involved
+    val content: String,         // TEXT: the message. SYSTEM: the name of the member involved ("" for room-wide events)
     val systemEvent: String?,    // SYSTEM only: "MEMBER_JOINED" | "MEMBER_LEFT" | "ROOM_UPDATED" | "ROOM_CANCELED"
     val createdAt: String,
 )
@@ -328,12 +328,14 @@ data class ChatSummary(
 Connect once after login and keep the connection while the app is in the foreground:
 
 ```
-ws://<host>/ws?token=<accessToken>
+GET ws://<host>/ws
+Authorization: Bearer <accessToken>
 ```
 
-- With OkHttp: `client.newWebSocket(Request.Builder().url(url).build(), listener)`, `pingInterval(30, SECONDS)`.
-- The server **only sends**. Clients send messages through the REST endpoint above.
-- An invalid/expired token closes the socket with code `4401` → go to login.
+- The token goes in the `Authorization` header, like every REST call, not in the URL (URLs end up in server and proxy logs).
+- With OkHttp: `client.newWebSocket(Request.Builder().url("http://<host>/ws").header("Authorization", "Bearer $token").build(), listener)`, `pingInterval(30, SECONDS)`. OkHttp turns `http` into `ws` itself.
+- The server **only sends**. Clients send messages through the REST endpoint above; anything a client sends on the socket is ignored.
+- An invalid or expired token is rejected with HTTP `401` before the upgrade (`onFailure` with `response.code == 401`): refresh the session or go to login.
 - After reconnecting, reload the open chat's history (events sent while offline are not replayed).
 
 Every event is one JSON object with a `type`:
@@ -347,7 +349,9 @@ Every event is one JSON object with a `type`:
 { "type": "KNOCK_ACCEPTED", "knockId": 3, "roomId": 12 }
 ```
 
-`isMe` is computed for each receiver. On `ROOM_UPDATED`, re-fetch the room. Unknown `type` values must be ignored (new ones may be added).
+`isMe` is computed for each receiver. On `ROOM_UPDATED`, re-fetch the room (it is also sent when the room is canceled). Fields that do not apply to a type are left out. Unknown `type` values must be ignored (new ones may be added).
+
+Sent today: `MESSAGE_CREATED`, `ROOM_UPDATED`, `JOIN_REQUEST_CREATED` (to the host), `JOIN_REQUEST_DECIDED` (to the applicant). The `KNOCK_*` events come with knocks.
 
 ---
 
