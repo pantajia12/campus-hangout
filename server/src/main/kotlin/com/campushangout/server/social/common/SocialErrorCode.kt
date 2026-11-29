@@ -23,6 +23,7 @@ enum class SocialErrorCode(
     ROOM_NICKNAME_TAKEN(HttpStatus.CONFLICT, "Another member of this room uses this nickname."),
     ROOM_HOST_CANNOT_LEAVE(HttpStatus.CONFLICT, "The host cannot leave. Cancel the meetup instead."),
     ROOM_REQUEST_NOT_FOUND(HttpStatus.NOT_FOUND, "Join request not found."),
+    CHAT_ROOM_READ_ONLY(HttpStatus.CONFLICT, "The meetup was canceled, so this chat is read-only."),
     ;
 
     override val code: String get() = name
