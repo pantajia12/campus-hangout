@@ -54,6 +54,8 @@ $dana = New-ApprovedTestUser "Dana" $image
 Write-Step "Categories and creating rooms"
 $categories = Invoke-Api -Method GET -Path "/api/v1/room-categories" -Token $alex.Token -Title "1. Room categories"
 Assert-ApiValue "1a. Number of categories" @($categories.data).Count 6
+# Shown as is in the app: keyboard characters only (letters, digits, punctuation, Hangul syllables).
+Assert-ApiValue "1b. Korean names use keyboard characters only" @($categories.data | Where-Object { $_.nameKo -match '[^\x20-\x7E\uAC00-\uD7A3]' }).Count 0
 
 $open = Invoke-Api -Method POST -Path "/api/v1/rooms" -Token $alex.Token -Expect 201 -Title "2. Create an OPEN real-name room" -Body (New-RoomBody)
 $openId = $open.data.id
