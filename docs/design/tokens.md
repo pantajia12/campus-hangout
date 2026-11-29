@@ -6,17 +6,17 @@ Figma와 앱 코드가 같은 값을 쓰도록 여기서 관리합니다.
 > **Figma 동기화 대기 중** (Phase 1 첫 작업)
 > 아래 값은 Phase 0의 임시 값입니다. Figma 확인 결과 Coral은 같고, Gray/50은 `#FFFAF7`(따뜻한 흰색)로 바뀌며,
 > Blue 값과 일부 역할 배치는 정확한 값이 아직 없습니다. `tools/figma/`로 받은 데이터를 기준으로 맞춘 뒤 이 표를 갱신합니다.
-> 이름은 Figma 변수 이름과 똑같이 맞춥니다(`Gray/50` ↔ `Gray50`). 자세한 차이: [figma-review.md](figma-review.md)
+> 이름은 Figma 변수 이름과 똑같이 맞춥니다(`Gray/50` <-> `Gray50`). 자세한 차이: [figma-review.md](figma-review.md)
 
 ## 색 (Color.kt)
 
 | 토큰 | 값 | 쓰임 |
 |---|---|---|
-| Blue500 | `#2F5BEA` | primary (라이트) — 주요 버튼, 선택된 탭 |
+| Blue500 | `#2F5BEA` | primary (라이트) - 주요 버튼, 선택된 탭 |
 | Blue200 | `#B4C5FF` | primary (다크) |
-| Blue50 | `#EEF2FF` | primaryContainer — 선택된 칩, 탭 인디케이터 |
+| Blue50 | `#EEF2FF` | primaryContainer - 선택된 칩, 탭 인디케이터 |
 | Blue900 | `#0B1F66` | onPrimaryContainer |
-| Coral500 | `#FF7A59` | secondary — 친구·노크 같은 따뜻한 강조 |
+| Coral500 | `#FF7A59` | secondary - 친구, 노크 같은 따뜻한 강조 |
 | Coral200 | `#FFB59F` | secondary (다크) |
 | Coral50 | `#FFF0EB` | secondaryContainer |
 | Gray0 | `#FFFFFF` | surface (라이트) |

@@ -1,81 +1,138 @@
 # Campus Hangout
 
-중앙대학교 학생이 **관심사가 같은 외국인 친구**, **같이 공부할 친구**를 찾는 앱입니다.
-카카오톡 오픈채팅처럼 카테고리별 **모임 방**(날짜·장소·정원)을 만들고 참여해 대화하고, 학생증 인증을 거친 학생만 가입할 수 있습니다.
+An Android app for Chung-Ang University students to meet international friends and study partners.
+Students create or join **meetup rooms** by category (date, place, capacity), chat in real time, and send "knocks" to make friends.
+Only students verified by their student ID card can sign up.
 
-## 주요 기능 (계획)
+**Team docs (English):** [Team Guide](docs/team/TEAM_GUIDE.md) / [API conventions](docs/api/conventions.md) / [Social API](docs/api/social.md)
 
-- 학생증 제출 → 관리자 승인 가입
-- 프로필 꾸미기, 관심 분야·사용 언어 설정
-- 카테고리별 모임 방 만들기/참여 (**실명방 / 익명방**, 바로 참여 / 방장 승인)
-- 실시간 그룹 채팅
-- 관심사·언어 기반 친구 추천, 인사 메시지와 함께 보내는 "노크"
-- 한국어 / 영어 지원
+## Team
 
-## 진행 상황
-
-| Phase | 내용 | 상태 |
+| Member | GitHub | Role |
 |---|---|---|
-| 0 | 프로젝트 뼈대 | ✅ `v0.0.5` |
-| 1 | 가입 4단계(학생증 제출) · 로그인 · 관리자 심사 | ⏳ 다음 |
-| 2 | 프로필 꾸미기 · 관심사 | |
-| 3 | 카테고리 모임 방 (익명/실명, 참여 요청) | |
-| 4 | 실시간 채팅 (MVP) | |
-| 5 | 친구 추천 · 노크 · 1:1 대화 | |
-| 6 | 안전 · 알림 · 다국어 | |
-| 7 | 운영 배포 · 출시 | |
+| Yechan Han | [@pantajia12](https://github.com/pantajia12) | Backend (meetup rooms, chat, knocks, reports), Android (app foundation and screens) |
+| Hyeonsu | [@usernamehs](https://github.com/usernamehs) | Backend (sign-up, login, student ID verification, profile) |
+| Håkon Mælum | [@haakmae](https://github.com/haakmae) | Android UI (screens from Figma) |
+| Jinho Park | [@czat1346](https://github.com/czat1346) | Design: made the Figma screens and design system |
 
-자세한 계획: [docs/ROADMAP.md](docs/ROADMAP.md)
+## Status
 
-## 기술 스택
+Deadline: December 10, 2026. Dates and owners are in the [Team Guide](docs/team/TEAM_GUIDE.md).
 
-| 영역 | 사용 기술 |
+| Phase | What | Server | App |
+|---|---|---|---|
+| 0 | Project skeleton, CI, team docs | Done | Done |
+| 1 | Sign-up with student ID, login | Done | Done |
+| 1 | Admin review of student IDs (approve, reject) | Planned | - |
+| 2 | Profile, languages, interests | Done | Done |
+| 3 | Meetup rooms: create, explore, search, join, host approval, anonymous rooms | Done | Done |
+| 4 | Real-time group chat, My chats, unread counts | Done | Done |
+| 5 | Knocks, friends, 1:1 chat, friend recommendations | Next | Next |
+| 6 | Reports | Planned | Planned |
+| 7 | Deployment, demo data, `v1.0.0` | Planned | Planned |
+
+Cut for this deadline (unless everything else is done): push notifications, room tags, photo messages, blocking, email verification, password reset.
+
+## Features
+
+- Sign-up with a student ID photo, reviewed before the account can be used
+- Profile with nationality, major, languages and interests
+- Meetup rooms by category with date, time, place and capacity; real-name or anonymous (nickname) rooms; join right away or after host approval
+- Real-time group chat with unread counts, day dividers and older messages on scroll
+- Korean and English, following the phone's language
+- Coming next: knocks (a friend request with a short message) that open a 1:1 chat, friend recommendations by shared interests and languages, reports
+
+## Tech stack
+
+| Area | Technology |
 |---|---|
-| 앱 | Kotlin, Jetpack Compose, Material 3, Navigation Compose |
-| 서버 | Kotlin, Spring Boot 4, JDK 21 |
-| DB | PostgreSQL 17, Redis 7 |
-| 인프라 | Docker Compose, Azure for Students (VM · PostgreSQL · Blob Storage), GitHub Actions |
+| App | Kotlin, Jetpack Compose, Material 3, Navigation Compose, OkHttp (REST and WebSocket) |
+| Server | Kotlin, Spring Boot 4, JDK 21, Spring Security (JWT), Flyway |
+| Database | PostgreSQL 17, Redis 7 (H2 in tests) |
+| Infra | Docker Compose, GitHub Actions, Azure for Students (planned for deployment) |
 
-## 저장소 구조
+## Repository layout
 
 ```
 campus-hangout/
-├── android/   # Android 앱 → android/README.md
-├── server/    # API + 채팅 서버 → server/README.md
-├── infra/     # Docker Compose 등 → infra/README.md
-├── docs/      # 로드맵, 설계, 가이드
-├── tools/     # 개발 보조 스크립트 (Figma 내보내기 등)
-└── .github/   # CI, PR/이슈 템플릿
+|-- android/   Android app            -> android/README.md
+|-- server/    REST API and WebSocket -> server/README.md
+|-- infra/     Docker Compose for PostgreSQL and Redis -> infra/README.md
+|-- docs/      team guide, API specs, roadmap, design notes
+|-- tools/     dev scripts (tools/dev) and the Figma export tool (tools/figma)
+`-- .github/   CI, PR and issue templates
 ```
 
-## 빠르게 실행해 보기
+## Run it locally
+
+Needs JDK 21 and Docker Desktop. Details and troubleshooting: [tools/dev/README.md](tools/dev/README.md).
+
+Windows (PowerShell), from the project folder:
+
+```powershell
+# window 1: starts PostgreSQL and Redis in Docker, then the server on port 8080 (keep it open)
+powershell -ExecutionPolicy Bypass -File tools\dev\server-run.ps1
+
+# window 2: server tests, then API checks against the running server
+powershell -ExecutionPolicy Bypass -File tools\dev\server-test.ps1
+powershell -ExecutionPolicy Bypass -File tools\dev\api-test-rooms.ps1
+powershell -ExecutionPolicy Bypass -File tools\dev\api-test-chat.ps1
+```
+
+macOS or Linux:
 
 ```bash
-# 1) 로컬 DB (Phase 1부터 필요)
-cd infra && cp .env.example .env && docker compose up -d
-
-# 2) 서버 (JDK 21 필요)
+cd infra && cp .env.example .env && docker compose up -d && cd ..
 cd server && ./gradlew bootRun
-curl http://localhost:8080/api/v1/ping
-
-# 3) 앱: Android Studio에서 android/ 폴더를 열고 Run
 ```
 
-## 문서
+The server is up when `http://localhost:8080` answers. Every API needs a login token, so a plain request returns 401; that is expected.
 
-- [로드맵](docs/ROADMAP.md)
-- [개발 규칙 (Git, API, 코드 스타일)](docs/conventions.md)
-- [아키텍처 · ERD · 익명/실명 설계](docs/architecture.md)
-- [디자인 토큰](docs/design/tokens.md)
-- [Figma 디자인 분석 (화면 목록 · 기존 결정과 다른 점)](docs/design/figma-review.md)
-- [Figma 데이터 내보내기 도구](tools/figma/README.md)
-- [Azure for Students 가입과 무료 자원](docs/guides/azure-for-students-setup.md)
-- [로컬 테스트 가이드 (push 전에 확인)](docs/guides/local-testing.md)
+App: open `android/` in Android Studio and press Run. The emulator reaches the server at `10.0.2.2:8080`; a phone on USB uses `adb reverse tcp:8080 tcp:8080`. See [android/README.md](android/README.md).
 
-## 만든 사람
+## Documents
 
-| GitHub | 역할 |
-|---|---|
-| [@pantajia12](https://github.com/pantajia12) | 기획 · 개발 |
+- [Team Guide](docs/team/TEAM_GUIDE.md): roles, two-week plan, workflow, rules
+- API: [conventions](docs/api/conventions.md) / [account](docs/api/account.md) / [profile](docs/api/profile.md) / [rooms, chat, knocks, reports](docs/api/social.md)
+- [Roadmap](docs/ROADMAP.md) (Korean)
+- [Development conventions: Git, API, code style](docs/conventions.md) (Korean)
+- [Architecture, ERD, anonymous and real-name design](docs/architecture.md) (Korean)
+- [Design tokens](docs/design/tokens.md) / [Figma review](docs/design/figma-review.md) (Korean)
+- [Local testing before a push](docs/guides/local-testing.md) (Korean)
+- [Azure for Students setup](docs/guides/azure-for-students-setup.md) (Korean)
 
-<!-- 팀원이 생기면 위 표에 한 줄씩 추가하세요. -->
+---
+
+## 한국어
+
+중앙대학교 학생이 **관심사가 같은 외국인 친구**, **같이 공부할 친구**를 찾는 앱입니다.
+카카오톡 오픈채팅처럼 카테고리별 **모임 방**(날짜, 장소, 정원)을 만들고 참여해 대화하고, "노크"로 친구가 됩니다.
+학생증 인증을 거친 학생만 가입할 수 있습니다.
+
+### 진행 상황
+
+마감은 2026년 12월 10일입니다. 날짜별 담당은 [Team Guide](docs/team/TEAM_GUIDE.md)에 있습니다.
+
+| Phase | 내용 | 서버 | 앱 |
+|---|---|---|---|
+| 0 | 프로젝트 뼈대, CI, 팀 문서 | 완료 | 완료 |
+| 1 | 학생증으로 가입, 로그인 | 완료 | 완료 |
+| 1 | 관리자 학생증 심사 (승인, 반려) | 예정 | - |
+| 2 | 프로필, 사용 언어, 관심사 | 완료 | 완료 |
+| 3 | 모임 방: 만들기, 둘러보기, 검색, 참여, 방장 승인, 익명방 | 완료 | 완료 |
+| 4 | 실시간 그룹 채팅, 내 채팅, 안 읽은 수 | 완료 | 완료 |
+| 5 | 노크, 친구, 1:1 대화, 친구 추천 | 다음 | 다음 |
+| 6 | 신고 | 예정 | 예정 |
+| 7 | 배포, 시연 데이터, `v1.0.0` | 예정 | 예정 |
+
+이번 마감에서 빼는 것(다른 것이 모두 끝나면 다시 검토): 푸시 알림, 방 태그, 사진 메시지, 차단, 이메일 인증, 비밀번호 찾기.
+
+### 로컬에서 실행
+
+JDK 21과 Docker Desktop이 필요합니다. Windows에서는 위 영어 절의 PowerShell 명령을 그대로 쓰면 됩니다. 자세한 내용은 [tools/dev/README.md](tools/dev/README.md)와 [로컬 테스트 가이드](docs/guides/local-testing.md)에 있습니다.
+
+서버가 켜졌는지는 `http://localhost:8080`이 응답하는지로 봅니다. 모든 API가 로그인 토큰을 요구하므로 토큰 없이 부르면 401이 오는 것이 정상입니다.
+
+### 문서
+
+위 영어 절의 [Documents](#documents) 목록을 보세요. 로드맵, 개발 규칙, 아키텍처, 디자인 문서는 한국어입니다.

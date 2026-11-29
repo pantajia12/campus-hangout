@@ -1,5 +1,7 @@
 # 개발 규칙
 
+> **2026-11-26부터 팀 공용 규칙은 [Team Guide (영어)](team/TEAM_GUIDE.md)가 기준입니다.** 팀원 Håkon이 영어만 쓰므로 커밋 메시지, PR, 이슈는 영어로 씁니다. 이 문서는 참고용으로 남겨 둡니다.
+
 ## Git
 
 ### 브랜치
@@ -9,18 +11,18 @@
 
 ### 커밋 메시지 (Conventional Commits)
 ```
-타입(범위): 요약                     ← 제목 (50자 이내)
-                                     ← 빈 줄
-본문: 무엇을, 왜 바꿨는지             ← 한 줄 72자 안팎
-                                     ← 빈 줄
-Closes #12                           ← 꼬리말: 관련 이슈 (있을 때만)
+타입(범위): 요약                     <- 제목 (50자 이내)
+                                     <- 빈 줄
+본문: 무엇을, 왜 바꿨는지             <- 한 줄 72자 안팎
+                                     <- 빈 줄
+Closes #12                           <- 꼬리말: 관련 이슈 (있을 때만)
 ```
 | 타입 | 용도 |
 |---|---|
 | `feat` | 새 기능 |
 | `fix` | 버그 수정 |
 | `refactor` | 동작 변화 없는 구조 개선 |
-| `test` | 테스트 추가·수정 |
+| `test` | 테스트 추가, 수정 |
 | `docs` | 문서 |
 | `chore` | 빌드 설정, 의존성 등 |
 | `ci` | CI 설정 |
@@ -92,7 +94,7 @@ git config core.editor notepad      # 편집 창을 메모장으로 (기본은 v
 
 ## 코드 스타일
 
-- Kotlin 공식 코드 스타일을 따릅니다. (Android Studio: Settings → Editor → Code Style → Kotlin → Set from… → Kotlin style guide)
+- Kotlin 공식 코드 스타일을 따릅니다. (Android Studio: Settings -> Editor -> Code Style -> Kotlin -> Set from... -> Kotlin style guide)
 - 서버 패키지는 기능(도메인)별로 나눕니다. 예: `auth`, `verification`, `profile`, `room`, `chat`
 - 앱 패키지는 `designsystem`, `navigation`, `feature/<기능>`, 그리고 Phase 1부터 `core/<data|network>`로 나눕니다.
 - 사용자에게 보이는 문자열은 코드에 직접 쓰지 않고 `strings.xml`에 둡니다. 기본은 영어(`values/`), 한국어는 `values-ko/`입니다.
