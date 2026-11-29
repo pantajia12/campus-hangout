@@ -64,6 +64,7 @@ import com.campushangout.android.designsystem.component.ChScreenHeader
 import com.campushangout.android.designsystem.component.ChSignupStepper
 import com.campushangout.android.designsystem.component.ChTextField
 import com.campushangout.android.designsystem.component.ChTopAppBar
+import com.campushangout.android.designsystem.component.clearFocusOnTap
 import com.campushangout.android.designsystem.theme.Spacing
 import com.campushangout.android.ui.LocalAppContainer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -162,6 +163,7 @@ fun ProfileSetupScreen(me: Me) {
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
+                .clearFocusOnTap()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.screen, vertical = Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),

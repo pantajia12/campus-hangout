@@ -68,6 +68,7 @@ Loading -> SignedOut (login / create account)
 - Screens follow the Figma file (account flow A01-A27, service screens 01-39). Use `MaterialTheme` roles and `ChTheme.colors`; never hard-code colors.
 - Colors come from the team palette (coolors.co/2155a4-8ba5cd-c0cde1-f5f5f5-bebebe-878787-191919-d72638), see `designsystem/theme/Color.kt`. Supporting text uses `#5E5E5E`, a darker step of `#878787`, because `#878787` is too light to read as small text.
 - Build screens from `designsystem/component`: `ChButton` (Primary, Secondary, Tonal, Text, Danger), `ChTextField` (label above), `ChChip`, `ChBadge`, `ChAvatar`, `ChDialog`, `ChStatusPage`, `ChEmptyState`, `ChTopAppBar`.
+- Screens with text input put `Modifier.clearFocusOnTap()` on their scrolling container, so tapping empty space closes the keyboard (chat, forms, search). Submitting a form also clears focus.
 - Text in the app uses keyboard characters only: no emoji, middle dots or curly quotes (team decision).
 - Icons are the Figma set as vector drawables (`res/drawable/ic_ch_*`, see `ChIcons`). The launcher icon and `logo_campus_hangout` come from the Campus Hangout logo.
 - Fonts: Inter (SIL Open Font License, `app/src/main/assets/licenses/Inter-OFL.txt`), subset to Latin. Korean uses the system font.

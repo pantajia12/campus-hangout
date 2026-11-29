@@ -48,6 +48,7 @@ import com.campushangout.android.core.ui.asString
 import com.campushangout.android.core.ui.chatLocalDateTime
 import com.campushangout.android.core.ui.formatChatClock
 import com.campushangout.android.core.ui.formatChatShortDate
+import com.campushangout.android.core.ui.meetupDateTime
 import com.campushangout.android.designsystem.component.ChAvatar
 import com.campushangout.android.designsystem.component.ChButton
 import com.campushangout.android.designsystem.component.ChCard
@@ -144,10 +145,11 @@ private fun ChatList(state: ChatListUiState, onOpenChat: (Long) -> Unit) {
 private fun ChatRow(chat: ChatSummary, today: LocalDate, onClick: () -> Unit) {
     val preview = chat.lastMessage?.let { previewText(it) } ?: stringResource(R.string.chats_no_messages)
     val time = chat.lastMessage?.let { listTime(it, today) }.orEmpty()
-    val closedLabel = when (chat.status) {
+    // Several rooms can share a title, so open rooms show their meetup day next to it ("Dec 1").
+    val sideLabel = when (chat.status) {
         RoomValues.STATUS_CANCELED -> stringResource(R.string.room_status_canceled)
         RoomValues.STATUS_ENDED -> stringResource(R.string.room_status_ended)
-        else -> null
+        else -> meetupDateTime(chat.startsAt)?.first?.let { formatChatShortDate(it, today) }
     }
     Row(
         modifier = Modifier
@@ -168,9 +170,9 @@ private fun ChatRow(chat: ChatSummary, today: LocalDate, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (closedLabel != null) {
+                if (sideLabel != null) {
                     Spacer(Modifier.width(Spacing.sm))
-                    Text(closedLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(sideLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Text(

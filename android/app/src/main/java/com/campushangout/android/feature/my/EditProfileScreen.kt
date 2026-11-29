@@ -63,6 +63,7 @@ import com.campushangout.android.designsystem.component.ChIcons
 import com.campushangout.android.designsystem.component.ChLoading
 import com.campushangout.android.designsystem.component.ChTextField
 import com.campushangout.android.designsystem.component.ChTopAppBar
+import com.campushangout.android.designsystem.component.clearFocusOnTap
 import com.campushangout.android.designsystem.theme.AVATAR_COLOR_COUNT
 import com.campushangout.android.designsystem.theme.Spacing
 import com.campushangout.android.designsystem.theme.avatarColors
@@ -189,6 +190,7 @@ fun EditProfileScreen(me: Me, onBack: () -> Unit, onSaved: (String) -> Unit) {
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
+                .clearFocusOnTap()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.screen, vertical = Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.xl),

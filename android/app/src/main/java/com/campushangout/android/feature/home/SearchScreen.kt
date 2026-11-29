@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.ViewModel
@@ -37,6 +38,7 @@ import com.campushangout.android.designsystem.component.ChLoading
 import com.campushangout.android.designsystem.component.ChScreenHeader
 import com.campushangout.android.designsystem.component.ChTextField
 import com.campushangout.android.designsystem.component.ChTopAppBar
+import com.campushangout.android.designsystem.component.clearFocusOnTap
 import com.campushangout.android.designsystem.theme.Spacing
 import com.campushangout.android.feature.room.RoomCard
 import com.campushangout.android.feature.room.RoomCardAction
@@ -108,8 +110,13 @@ fun SearchScreen(onBack: () -> Unit, onOpenRoom: (Long) -> Unit, onOpenChat: (Lo
         topBar = { ChTopAppBar(title = stringResource(R.string.search_title), onBack = onBack) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
+        val focusManager = LocalFocusManager.current
+        val search = {
+            focusManager.clearFocus()
+            viewModel.search()
+        }
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).clearFocusOnTap(),
             contentPadding = PaddingValues(horizontal = Spacing.screen, vertical = Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
@@ -121,9 +128,9 @@ fun SearchScreen(onBack: () -> Unit, onOpenRoom: (Long) -> Unit, onOpenChat: (Lo
                         onValueChange = viewModel::onQueryChange,
                         placeholder = stringResource(R.string.search_placeholder),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { viewModel.search() }),
+                        keyboardActions = KeyboardActions(onSearch = { search() }),
                     )
-                    ChButton(text = stringResource(R.string.search_button), onClick = viewModel::search, icon = ChIcons.Search)
+                    ChButton(text = stringResource(R.string.search_button), onClick = { search() }, icon = ChIcons.Search)
                 }
             }
             val searched = state.searchedFor

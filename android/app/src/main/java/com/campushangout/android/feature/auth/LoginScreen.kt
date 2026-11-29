@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -53,6 +54,7 @@ import com.campushangout.android.designsystem.component.ChErrorText
 import com.campushangout.android.designsystem.component.ChFooterNote
 import com.campushangout.android.designsystem.component.ChScreenHeader
 import com.campushangout.android.designsystem.component.ChTextField
+import com.campushangout.android.designsystem.component.clearFocusOnTap
 import com.campushangout.android.designsystem.theme.Spacing
 import com.campushangout.android.ui.LocalAppContainer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -114,6 +116,12 @@ fun LoginScreen(onCreateAccount: () -> Unit) {
     val serverUrl by container.sessionManager.serverUrl.collectAsStateWithLifecycle()
     var showServerDialog by rememberSaveable { mutableStateOf(false) }
     var showPassword by rememberSaveable { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    // The keyboard goes down while signing in, so errors and the loading button stay visible.
+    val submit = {
+        focusManager.clearFocus()
+        viewModel.login()
+    }
 
     Column(
         modifier = Modifier
@@ -121,6 +129,7 @@ fun LoginScreen(onCreateAccount: () -> Unit) {
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
             .imePadding()
+            .clearFocusOnTap()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.screen),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -156,12 +165,12 @@ fun LoginScreen(onCreateAccount: () -> Unit) {
             placeholder = stringResource(R.string.login_password_placeholder),
             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { viewModel.login() }),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
             trailing = { PasswordToggle(visible = showPassword, onToggle = { showPassword = !showPassword }) },
         )
         state.error?.let { ChErrorText(it.asString()) }
         Spacer(Modifier.height(Spacing.sm))
-        ChButton(text = stringResource(R.string.login_button), onClick = viewModel::login, loading = state.loading)
+        ChButton(text = stringResource(R.string.login_button), onClick = { submit() }, loading = state.loading)
         Spacer(Modifier.height(Spacing.xxl))
         Text(
             text = stringResource(R.string.login_new_here),

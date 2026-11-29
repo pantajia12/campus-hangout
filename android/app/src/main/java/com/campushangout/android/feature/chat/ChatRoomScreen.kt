@@ -53,6 +53,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -85,6 +86,7 @@ import com.campushangout.android.designsystem.component.ChIcons
 import com.campushangout.android.designsystem.component.ChLoading
 import com.campushangout.android.designsystem.component.ChStatusPage
 import com.campushangout.android.designsystem.component.ChTopAppBar
+import com.campushangout.android.designsystem.component.clearFocusOnTap
 import com.campushangout.android.designsystem.theme.Spacing
 import com.campushangout.android.ui.LocalAppContainer
 import java.time.LocalDate
@@ -112,6 +114,7 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
     var draft by rememberSaveable { mutableStateOf("") }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var dialog by rememberSaveable { mutableStateOf(ChatDialog.None) }
+    val focusManager = LocalFocusManager.current
 
     // Short drops (opening the screen, switching networks) are not worth a banner.
     var offlineBanner by remember { mutableStateOf(false) }
@@ -144,7 +147,10 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
                 onTitleClick = { actions.roomDetails(roomId) },
                 actions = {
                     if (room != null && !state.notMember) {
-                        ChIconButton(ChIcons.More, stringResource(R.string.chat_room_menu), onClick = { menuOpen = true })
+                        ChIconButton(ChIcons.More, stringResource(R.string.chat_room_menu), onClick = {
+                            focusManager.clearFocus()
+                            menuOpen = true
+                        })
                     }
                 },
             )
@@ -307,7 +313,9 @@ private fun MessageList(
     LaunchedEffect(listState, state.hasOlder, state.messages.size) {
         snapshotFlow {
             val info = listState.layoutInfo
-            (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - OLDER_THRESHOLD
+            // Before the first layout there are no items yet: not "near the top".
+            info.totalItemsCount > 0 &&
+                (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - OLDER_THRESHOLD
         }.collect { nearTop -> if (nearTop && state.hasOlder) onLoadOlder() }
     }
 
@@ -321,7 +329,8 @@ private fun MessageList(
     }
     val showJump by remember { derivedStateOf { listState.firstVisibleItemIndex > JUMP_THRESHOLD } }
 
-    Box(modifier = modifier.fillMaxWidth()) {
+    // Tapping empty space between messages closes the keyboard, like other messengers.
+    Box(modifier = modifier.fillMaxWidth().clearFocusOnTap()) {
         LazyColumn(
             state = listState,
             reverseLayout = true,

@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -45,6 +46,7 @@ import com.campushangout.android.designsystem.component.ChScreenHeader
 import com.campushangout.android.designsystem.component.ChSignupStepper
 import com.campushangout.android.designsystem.component.ChTextField
 import com.campushangout.android.designsystem.component.ChTopAppBar
+import com.campushangout.android.designsystem.component.clearFocusOnTap
 import com.campushangout.android.designsystem.theme.Spacing
 import com.campushangout.android.ui.LocalAppContainer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,6 +112,11 @@ fun SignupScreen(onBack: () -> Unit) {
     val viewModel: SignupViewModel = viewModel { SignupViewModel(container.authRepository, container.sessionManager) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showPassword by rememberSaveable { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val submit = {
+        focusManager.clearFocus()
+        viewModel.submit()
+    }
 
     Scaffold(
         topBar = { ChTopAppBar(title = stringResource(R.string.signup_title), onBack = onBack) },
@@ -120,6 +127,7 @@ fun SignupScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
+                .clearFocusOnTap()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.screen, vertical = Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -147,7 +155,7 @@ fun SignupScreen(onBack: () -> Unit) {
                 error = state.passwordError?.asString(),
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { viewModel.submit() }),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
                 trailing = { PasswordToggle(visible = showPassword, onToggle = { showPassword = !showPassword }) },
             )
             Text(
@@ -157,7 +165,7 @@ fun SignupScreen(onBack: () -> Unit) {
             )
             state.error?.let { ChErrorText(it.asString()) }
             Spacer(Modifier.height(Spacing.lg))
-            ChButton(text = stringResource(R.string.action_next), onClick = viewModel::submit, loading = state.loading)
+            ChButton(text = stringResource(R.string.action_next), onClick = { submit() }, loading = state.loading)
             ChButton(text = stringResource(R.string.signup_to_login), onClick = onBack, style = ChButtonStyle.Secondary)
             ChFooterNote(text = stringResource(R.string.footer_trust))
         }
