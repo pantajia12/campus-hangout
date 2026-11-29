@@ -96,4 +96,4 @@ GET /api/v1/rooms/7/messages?before=1234&size=50     <- 50 messages older than i
 
 ## Real-time events
 
-One WebSocket per logged-in app: `ws://<host>/ws?token=<accessToken>` (`wss://` when deployed). The server pushes JSON events; the client never sends anything except pings. Details in [`social.md` section 5](social.md#5-real-time-events-websocket).
+One WebSocket per logged-in app: `ws://<host>/ws` (`wss://` when deployed), with the same `Authorization: Bearer <accessToken>` header as REST. The server pushes JSON events; the client never sends anything except pings. Details in [`social.md` section 5](social.md#5-real-time-events-websocket).

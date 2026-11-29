@@ -21,10 +21,10 @@ PNG 캡처만으로는 색 값(#RRGGBB)을 정확히 읽을 수 없어서 만들
 ## 1. 토큰 만들기 (처음 한 번)
 
 1. 브라우저에서 Figma에 로그인합니다. (디자인 파일을 볼 수 있는 계정)
-2. 왼쪽 위 계정 이름 → **Settings** → **Security** 탭
-3. **Personal access tokens** → **Generate new token**
+2. 왼쪽 위 계정 이름 -> **Settings** -> **Security** 탭
+3. **Personal access tokens** -> **Generate new token**
 4. 이름: `campus-hangout-export`, 만료: **7일**(가장 짧게)
-5. 권한(Scopes): **File content → Read-only** 만 선택 (나머지는 No access)
+5. 권한(Scopes): **File content -> Read-only** 만 선택 (나머지는 No access)
 6. 만들어진 `figd_...` 토큰을 복사합니다. **이 창을 닫으면 다시 볼 수 없습니다.**
 
 > 토큰은 비밀번호와 같습니다. 대화창, GitHub, 파일에 붙여 넣지 마세요.
@@ -32,7 +32,7 @@ PNG 캡처만으로는 색 값(#RRGGBB)을 정확히 읽을 수 없어서 만들
 
 ## 2. 실행
 
-PowerShell을 열고 (시작 → `powershell`) 아래를 한 줄씩 실행합니다.
+PowerShell을 열고 (시작 -> `powershell`) 아래를 한 줄씩 실행합니다.
 
 ```powershell
 cd C:\dev\campus-hangout
@@ -70,7 +70,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\figma\export-figma.ps1 -FileKey
 ## 3. 끝나고
 
 1. `tools\figma\figma-export.zip`을 대화창에 올립니다.
-2. Figma **Settings → Security**에서 방금 만든 토큰을 **Revoke**(삭제)합니다.
+2. Figma **Settings -> Security**에서 방금 만든 토큰을 **Revoke**(삭제)합니다.
 3. `out` 폴더와 zip은 `.gitignore`에 들어 있어서 커밋되지 않습니다.
 
 ## 문제 해결
@@ -88,7 +88,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\figma\export-figma.ps1 -FileKey
 
 Figma 앱이나 웹에서 직접 내보냅니다.
 
-- **로고**: 로고 프레임 선택 → 오른쪽 **Export** → `PNG 4x`와 `SVG` 두 개 추가 → Export
-- **색 값**: 디자인 시스템 프레임에서 색 견본을 하나씩 선택 → 오른쪽 **Fill**의 `#RRGGBB` 값을 표로 적기
-  (또는 Dev Mode가 열리면 색 견본 선택 → 오른쪽 패널의 값 복사)
-- **변수(Variables)를 쓰는 파일**이면: 오른쪽 패널 **Local variables** 열기 → 이름과 값을 캡처
+- **로고**: 로고 프레임 선택 -> 오른쪽 **Export** -> `PNG 4x`와 `SVG` 두 개 추가 -> Export
+- **색 값**: 디자인 시스템 프레임에서 색 견본을 하나씩 선택 -> 오른쪽 **Fill**의 `#RRGGBB` 값을 표로 적기
+  (또는 Dev Mode가 열리면 색 견본 선택 -> 오른쪽 패널의 값 복사)
+- **변수(Variables)를 쓰는 파일**이면: 오른쪽 패널 **Local variables** 열기 -> 이름과 값을 캡처

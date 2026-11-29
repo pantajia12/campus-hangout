@@ -5,15 +5,15 @@
 ## 1. 시스템 구성
 
 ```
-[Android 앱] ──REST(HTTPS)──┐
-             ──WebSocket────┤
-                            ▼
-  ┌──────── Azure VM (B1s) ─────────┐
-  │  [Nginx] → [Spring Boot 서버]    │
-  │                 │     [Redis]    │   (채팅 Pub/Sub, 캐시)
-  └─────────────────┼────────────────┘
-                    │
-        ┌───────────┴───────────┐
+[Android 앱] --REST(HTTPS)--+
+             --WebSocket----+
+                            v
+  +-------- Azure VM (B1s) ---------+
+  |  [Nginx] -> [Spring Boot 서버]    |
+  |                 |     [Redis]    |   (채팅 Pub/Sub, 캐시)
+  +-----------------+----------------+
+                    |
+        +-----------+-----------+
   Azure Database          Azure Blob Storage
   for PostgreSQL          (이미지, 학생증)
   (주 데이터, 관리형)
@@ -22,43 +22,43 @@
 ```
 
 - 서버는 JWT를 써서 상태를 들고 있지 않습니다(stateless). 사용자가 늘면 서버를 여러 대로 늘릴 수 있고, 채팅 메시지는 Redis Pub/Sub로 서버끼리 전달합니다.
-- 운영 환경은 Azure for Students입니다. VM 1대(B1s, 메모리 1GB)에서 Nginx·서버·Redis를 Docker Compose로 띄우고, DB는 관리형 PostgreSQL, 파일은 Blob Storage를 씁니다.
-- 로컬 개발 환경은 `infra/docker-compose.yml`의 PostgreSQL·Redis를 씁니다. 서버 코드는 설정(프로필)만 바꿔서 두 환경에서 똑같이 동작하게 만듭니다.
+- 운영 환경은 Azure for Students입니다. VM 1대(B1s, 메모리 1GB)에서 Nginx, 서버, Redis를 Docker Compose로 띄우고, DB는 관리형 PostgreSQL, 파일은 Blob Storage를 씁니다.
+- 로컬 개발 환경은 `infra/docker-compose.yml`의 PostgreSQL, Redis를 씁니다. 서버 코드는 설정(프로필)만 바꿔서 두 환경에서 똑같이 동작하게 만듭니다.
 
 ## 2. 패키지 구조
 
 ### 서버 (`server/`)
 ```
 com.campushangout.server
-├── common/        # 응답 포맷, 예외 처리, 공통 설정       (Phase 0)
-├── auth/          # 로그인, JWT 발급·재발급               (Phase 1)
-├── user/          # 계정, 계정 상태                       (Phase 1)
-├── verification/  # 학생증 제출·심사                      (Phase 1)
-├── admin/         # 관리자 전용 API                       (Phase 1~)
-├── storage/       # 파일 저장소 추상화 (로컬 디스크/Azure Blob) (Phase 1)
-├── catalog/       # 카테고리·태그·관심사 목록 (DB 데이터)  (Phase 2)
-├── profile/       # 프로필, 관심사, 언어                  (Phase 1~2)
-├── notification/  # 알림 설정, 푸시                       (Phase 2, 6)
-├── room/          # 모임 방, 참여, 참여 요청              (Phase 3)
-├── chat/          # 메시지, WebSocket                     (Phase 4)
-├── friend/        # 노크, 친구, 추천                      (Phase 5)
-└── report/        # 신고, 차단, 제재                      (Phase 6)
++-- common/        # 응답 포맷, 예외 처리, 공통 설정       (Phase 0)
++-- auth/          # 로그인, JWT 발급, 재발급               (Phase 1)
++-- user/          # 계정, 계정 상태                       (Phase 1)
++-- verification/  # 학생증 제출, 심사                      (Phase 1)
++-- admin/         # 관리자 전용 API                       (Phase 1~)
++-- storage/       # 파일 저장소 추상화 (로컬 디스크/Azure Blob) (Phase 1)
++-- catalog/       # 카테고리, 태그, 관심사 목록 (DB 데이터)  (Phase 2)
++-- profile/       # 프로필, 관심사, 언어                  (Phase 1~2)
++-- notification/  # 알림 설정, 푸시                       (Phase 2, 6)
++-- room/          # 모임 방, 참여, 참여 요청              (Phase 3)
++-- chat/          # 메시지, WebSocket                     (Phase 4)
++-- friend/        # 노크, 친구, 추천                      (Phase 5)
++-- report/        # 신고, 차단, 제재                      (Phase 6)
 ```
 
 ### 앱 (`android/`)
 ```
 com.campushangout.android
-├── designsystem/  # 테마(색·글꼴·간격), 공통 컴포넌트   (Phase 0~)
-├── navigation/    # 하단 탭, 라우트                     (Phase 0~)
-├── feature/
-│   ├── auth/      # 로그인, 가입 4단계, 승인 대기          (Phase 1)
-│   ├── admin/     # 학생증 심사 (관리자 전용)              (Phase 1)
-│   ├── home/      # 모임 방 둘러보기, 검색                 (Phase 3)
-│   ├── room/      # 방 만들기·상세·참여, 방장 관리         (Phase 3)
-│   ├── chat/      # 내 채팅 목록, 채팅방                   (Phase 4)
-│   ├── friends/   # 추천, 내 친구, 노크                    (Phase 5)
-│   └── my/        # 마이 캠퍼스, 프로필 수정, 설정         (Phase 2)
-└── core/          # network, data, datastore           (Phase 1~)
++-- designsystem/  # 테마(색, 글꼴, 간격), 공통 컴포넌트   (Phase 0~)
++-- navigation/    # 하단 탭, 라우트                     (Phase 0~)
++-- feature/
+|   +-- auth/      # 로그인, 가입 4단계, 승인 대기          (Phase 1)
+|   +-- admin/     # 학생증 심사 (관리자 전용)              (Phase 1)
+|   +-- home/      # 모임 방 둘러보기, 검색                 (Phase 3)
+|   +-- room/      # 방 만들기, 상세, 참여, 방장 관리         (Phase 3)
+|   +-- chat/      # 내 채팅 목록, 채팅방                   (Phase 4)
+|   +-- friends/   # 추천, 내 친구, 노크                    (Phase 5)
+|   +-- my/        # 마이 캠퍼스, 프로필 수정, 설정         (Phase 2)
++-- core/          # network, data, datastore           (Phase 1~)
 ```
 
 ## 3. 가입과 계정 상태
@@ -87,7 +87,7 @@ sequenceDiagram
     participant API as 서버
     participant ST as 비공개 저장소
     actor AD as 관리자
-    S->>A: 계정·프로필 입력, 학생증 사진 선택
+    S->>A: 계정, 프로필 입력, 학생증 사진 선택
     A->>API: POST /api/v1/auth/signup (multipart)
     API->>ST: 학생증 이미지 저장
     API-->>A: 201 Created (PENDING_REVIEW)
@@ -106,7 +106,7 @@ sequenceDiagram
 
 | 구분 | 실명 | 익명 |
 |---|---|---|
-| 어디서 | 실명방, 친구·노크, 마이 캠퍼스 | 익명방 |
+| 어디서 | 실명방, 친구, 노크, 마이 캠퍼스 | 익명방 |
 | 보이는 정보 | 이름, 전공, 국적, 사용 언어, 아바타, 관심사 | 방별 닉네임, 기본 아바타 |
 | 정보 출처 | 이름은 학생증 심사로 확인된 값 (Edit profile에서는 읽기 전용으로 표시) | 참여할 때 직접 정하거나 무작위 생성 |
 
@@ -119,7 +119,7 @@ sequenceDiagram
 
 ## 5. ERD 초안 (Figma 반영)
 
-- 선택지(카테고리·태그·관심사·알림 종류·신고 사유)는 테이블 데이터로 둡니다. 운영 중 추가해도 코드를 바꾸지 않습니다.
+- 선택지(카테고리, 태그, 관심사, 알림 종류, 신고 사유)는 테이블 데이터로 둡니다. 운영 중 추가해도 코드를 바꾸지 않습니다.
 - 모임 방과 1:1 대화는 같은 `CHAT_ROOMS` 테이블을 `type`으로 구분해서, 채팅 기능을 그대로 재사용합니다.
 - 상태값(`status`)은 서버의 enum과 상태 전이 함수 한곳에서만 바꿉니다.
 
