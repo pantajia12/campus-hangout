@@ -8,7 +8,8 @@ by themselves, so they work on every team member's PC without editing paths.
 | `server-test.ps1` | Runs all server tests with JDK 21. On failure it prints the failing tests (or tells you it did not compile). |
 | `server-run.ps1` | Starts Docker Desktop if needed, starts PostgreSQL + Redis, prints the addresses for the emulator and phones, runs the server. |
 | `api-test-account.ps1` | 16 checks of the account/profile API against a running server. |
-| `api-test-rooms.ps1` | 28 checks of the meetup rooms API against a running server (creates 4 approved test users). |
+| `api-test-rooms.ps1` | Meetup rooms API checks against a running server (creates 4 approved test users). |
+| `api-test-chat.ps1` | Group chat checks against a running server: REST sending, unread counts, paging, read-only rooms, and messages arriving on the WebSocket (creates 3 approved test users). |
 | `allow-phone-access.ps1` | Adds a Windows Firewall rule so phones on the same Wi-Fi can reach the dev server (asks for admin rights). `-Remove` deletes it. |
 
 ## Usage
@@ -23,6 +24,7 @@ powershell -ExecutionPolicy Bypass -File tools\dev\server-run.ps1
 # window 2: checks against the running server
 powershell -ExecutionPolicy Bypass -File tools\dev\api-test-account.ps1
 powershell -ExecutionPolicy Bypass -File tools\dev\api-test-rooms.ps1
+powershell -ExecutionPolicy Bypass -File tools\dev\api-test-chat.ps1
 ```
 
 `-ExecutionPolicy Bypass` applies only to that one command; it does not change your PC's settings.
