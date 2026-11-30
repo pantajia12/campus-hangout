@@ -329,6 +329,66 @@ function New-ApprovedTestUser([string]$Name, [string]$ImagePath) {
     return [pscustomobject]@{ Name = $Name; Email = $email; Token = $token; UserId = $me.data.userId }
 }
 
+# ---------------------------------------------------------------- WebSocket helpers (api-test-chat, api-test-knocks)
+
+# Connects to /ws with the token in the Authorization header, like the app. $null if refused.
+# GetResult() of a Task returns a value object in PowerShell; "$null =" keeps it out of the
+# function's output, so the caller gets the socket alone.
+function Open-ChatSocket([string]$Token) {
+    $socket = New-Object System.Net.WebSockets.ClientWebSocket
+    $socket.Options.SetRequestHeader("Authorization", "Bearer $Token")
+    $uri = New-Object System.Uri -ArgumentList (($script:ApiBase -replace '^http', 'ws') + "/ws")
+    try {
+        $null = $socket.ConnectAsync($uri, [System.Threading.CancellationToken]::None).GetAwaiter().GetResult()
+        return $socket
+    } catch {
+        $socket.Dispose()
+        return $null
+    }
+}
+
+# Waits for the next event of $Type, skipping other events. $null if none arrives in time.
+# A receive that times out closes the socket, so only wait for events that should come.
+function Receive-SocketEvent($Socket, [string]$Type, [int]$Seconds = 5) {
+    if ($null -eq $Socket) { return $null }
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    $buffer = New-Object byte[] 65536
+    while ((Get-Date) -lt $deadline) {
+        $left = [int][Math]::Max(1, ($deadline - (Get-Date)).TotalMilliseconds)
+        $timeout = New-Object System.Threading.CancellationTokenSource -ArgumentList $left
+        $text = ""
+        try {
+            do {
+                $segment = New-Object System.ArraySegment[byte] -ArgumentList (, $buffer)
+                $result = $Socket.ReceiveAsync($segment, $timeout.Token).GetAwaiter().GetResult()
+                if ($result.MessageType -eq [System.Net.WebSockets.WebSocketMessageType]::Close) {
+                    Write-Host "   socket closed by the server: $($Socket.CloseStatus) $($Socket.CloseStatusDescription)"
+                    return $null
+                }
+                $text += [System.Text.Encoding]::UTF8.GetString($buffer, 0, $result.Count)
+            } while (-not $result.EndOfMessage)
+        } catch {
+            Write-Host "   socket: nothing within $Seconds seconds ($($_.Exception.GetBaseException().Message))"
+            return $null
+        }
+        Write-Host "   socket: $text"
+        $event = $null
+        try { $event = $text | ConvertFrom-Json } catch { }
+        if ($event -and $event.type -eq $Type) { return $event }
+    }
+    return $null
+}
+
+# Closes politely, but gives up after 3 seconds so the summary always prints.
+function Close-ChatSocket($Socket) {
+    if ($null -eq $Socket) { return }
+    $timeout = New-Object System.Threading.CancellationTokenSource -ArgumentList 3000
+    try {
+        $null = $Socket.CloseAsync([System.Net.WebSockets.WebSocketCloseStatus]::NormalClosure, "done", $timeout.Token).GetAwaiter().GetResult()
+    } catch { }
+    $Socket.Dispose()
+}
+
 function Show-ApiSummary {
     Write-Host ""
     Write-Host "==================== Summary ====================" -ForegroundColor Cyan

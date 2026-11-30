@@ -29,6 +29,10 @@ class RoomLoader(
         return room
     }
 
+    /** A meetup room or a 1:1 chat, for the chat endpoints that work on both. */
+    fun chatRoom(roomId: Long): ChatRoom =
+        chatRoomRepository.findById(roomId).orElse(null) ?: throw BusinessException(SocialErrorCode.ROOM_NOT_FOUND)
+
     fun activeMember(roomId: Long, userId: Long): RoomMember? =
         roomMemberRepository.findByRoomIdAndUserIdAndLeftAtIsNull(roomId, userId)
 

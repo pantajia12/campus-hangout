@@ -264,7 +264,7 @@ Accepting adds the member (system message `MEMBER_JOINED`); the applicant gets a
 
 ## 4. Chat messages, My chats
 
-The same endpoints work for group rooms and 1:1 chats (a 1:1 chat is a room of type `DIRECT`).
+The same endpoints work for group rooms and 1:1 chats (a 1:1 chat is a room of type `DIRECT`). The room endpoints of section 2 and 3 (details, members, join, leave) are for meetup rooms only and answer `ROOM_NOT_FOUND` for a 1:1 chat.
 
 ```kotlin
 @Serializable
@@ -351,7 +351,7 @@ Every event is one JSON object with a `type`:
 
 `isMe` is computed for each receiver. On `ROOM_UPDATED`, re-fetch the room (it is also sent when the room is canceled). Fields that do not apply to a type are left out. Unknown `type` values must be ignored (new ones may be added).
 
-Sent today: `MESSAGE_CREATED`, `ROOM_UPDATED`, `JOIN_REQUEST_CREATED` (to the host), `JOIN_REQUEST_DECIDED` (to the applicant). The `KNOCK_*` events come with knocks.
+Sent today: `MESSAGE_CREATED`, `ROOM_UPDATED`, `JOIN_REQUEST_CREATED` (to the host), `JOIN_REQUEST_DECIDED` (to the applicant), `KNOCK_RECEIVED` (to the receiver, no `roomId`) and `KNOCK_ACCEPTED` (to the sender).
 
 ---
 
@@ -382,9 +382,13 @@ Pending knocks I received (default) or sent, newest first. Response: list of `Kn
 
 ### `POST /api/v1/knocks/{knockId}/accept` -> `200`
 
+The new 1:1 chat starts with the knock message, written by the sender at the time of the knock; both sides start with it read. It shows up in My chats with `type: "DIRECT"`, the other person's name as `title` and their color as `avatarColor`.
+
 Receiver only. Response: `{ "roomId": 12 }`. The sender gets a `KNOCK_ACCEPTED` event.
 
 ### `POST /api/v1/knocks/{knockId}/decline` -> `200` (receiver) / `DELETE /api/v1/knocks/{knockId}` -> `200` (sender cancels)
+
+The sender is not told about a decline; the knock just leaves both lists. After a decline or a cancel, either side can knock again.
 
 ### `GET /api/v1/friends`
 
@@ -395,7 +399,11 @@ Receiver only. Response: `{ "roomId": 12 }`. The sender gets a `KNOCK_ACCEPTED` 
 ] }
 ```
 
+Lists (knocks, friends) return at most 100 rows for now.
+
 ### `GET /api/v1/friends/recommendations?size=20`: Find friends -> Recommended
+
+Not built yet: it needs the interests and languages of other users from the profile area (see Team Guide section 2).
 
 People I am not friends with and have no pending knock with, best match first. The score is computed by our own algorithm (shared interests and languages).
 
