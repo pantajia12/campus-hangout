@@ -346,8 +346,6 @@
     <string name="participants_title">Participants (%1$d)</string>
     <string name="participants_you">You</string>
 
-    <string name="friends_empty_body">Students who share your interests and languages, and their Knocks, will show up here in the next update.</string>
-    <string name="friends_empty_title">Your next campus connection</string>
     <string name="friends_title">Meet people</string>
 
     <string name="help_back">Back to profile</string>
@@ -372,4 +370,35 @@
         <item quantity="one">%d chat with new messages</item>
         <item quantity="other">%d chats with new messages</item>
     </plurals>
+    <string name="nav_friends_new">%1$s, %2$d new Knocks</string>
+    <string name="friends_tab_recommended">Recommended</string>
+    <string name="friends_tab_friends">Friends</string>
+    <string name="friends_tab_knocks">Knocks</string>
+    <string name="friends_tab_knocks_count">Knocks %1$d</string>
+    <string name="friends_recommended_hint">Students who share your interests and languages come first.</string>
+    <string name="friends_recommended_empty_title">No one to recommend yet</string>
+    <string name="friends_recommended_empty_body">Add interests and languages to your profile, or meet people in a room first.</string>
+    <string name="friends_mine_empty_title">No friends yet</string>
+    <string name="friends_mine_empty_body">Send a Knock to someone you would like to meet. When they accept, you become friends.</string>
+    <string name="friends_find">Find friends</string>
+    <string name="friends_open_chat">Chat</string>
+    <string name="friends_knocks_empty_title">No Knocks right now</string>
+    <string name="friends_knocks_empty_body">Knocks you receive and the ones you sent will show up here.</string>
+    <string name="friends_knocks_received">Received</string>
+    <string name="friends_knocks_sent">Sent, waiting for an answer</string>
+    <string name="friends_match">%1$d%% match</string>
+    <string name="friends_shared_languages">You both speak %1$s</string>
+    <string name="knock_action">Knock</string>
+    <string name="knock_accept">Accept</string>
+    <string name="knock_decline">Decline</string>
+    <string name="knock_cancel">Take back</string>
+    <string name="knock_send">Send Knock</string>
+    <string name="knock_sheet_title">Knock on %1$s</string>
+    <string name="knock_sheet_body">Say hi and why you would like to meet. If they accept, you become friends and a 1:1 chat starts with your message.</string>
+    <string name="knock_sheet_placeholder">Hi! I saw we both like hiking. Coffee after class this week?</string>
+    <string name="knock_sent">Knock sent to %1$s</string>
+    <string name="knock_error_pending">There is already a Knock between you two waiting for an answer.</string>
+    <string name="knock_error_friends">You are already friends. Find the chat in My chats.</string>
+    <string name="knock_error_gone">This person is not available anymore.</string>
+    <string name="knock_error_answered">That Knock was already answered or taken back.</string>
 </resources>

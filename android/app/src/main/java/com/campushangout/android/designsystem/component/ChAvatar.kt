@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.campushangout.android.designsystem.theme.LightBlue
 import com.campushangout.android.designsystem.theme.Background
 import com.campushangout.android.designsystem.theme.Gray300
 import com.campushangout.android.designsystem.theme.Ink
@@ -99,7 +98,7 @@ fun ChAvatarStack(
                     .offset(x = step * people.size)
                     .size(size)
                     .clip(CircleShape)
-                    .background(LightBlue),
+                    .background(Background),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

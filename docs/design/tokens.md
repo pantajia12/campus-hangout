@@ -3,35 +3,34 @@
 Figma와 앱 코드가 같은 값을 쓰도록 여기서 관리합니다.
 코드 위치: `android/app/src/main/java/com/campushangout/android/designsystem/theme/`
 
-> **Figma 동기화 대기 중** (Phase 1 첫 작업)
-> 아래 값은 Phase 0의 임시 값입니다. Figma 확인 결과 Coral은 같고, Gray/50은 `#FFFAF7`(따뜻한 흰색)로 바뀌며,
-> Blue 값과 일부 역할 배치는 정확한 값이 아직 없습니다. `tools/figma/`로 받은 데이터를 기준으로 맞춘 뒤 이 표를 갱신합니다.
-> 이름은 Figma 변수 이름과 똑같이 맞춥니다(`Gray/50` <-> `Gray50`). 자세한 차이: [figma-review.md](figma-review.md)
-
 ## 색 (Color.kt)
+
+팀이 고른 팔레트(coolors.co/2155a4-8ba5cd-c0cde1-f5f5f5-bebebe-878787-191919-d72638)만 씁니다.
+파란색만 쓰면 차가워 보여서, 파란색은 주요 동작과 브랜드에 아끼고 선택 상태와 배경은 무채색, 새로운 것과 사람 관련 강조는 빨간색으로 나눴습니다.
 
 | 토큰 | 값 | 쓰임 |
 |---|---|---|
-| Blue500 | `#2F5BEA` | primary (라이트) - 주요 버튼, 선택된 탭 |
-| Blue200 | `#B4C5FF` | primary (다크) |
-| Blue50 | `#EEF2FF` | primaryContainer - 선택된 칩, 탭 인디케이터 |
-| Blue900 | `#0B1F66` | onPrimaryContainer |
-| Coral500 | `#FF7A59` | secondary - 친구, 노크 같은 따뜻한 강조 |
-| Coral200 | `#FFB59F` | secondary (다크) |
-| Coral50 | `#FFF0EB` | secondaryContainer |
-| Gray0 | `#FFFFFF` | surface (라이트) |
-| Gray50 | `#F6F7F9` | background (라이트) |
-| Gray100 | `#EDEFF3` | surfaceVariant |
-| Gray300 | `#C9CED6` | outline |
-| Gray500 | `#8A919C` | 비활성 텍스트 |
-| Gray700 | `#4A5059` | onSurfaceVariant (보조 텍스트) |
-| Gray900 | `#1B1E23` | onSurface (본문), surface (다크) |
-| Gray950 | `#111316` | background (다크) |
-| Red500 / Red200 | `#D93F3F` / `#FFB4AB` | error (라이트 / 다크) |
+| CauBlue | `#2155A4` | primary - 화면의 주요 버튼, 링크, 선택된 탭 아이콘, 내 말풍선 |
+| BlueGray | `#8BA5CD` | 아바타 색 하나 |
+| LightBlue | `#C0CDE1` | primaryContainer - 조용한 파란 배경 (적게 씀) |
+| Background | `#F5F5F5` | 앱 배경, secondaryContainer - 탭 알약, 보조 버튼, 안내 상자, 배지 |
+| Gray300 | `#BEBEBE` | 구분선, 카드 테두리, 보조 버튼 테두리 |
+| Gray500 | `#878787` | 입력창 테두리, 비활성 텍스트 |
+| Gray700 | `#5E5E5E` | 보조 텍스트 (Gray500은 작은 글자에 대비가 부족해서 한 단계 진하게) |
+| Ink | `#191919` | 본문, secondary - 선택된 칩, 선택지, 세그먼트 |
+| Red | `#D72638` | error, 위험한 동작(나가기, 취소), tertiary - 안 읽은 수와 새 노크 배지, 아바타 색 하나 |
+| RedLight | `#FBE9EB` | 오류 배경, 받은 노크 메시지와 추천 점수 배지 배경 |
+
+역할 정리
+- 파란색: 한 화면에 주요 동작 하나 (만들기, 참여, 노크 보내기). 선택 상태에는 쓰지 않습니다.
+- 무채색: 선택된 칩과 세그먼트는 Ink, 탭 알약과 보조 버튼은 Background.
+- 빨간색: 새로운 것(배지)과 사람 관련 강조(받은 노크, 추천 점수). 위험한 동작 버튼은 확인 창에서만 씁니다.
+- 아바타 4색: CauBlue, Red, BlueGray, Ink. 사람 목록이 한 가지 색으로만 보이지 않게 합니다.
 
 규칙
-- 화면 코드에서는 토큰을 직접 쓰지 않고 `MaterialTheme.colorScheme.primary`처럼 **역할**로 접근합니다. 그래야 다크모드가 자동으로 맞춰집니다.
-- 브랜드 색을 지키기 위해 Android 12+ 동적 색상은 쓰지 않습니다.
+- 화면 코드에서는 토큰을 직접 쓰지 않고 `MaterialTheme.colorScheme.primary`나 `ChTheme.colors.badge`처럼 **역할**로 접근합니다.
+- Material 역할에 없는 것(배지, 선택, 따뜻한 강조)은 `ChTheme.colors`에 있습니다.
+- 브랜드 색을 지키기 위해 Android 12+ 동적 색상은 쓰지 않고, Figma처럼 라이트 테마만 씁니다.
 
 ## 간격 (Spacing.kt)
 

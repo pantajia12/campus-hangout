@@ -235,7 +235,7 @@ private fun PageDots(count: Int, current: Int) {
                     .padding(horizontal = 3.dp)
                     .size(width = if (index == current) 18.dp else 6.dp, height = 6.dp)
                     .clip(CircleShape)
-                    .background(if (index == current) MaterialTheme.colorScheme.primaryContainer else ChTheme.colors.roomCardBorder.copy(alpha = 0.4f)),
+                    .background(if (index == current) MaterialTheme.colorScheme.primary else ChTheme.colors.roomCardBorder.copy(alpha = 0.4f)),
             )
         }
     }

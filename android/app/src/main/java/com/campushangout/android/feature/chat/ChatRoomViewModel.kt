@@ -29,8 +29,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** The other person of a 1:1 chat (a room of type DIRECT has no room details). */
+data class ChatPeer(val name: String, val avatarColor: Int)
+
 data class ChatRoomUiState(
     val room: RoomDetail? = null,
+    val peer: ChatPeer? = null,
     /** Oldest first, no duplicates. */
     val messages: List<ChatMessage> = emptyList(),
     val pending: List<PendingMessage> = emptyList(),
@@ -48,7 +52,10 @@ data class ChatRoomUiState(
 ) {
     val canceled: Boolean get() = room?.status == RoomValues.STATUS_CANCELED
     val isHost: Boolean get() = room?.myStatus == RoomValues.MY_HOST
-    val canSend: Boolean get() = room != null && !notMember && !canceled
+    /** Room details (meetup room) or the other person (1:1 chat) are known. */
+    val ready: Boolean get() = room != null || peer != null
+    val isDirect: Boolean get() = peer != null
+    val canSend: Boolean get() = ready && !notMember && !canceled
 }
 
 sealed interface ChatRoomEvent {
@@ -56,7 +63,7 @@ sealed interface ChatRoomEvent {
 }
 
 /**
- * Group chat of one room. History comes over REST (newest page first, older pages on scroll);
+ * Chat of one meetup room or one 1:1 chat. History comes over REST (newest page first, older pages on scroll);
  * new messages arrive on the WebSocket. Sending goes through REST, one message at a time so the
  * order is kept, and a message that fails stays on screen with Retry.
  */
@@ -93,11 +100,27 @@ class ChatRoomViewModel(
 
     /** Room and newest messages together. The server marks the newest message read. */
     fun load() {
-        _state.update { it.copy(loading = it.room == null, loadError = null) }
+        _state.update { it.copy(loading = !it.ready, loadError = null) }
         viewModelScope.launch {
             val roomCall = async { rooms.detail(roomId) }
             val page = chats.messages(roomId)
             val room = roomCall.await()
+            // A 1:1 chat has messages but no room details; its name and color come from My chats.
+            if (room is ApiResult.Failure && room.code == ROOM_NOT_FOUND && page is ApiResult.Success) {
+                val peer = findPeer() ?: ChatPeer(name = "", avatarColor = 1)
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        peer = peer,
+                        notMember = false,
+                        messages = page.data.items.reversed(),
+                        hasOlder = page.data.hasNext,
+                        olderFailed = false,
+                    )
+                }
+                lastReadSent = page.data.items.firstOrNull()?.id ?: lastReadSent
+                return@launch
+            }
             when {
                 page.isNotMember() || (room is ApiResult.Success && !room.data.isMember()) ->
                     _state.update { it.copy(loading = false, notMember = true, room = (room as? ApiResult.Success)?.data) }
@@ -256,7 +279,14 @@ class ChatRoomViewModel(
         }
     }
 
+    private suspend fun findPeer(): ChatPeer? {
+        val list = chats.chats() as? ApiResult.Success ?: return null
+        return list.data.firstOrNull { it.roomId == roomId && it.type == ChatValues.ROOM_DIRECT }
+            ?.let { ChatPeer(name = it.title, avatarColor = it.avatarColor) }
+    }
+
     private fun reloadRoom() {
+        if (_state.value.isDirect) return
         viewModelScope.launch {
             when (val room = rooms.detail(roomId)) {
                 is ApiResult.Success -> _state.update { it.copy(room = room.data, notMember = !room.data.isMember()) }
@@ -298,6 +328,7 @@ class ChatRoomViewModel(
 
     private companion object {
         const val NOT_MEMBER = "ROOM_NOT_MEMBER"
+        const val ROOM_NOT_FOUND = "ROOM_NOT_FOUND"
         const val READ_ONLY = "CHAT_ROOM_READ_ONLY"
         const val READ_DELAY_MS = 400L
     }

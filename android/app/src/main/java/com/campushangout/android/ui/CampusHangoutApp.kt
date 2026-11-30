@@ -22,6 +22,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.campushangout.android.core.model.ChatValues
+import com.campushangout.android.core.model.FriendValues
 import com.campushangout.android.core.model.Me
 import com.campushangout.android.core.model.isMine
 import com.campushangout.android.navigation.CampusHangoutBottomBar
@@ -51,6 +52,7 @@ fun CampusHangoutApp(
 
     LiveUpdates()
     val unreadChats by LocalAppContainer.current.chatRepository.unreadTotal.collectAsStateWithLifecycle()
+    val newKnocks by LocalAppContainer.current.friendRepository.newKnocks.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = modifier,
@@ -63,6 +65,7 @@ fun CampusHangoutApp(
                 CampusHangoutBottomBar(
                     currentDestination = destination,
                     unreadChats = unreadChats,
+                    newKnocks = newKnocks,
                     onSelect = { navController.navigateToTopLevel(it) },
                 )
             }
@@ -86,6 +89,7 @@ private fun LiveUpdates() {
     val container = LocalAppContainer.current
     val socket = container.chatSocket
     val chats = container.chatRepository
+    val friends = container.friendRepository
     val serverUrl by container.sessionManager.serverUrl.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -102,14 +106,28 @@ private fun LiveUpdates() {
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         scope.launch { chats.refreshUnread() }
+        scope.launch { friends.refreshNewKnocks() }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             socket.stop()
             chats.clear()
+            friends.clear()
         }
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { chats.refreshUnread() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        scope.launch { chats.refreshUnread() }
+        scope.launch { friends.refreshNewKnocks() }
+    }
+    LaunchedEffect(socket) {
+        socket.events.collect { event ->
+            when (event.type) {
+                FriendValues.SOCKET_KNOCK_RECEIVED -> friends.refreshNewKnocks()
+                // A friend accepted my Knock: the new 1:1 chat shows up in My chats.
+                FriendValues.SOCKET_KNOCK_ACCEPTED -> chats.refreshUnread()
+            }
+        }
+    }
     LaunchedEffect(socket) {
         socket.events
             .filter { it.type == ChatValues.SOCKET_MESSAGE_CREATED && it.message?.isMine != true }
