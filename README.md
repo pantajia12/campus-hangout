@@ -27,8 +27,8 @@ Deadline: December 10, 2026. Dates and owners are in the [Team Guide](docs/team/
 | 2 | Profile, languages, interests | Done | Done |
 | 3 | Meetup rooms: create, explore, search, join, host approval, anonymous rooms | Done | Done |
 | 4 | Real-time group chat, My chats, unread counts | Done | Done |
-| 5 | Knocks, friends, 1:1 chat | Done | Next |
-| 5 | Friend recommendations | Planned | Planned |
+| 5 | Knocks, friends, 1:1 chat | Done | Done |
+| 5 | Friend recommendations | Done | Done |
 | 6 | Reports | Planned | Planned |
 | 7 | Deployment, demo data, `v1.0.0` | Planned | Planned |
 
@@ -41,8 +41,9 @@ Cut for this deadline (unless everything else is done): push notifications, room
 - Meetup rooms by category with date, time, place and capacity; real-name or anonymous (nickname) rooms; join right away or after host approval
 - Real-time group chat with unread counts, day dividers and older messages on scroll
 - Korean and English, following the phone's language
-- Knocks: a friend request with a short message; accepting it makes you friends and opens a 1:1 chat that starts with that message (server done, app next)
-- Coming next: friend recommendations by shared interests and languages, reports
+- Knocks: a friend request with a short message; accepting it makes you friends and opens a 1:1 chat that starts with that message
+- Friend recommendations scored by shared interests, shared languages and a different nationality
+- Coming next: reports
 
 ## Tech stack
 
@@ -123,8 +124,8 @@ App: open `android/` in Android Studio and press Run. The emulator reaches the s
 | 2 | 프로필, 사용 언어, 관심사 | 완료 | 완료 |
 | 3 | 모임 방: 만들기, 둘러보기, 검색, 참여, 방장 승인, 익명방 | 완료 | 완료 |
 | 4 | 실시간 그룹 채팅, 내 채팅, 안 읽은 수 | 완료 | 완료 |
-| 5 | 노크, 친구, 1:1 대화 | 완료 | 다음 |
-| 5 | 친구 추천 | 예정 | 예정 |
+| 5 | 노크, 친구, 1:1 대화 | 완료 | 완료 |
+| 5 | 친구 추천 | 완료 | 완료 |
 | 6 | 신고 | 예정 | 예정 |
 | 7 | 배포, 시연 데이터, `v1.0.0` | 예정 | 예정 |
 
