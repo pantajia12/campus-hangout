@@ -24,6 +24,13 @@ enum class SocialErrorCode(
     ROOM_HOST_CANNOT_LEAVE(HttpStatus.CONFLICT, "The host cannot leave. Cancel the meetup instead."),
     ROOM_REQUEST_NOT_FOUND(HttpStatus.NOT_FOUND, "Join request not found."),
     CHAT_ROOM_READ_ONLY(HttpStatus.CONFLICT, "The meetup was canceled, so this chat is read-only."),
+    KNOCK_SELF(HttpStatus.BAD_REQUEST, "You cannot knock on yourself."),
+    KNOCK_TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "No such user."),
+    KNOCK_ALREADY_PENDING(HttpStatus.CONFLICT, "A knock between you two is already waiting for an answer."),
+    KNOCK_ALREADY_FRIENDS(HttpStatus.CONFLICT, "You are already friends. Open your 1:1 chat instead."),
+    KNOCK_NOT_FOUND(HttpStatus.NOT_FOUND, "Knock not found, or it was already answered."),
+    KNOCK_NOT_RECEIVER(HttpStatus.FORBIDDEN, "Only the person who received this knock can answer it."),
+    KNOCK_NOT_SENDER(HttpStatus.FORBIDDEN, "Only the person who sent this knock can cancel it."),
     ;
 
     override val code: String get() = name

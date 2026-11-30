@@ -1,6 +1,7 @@
 package com.campushangout.server.social.chat.service
 
 import com.campushangout.server.common.error.BusinessException
+import com.campushangout.server.contract.user.UserDirectory
 import com.campushangout.server.social.chat.ChatRules
 import com.campushangout.server.social.chat.dto.ChatSummaryResponse
 import com.campushangout.server.social.chat.dto.MessagePageResponse
@@ -15,6 +16,7 @@ import com.campushangout.server.social.room.entity.ChatRoom
 import com.campushangout.server.social.room.entity.RoomMember
 import com.campushangout.server.social.room.entity.RoomStatus
 import com.campushangout.server.social.room.entity.RoomType
+import com.campushangout.server.social.room.repository.ChatRoomRepository
 import com.campushangout.server.social.room.repository.RoomMemberRepository
 import com.campushangout.server.social.room.service.RoomLoader
 import com.campushangout.server.social.room.service.RoomService
@@ -24,12 +26,14 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
-/** Group chat of a meetup room: history, sending, read position and My chats. */
+/** Chat of a meetup room or a 1:1 chat (DIRECT): history, sending, read position and My chats. */
 @Service
 @Transactional
 class ChatService(
     private val messageRepository: ChatMessageRepository,
     private val memberRepository: RoomMemberRepository,
+    private val chatRoomRepository: ChatRoomRepository,
+    private val userDirectory: UserDirectory,
     private val roomLoader: RoomLoader,
     private val roomService: RoomService,
     private val assembler: RoomViewAssembler,
@@ -39,7 +43,7 @@ class ChatService(
 
     /** Newest first. The first page (no [before]) also marks the newest message as read. */
     fun messages(roomId: Long, userId: Long, before: Long?, size: Int): MessagePageResponse {
-        val room = roomLoader.groupRoom(roomId)
+        val room = roomLoader.chatRoom(roomId)
         val me = roomLoader.requireMember(roomId, userId)
         val pageSize = size.coerceIn(1, ChatRules.MAX_PAGE_SIZE)
         // One extra row tells whether older messages exist.
@@ -55,7 +59,7 @@ class ChatService(
     }
 
     fun send(roomId: Long, userId: Long, content: String): MessageResponse {
-        val room = roomLoader.groupRoom(roomId)
+        val room = roomLoader.chatRoom(roomId)
         val me = roomLoader.requireMember(roomId, userId)
         if (room.statusAt(clock.instant()) == RoomStatus.CANCELED) {
             throw BusinessException(SocialErrorCode.CHAT_ROOM_READ_ONLY)
@@ -79,9 +83,12 @@ class ChatService(
         markRead(roomLoader.requireMember(roomId, userId), messageId)
     }
 
-    /** All my rooms with their last message and unread count, most recent activity first. */
+    /** My meetup rooms and 1:1 chats with their last message and unread count, most recent activity first. */
     @Transactional(readOnly = true)
     fun chats(userId: Long): List<ChatSummaryResponse> =
+        (groupChats(userId) + directChats(userId)).sortedByDescending { it.lastMessage?.createdAt ?: it.startsAt }
+
+    private fun groupChats(userId: Long): List<ChatSummaryResponse> =
         roomService.myRooms(userId, null, 0, ChatRules.MAX_PAGE_SIZE).items.map { summary ->
             val room = roomLoader.groupRoom(summary.id)
             val me = roomLoader.activeMember(summary.id, userId)
@@ -98,7 +105,35 @@ class ChatService(
                 lastMessage = last?.let { views(room, listOf(it), userId).first() },
                 unreadCount = unread.toInt(),
             )
-        }.sortedByDescending { it.lastMessage?.createdAt ?: it.startsAt }
+        }
+
+    /** 1:1 chats show the other person's name and color. One query for the members and one for the people. */
+    private fun directChats(userId: Long): List<ChatSummaryResponse> {
+        val rooms = chatRoomRepository.findJoinedRooms(userId, RoomType.DIRECT, PageRequest.of(0, ChatRules.MAX_PAGE_SIZE)).content
+        if (rooms.isEmpty()) return emptyList()
+        val members = memberRepository.findAllByRoomIdInAndLeftAtIsNullOrderByMemberIdAsc(rooms.map { it.roomId!! })
+        val mine = members.filter { it.userId == userId }.associateBy { it.roomId }
+        val others = members.filter { it.userId != userId }.associateBy { it.roomId }
+        val people = userDirectory.getSummaries(others.values.map { it.userId })
+        return rooms.map { room ->
+            val roomId = room.roomId!!
+            val other = others[roomId]?.let { people[it.userId] }
+            val last = messageRepository.findFirstByRoomIdOrderByMessageIdDesc(roomId)
+            val unread = mine[roomId]?.let { messageRepository.countByRoomIdAndMessageIdGreaterThan(roomId, it.lastReadMessageId ?: 0L) } ?: 0L
+            ChatSummaryResponse(
+                roomId = roomId,
+                type = RoomType.DIRECT,
+                title = other?.displayName ?: UNKNOWN_NAME,
+                avatarColor = other?.avatarColor ?: 1,
+                categoryCode = null,
+                startsAt = null,
+                // A 1:1 chat has no meetup time or capacity, so it is always open.
+                status = RoomStatus.OPEN,
+                lastMessage = last?.let { views(room, listOf(it), userId).first() },
+                unreadCount = unread.toInt(),
+            )
+        }
+    }
 
     /** Saves a system message ("Mina joined"), pushes it to the members after commit and returns its id. */
     fun addSystemMessage(roomId: Long, type: ChatMessageType, member: RoomMember?, content: String): Long {
@@ -153,5 +188,6 @@ class ChatService(
     private companion object {
         const val NOBODY = -1L
         const val AVATAR_COLORS = 4
+        const val UNKNOWN_NAME = "Unknown"
     }
 }

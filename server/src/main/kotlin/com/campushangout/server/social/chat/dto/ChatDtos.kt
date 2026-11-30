@@ -42,8 +42,9 @@ data class MessagePageResponse(
 data class ChatSummaryResponse(
     val roomId: Long,
     val type: RoomType,
+    /** GROUP: the room title. DIRECT: the other person's name. */
     val title: String,
-    /** GROUP: a color index derived from the category, 1..4. */
+    /** GROUP: a color index derived from the category, 1..4. DIRECT: the other person's color. */
     val avatarColor: Int,
     val categoryCode: String?,
     val startsAt: Instant?,
@@ -59,15 +60,19 @@ data class ChatSummaryResponse(
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class SocketEvent(
     val type: String,
-    val roomId: Long,
+    /** Every type except KNOCK_RECEIVED. */
+    val roomId: Long? = null,
     val message: MessageResponse? = null,
     val requestId: Long? = null,
     val accepted: Boolean? = null,
+    val knockId: Long? = null,
 ) {
     companion object {
         const val MESSAGE_CREATED = "MESSAGE_CREATED"
         const val ROOM_UPDATED = "ROOM_UPDATED"
         const val JOIN_REQUEST_CREATED = "JOIN_REQUEST_CREATED"
         const val JOIN_REQUEST_DECIDED = "JOIN_REQUEST_DECIDED"
+        const val KNOCK_RECEIVED = "KNOCK_RECEIVED"
+        const val KNOCK_ACCEPTED = "KNOCK_ACCEPTED"
     }
 }
