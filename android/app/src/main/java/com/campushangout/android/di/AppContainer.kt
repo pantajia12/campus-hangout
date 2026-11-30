@@ -9,6 +9,9 @@ import com.campushangout.android.core.session.SessionStore
 import com.campushangout.android.core.session.TokenHolder
 import com.campushangout.android.data.auth.AuthApi
 import com.campushangout.android.data.auth.AuthRepository
+import com.campushangout.android.data.chat.ChatApi
+import com.campushangout.android.data.chat.ChatRepository
+import com.campushangout.android.data.chat.ChatSocket
 import com.campushangout.android.data.room.RoomApi
 import com.campushangout.android.data.room.RoomRepository
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +50,17 @@ class AppContainer(context: Context) {
     val roomRepository: RoomRepository = RoomRepository(
         api = retrofit.create(RoomApi::class.java),
         json = NetworkFactory.json,
+    )
+    val chatRepository: ChatRepository = ChatRepository(
+        api = retrofit.create(ChatApi::class.java),
+        json = NetworkFactory.json,
+    )
+
+    /** Live events (new messages, room changes). Connected only while an approved user has the app open. */
+    val chatSocket: ChatSocket = ChatSocket(
+        client = okHttpClient,
+        json = NetworkFactory.json,
+        scope = appScope,
     )
 
     val sessionManager: SessionManager = SessionManager(

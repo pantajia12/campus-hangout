@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "send" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-948"
+        android:translateY="-464">
+        <path
+            android:pathData="M969.855 466.147L958.914 477.086M962.536 485.685C962.574 485.779 962.64 485.86 962.725 485.916C962.811 485.972 962.911 486.001 963.013 485.998C963.115 485.996 963.214 485.962 963.296 485.902C963.378 485.841 963.44 485.757 963.473 485.661L969.974 466.661C970.006 466.573 970.012 466.477 969.991 466.385C969.971 466.293 969.925 466.209 969.858 466.142C969.791 466.075 969.707 466.029 969.615 466.009C969.523 465.988 969.427 465.994 969.339 466.026L950.337 472.526C950.241 472.559 950.156 472.621 950.096 472.703C950.036 472.785 950.002 472.884 949.999 472.986C949.997 473.088 950.025 473.189 950.081 473.274C950.138 473.359 950.218 473.425 950.313 473.463L958.244 476.643C958.494 476.743 958.722 476.893 958.913 477.084C959.104 477.275 959.255 477.502 959.356 477.753L962.536 485.685Z"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

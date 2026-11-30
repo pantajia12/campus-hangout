@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "mask" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-1220"
+        android:translateY="-464">
+        <path
+            android:pathData="M1238 475C1236.5 475 1235.5 475.5 1235 477M1226 475C1227.5 475 1228.5 475.5 1229 477M1224 470C1223.47 470 1222.96 470.211 1222.58 470.586C1222.21 470.961 1222 471.47 1222 472V476C1222 477.327 1222.53 478.598 1223.46 479.536C1224.4 480.474 1225.67 481.001 1227 481.001C1228.85 481.07 1230.61 481.776 1232 483.001C1233.39 481.776 1235.15 481.07 1237 481.001C1238.33 481.001 1239.6 480.474 1240.54 479.536C1241.47 478.598 1242 477.327 1242 476V472C1242 471.47 1241.79 470.961 1241.41 470.586C1241.04 470.211 1240.53 470 1240 470H1237C1235.15 470.069 1233.39 470.776 1232 472C1230.61 470.776 1228.85 470.069 1227 470H1224Z"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

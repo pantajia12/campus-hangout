@@ -9,13 +9,20 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl
 
 /** Where the user is in the sign-up journey. The app shows a different screen for each state. */
 sealed interface SessionState {
     data object Loading : SessionState
+
+    /** First start: the intro pages (Figma A02, A03), then login. */
+    data object Onboarding : SessionState
     data object SignedOut : SessionState
+
+    /** The token was rejected while using the app (Figma A19 "Please sign in again"). */
+    data object Expired : SessionState
     data class Offline(val serverUrl: String) : SessionState
     data class NeedsProfile(val me: Me) : SessionState
     data class NeedsStudentId(val me: Me, val rejectionReason: String?, val rejected: Boolean) : SessionState
@@ -47,13 +54,25 @@ class SessionManager(
     /** The server address, for screens that show it and must update when it changes. */
     val serverUrl: StateFlow<String> = _serverUrl.asStateFlow()
 
-    /** Called once when the app starts. */
+    /** Called once when the app starts. The splash (Figma A01) stays at least [SPLASH_MILLIS]. */
     fun start() {
         scope.launch {
+            val startedAt = System.currentTimeMillis()
             store.serverUrl()?.let(::normalizeServerUrl)?.let(serverConfig::use)
             _serverUrl.value = currentServerUrl
             tokenHolder.token = store.token()
-            reload()
+            val next = if (tokenHolder.token == null && !store.onboardingDone()) SessionState.Onboarding else resolve()
+            val waited = System.currentTimeMillis() - startedAt
+            if (waited < SPLASH_MILLIS) delay(SPLASH_MILLIS - waited)
+            _state.value = next
+        }
+    }
+
+    /** Intro finished or skipped. */
+    fun finishOnboarding() {
+        scope.launch {
+            store.saveOnboardingDone()
+            _state.value = SessionState.SignedOut
         }
     }
 
@@ -81,7 +100,16 @@ class SessionManager(
 
     /** The server rejected our token (expired after 24 hours, or the account changed). */
     fun onUnauthorized() {
-        if (tokenHolder.token != null) signOut()
+        if (tokenHolder.token == null) return
+        scope.launch {
+            clearLocalSession()
+            _state.value = SessionState.Expired
+        }
+    }
+
+    /** From "Please sign in again" or "Back to login". */
+    fun showLogin() {
+        _state.value = SessionState.SignedOut
     }
 
     /** `null` goes back to the default server of this build. */
@@ -133,5 +161,9 @@ class SessionManager(
             }
             else -> SessionState.Offline(currentServerUrl)
         }
+    }
+
+    private companion object {
+        const val SPLASH_MILLIS = 800L
     }
 }

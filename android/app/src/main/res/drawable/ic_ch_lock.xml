@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "lock" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-1084"
+        android:translateY="-464">
+        <path
+            android:pathData="M1091 474V471C1091 469.673 1091.53 468.402 1092.46 467.464C1093.4 466.526 1094.67 465.999 1096 465.999C1097.33 465.999 1098.6 466.526 1099.54 467.464C1100.47 468.402 1101 469.673 1101 471V474M1097 480C1097 480.553 1096.55 481 1096 481C1095.45 481 1095 480.553 1095 480C1095 479.448 1095.45 479 1096 479C1096.55 479 1097 479.448 1097 480ZM1089 474H1103C1104.1 474 1105 474.895 1105 476V484.001C1105 485.105 1104.1 486.001 1103 486.001H1089C1087.9 486.001 1087 485.105 1087 484.001V476C1087 474.895 1087.9 474 1089 474Z"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

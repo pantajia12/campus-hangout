@@ -27,6 +27,9 @@ class ServerConfig(defaultUrl: String) {
     companion object {
         /** The host PC as seen from the Android emulator. */
         const val EMULATOR_URL = "http://10.0.2.2:8080/"
+
+        /** A phone on a USB cable after `adb reverse tcp:8080 tcp:8080` (the PC needs no Wi-Fi). */
+        const val USB_URL = "http://127.0.0.1:8080/"
     }
 }
 

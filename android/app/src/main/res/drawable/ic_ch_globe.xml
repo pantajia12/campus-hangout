@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "globe" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-1084"
+        android:translateY="-540">
+        <path
+            android:pathData="M1106 552C1106 557.523 1101.52 562.001 1096 562.001M1106 552C1106 546.477 1101.52 541.999 1096 541.999M1106 552H1100M1096 562.001C1090.48 562.001 1086 557.523 1086 552M1096 562.001C1093.43 559.304 1092 555.724 1092 552M1096 562.001C1098.57 559.304 1100 555.724 1100 552M1096 541.999C1093.43 544.696 1092 548.276 1092 552M1096 541.999C1098.57 544.696 1100 548.276 1100 552M1096 541.999C1090.48 541.999 1086 546.477 1086 552M1100 552H1092M1092 552H1086"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

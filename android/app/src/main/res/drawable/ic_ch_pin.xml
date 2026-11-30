@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "pin" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-1356"
+        android:translateY="-464">
+        <path
+            android:pathData="M1376 474C1376 478.993 1370.46 484.194 1368.6 485.8C1368.43 485.93 1368.22 486.001 1368 486.001C1367.78 486.001 1367.57 485.93 1367.4 485.8C1365.54 484.194 1360 478.993 1360 474C1360 471.878 1360.84 469.843 1362.34 468.343C1363.84 466.842 1365.88 465.999 1368 465.999C1370.12 465.999 1372.16 466.842 1373.66 468.343C1375.16 469.843 1376 471.878 1376 474ZM1371 474C1371 475.657 1369.66 477 1368 477C1366.34 477 1365 475.657 1365 474C1365 472.343 1366.34 471 1368 471C1369.66 471 1371 472.343 1371 474Z"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

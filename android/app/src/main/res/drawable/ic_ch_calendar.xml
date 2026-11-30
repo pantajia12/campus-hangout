@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "calendar" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-1492"
+        android:translateY="-464">
+        <path
+            android:pathData="M1500 465.999V470M1508 465.999V470M1495 474H1513M1500 478H1500.01M1504 478H1504.01M1508 478H1508.01M1500 482H1500.01M1504 482H1504.01M1508 482H1508.01M1497 467.999H1511C1512.1 467.999 1513 468.895 1513 470V484.001C1513 485.105 1512.1 486.001 1511 486.001H1497C1495.9 486.001 1495 485.105 1495 484.001V470C1495 468.895 1495.9 467.999 1497 467.999Z"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

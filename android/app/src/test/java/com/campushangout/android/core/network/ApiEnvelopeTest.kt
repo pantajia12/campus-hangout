@@ -21,7 +21,7 @@ class ApiEnvelopeTest {
               "id":7,"title":"Korean BBQ","startsAt":"2026-12-03T09:30:00Z","location":"Heukseok",
               "maxMembers":6,"memberCount":2,"mode":"ANONYMOUS","joinPolicy":"OPEN","status":"OPEN",
               "myStatus":"NONE","newFieldFromServer":"ignored",
-              "category":{"id":1,"code":"FOOD_CAFE","name":"Food & Cafe","nameKo":"맛집·카페"}
+              "category":{"id":1,"code":"FOOD_CAFE","name":"Food & Cafe","nameKo":"맛집 카페"}
             }],"page":0,"size":20,"hasNext":false},"error":null}
         """.trimIndent()
 
@@ -31,7 +31,7 @@ class ApiEnvelopeTest {
         val room = envelope.data!!.items.single()
         assertEquals(7L, room.id)
         assertEquals("FOOD_CAFE", room.category.code)
-        assertFalse(envelope.data!!.hasNext)
+        assertFalse(envelope.data.hasNext)
     }
 
     @Test
@@ -46,7 +46,7 @@ class ApiEnvelopeTest {
         assertFalse(envelope.success)
         assertNull(envelope.data)
         assertEquals("INVALID_INPUT", envelope.error!!.code)
-        assertEquals("title", envelope.error!!.details!!.single().field)
+        assertEquals("title", envelope.error.details!!.single().field)
     }
 
     @Test

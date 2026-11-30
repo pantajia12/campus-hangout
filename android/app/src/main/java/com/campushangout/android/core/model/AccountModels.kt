@@ -58,3 +58,11 @@ data class CreateProfileBody(
     val major: String,
     val languageIds: List<Long>,
 )
+
+/** Edit profile. Fields left null are not sent, so they keep their value on the server. */
+@Serializable
+data class PatchProfileBody(
+    val bio: String? = null,
+    val color: Int? = null,
+    val interestIds: List<Long>? = null,
+)

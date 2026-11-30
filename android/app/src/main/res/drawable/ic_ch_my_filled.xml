@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma design system icon "my_filled" (24 x 24, rounded 2px line). Tinted by Compose Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-404"
+        android:translateY="-616">
+        <path
+            android:pathData="M416 629C418.761 629 420.999 626.761 420.999 624C420.999 621.239 418.761 619 416 619C413.239 619 411 621.239 411 624C411 626.761 413.239 629 416 629ZM416 629C418.122 629 420.156 629.843 421.656 631.343C423.156 632.843 423.999 634.878 423.999 637M416 629C413.878 629 411.844 629.843 410.344 631.343C408.844 632.843 408.001 634.878 408.001 637"
+            android:fillColor="#FF1B1E23"
+            android:strokeColor="#FF1B1E23"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
