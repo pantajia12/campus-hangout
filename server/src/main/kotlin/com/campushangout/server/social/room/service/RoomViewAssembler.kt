@@ -1,6 +1,7 @@
 package com.campushangout.server.social.room.service
 
 import com.campushangout.server.contract.user.UserDirectory
+import com.campushangout.server.contract.user.UserSummary
 import com.campushangout.server.social.room.RoomRules
 import com.campushangout.server.social.room.dto.CategoryResponse
 import com.campushangout.server.social.room.dto.MemberView
@@ -42,9 +43,27 @@ class RoomViewAssembler(
             .map { it.roomId }
             .toSet()
 
+        // One query for the members of every room on the page, one for their names.
+        val previewMembers = roomMemberRepository.findAllByRoomIdInAndLeftAtIsNullOrderByMemberIdAsc(roomIds)
+            .groupBy { it.roomId }
+            .mapValues { (_, members) -> previewOf(members) }
+        val namedRoomIds = rooms.filter { it.mode != RoomMode.ANONYMOUS }.map { it.roomId!! }.toSet()
+        val users = userDirectory.getSummaries(
+            previewMembers.filterKeys { it in namedRoomIds }.values.flatten().map { it.userId }.toSet(),
+        )
+
         return rooms.map { room ->
             val roomId = room.roomId!!
-            summary(room, categories, myStatus(myMemberships[roomId], roomId in myPendingRoomIds))
+            val members = previewMembers[roomId].orEmpty()
+            val isMember = myMemberships[roomId] != null
+            val views = memberViews(room, members, viewerId, users, revealNames = isMember)
+            summary(
+                room = room,
+                categories = categories,
+                myStatus = myStatus(myMemberships[roomId], roomId in myPendingRoomIds),
+                host = hostView(room, members, viewerId, users),
+                memberPreview = views,
+            )
         }
     }
 
@@ -52,8 +71,11 @@ class RoomViewAssembler(
         val roomId = room.roomId!!
         val myMembership = roomMemberRepository.findByRoomIdAndUserIdAndLeftAtIsNull(roomId, viewerId)
         val pending = joinRequestRepository.findByRoomIdAndUserIdAndStatus(roomId, viewerId, JoinRequestStatus.PENDING)
-        val summary = summary(room, categoriesById(), myStatus(myMembership, pending != null))
         val hostMember = roomMemberRepository.findFirstByRoomIdAndRoleAndLeftAtIsNull(roomId, MemberRole.HOST)
+        val host = hostMember?.let { memberViews(room, listOf(it), viewerId).first() }
+        val preview = previewOf(roomMemberRepository.findAllByRoomIdAndLeftAtIsNullOrderByMemberIdAsc(roomId))
+        val memberPreview = memberViews(room, preview, viewerId, revealNames = myMembership != null)
+        val summary = summary(room, categoriesById(), myStatus(myMembership, pending != null), host, memberPreview)
         val isHost = room.hostUserId == viewerId
 
         return RoomDetailResponse(
@@ -69,7 +91,7 @@ class RoomViewAssembler(
             status = summary.status,
             myStatus = summary.myStatus,
             description = room.description,
-            host = hostMember?.let { memberViews(room, listOf(it), viewerId).first() },
+            host = host,
             myNickname = myMembership?.nickname,
             pendingRequestCount = if (isHost) {
                 joinRequestRepository.countByRoomIdAndStatus(roomId, JoinRequestStatus.PENDING).toInt()
@@ -77,13 +99,28 @@ class RoomViewAssembler(
                 null
             },
             createdAt = room.createdAt,
+            memberPreview = summary.memberPreview,
         )
     }
 
-    /** Anonymous rooms reveal only the nickname, and nobody else's user id. */
-    fun memberViews(room: ChatRoom, members: List<RoomMember>, viewerId: Long): List<MemberView> {
+    /**
+     * Anonymous rooms reveal only the nickname, and nobody else's user id.
+     * Without [revealNames] (a viewer who is not a member), names become initials ("J L") and user ids are hidden:
+     * profiles are visible to room members only.
+     */
+    fun memberViews(
+        room: ChatRoom,
+        members: List<RoomMember>,
+        viewerId: Long,
+        preloadedUsers: Map<Long, UserSummary>? = null,
+        revealNames: Boolean = true,
+    ): List<MemberView> {
         val anonymous = room.mode == RoomMode.ANONYMOUS
-        val users = if (anonymous) emptyMap() else userDirectory.getSummaries(members.map { it.userId })
+        val users = when {
+            anonymous -> emptyMap()
+            preloadedUsers != null -> preloadedUsers
+            else -> userDirectory.getSummaries(members.map { it.userId })
+        }
 
         return members.map { member ->
             val memberId = member.memberId!!
@@ -99,10 +136,12 @@ class RoomViewAssembler(
                 )
             } else {
                 val user = users[member.userId]
+                val name = user?.displayName ?: UNKNOWN_NAME
+                val visible = revealNames || isMember(member, viewerId) || member.role == MemberRole.HOST
                 MemberView(
                     memberId = memberId,
-                    userId = member.userId,
-                    displayName = user?.displayName ?: UNKNOWN_NAME,
+                    userId = if (visible) member.userId else null,
+                    displayName = if (visible) name else initialsOf(name),
                     avatarColor = user?.avatarColor ?: 1,
                     role = member.role,
                     isMe = isMe,
@@ -111,7 +150,26 @@ class RoomViewAssembler(
         }
     }
 
-    private fun summary(room: ChatRoom, categories: Map<Long, RoomCategory>, myStatus: MyRoomStatus): RoomSummaryResponse {
+    /** The host's own view for the card ("Host: name" is public, like on the details page). */
+    private fun hostView(room: ChatRoom, members: List<RoomMember>, viewerId: Long, users: Map<Long, UserSummary>): MemberView? {
+        val host = members.firstOrNull { it.role == MemberRole.HOST } ?: return null
+        return memberViews(room, listOf(host), viewerId, users).first()
+    }
+
+    /** Host first, then the earliest members. */
+    private fun previewOf(members: List<RoomMember>): List<RoomMember> =
+        members.sortedWith(compareBy<RoomMember> { it.role != MemberRole.HOST }.thenBy { it.memberId })
+            .take(RoomRules.MEMBER_PREVIEW_SIZE)
+
+    private fun isMember(member: RoomMember, viewerId: Long): Boolean = member.userId == viewerId
+
+    private fun summary(
+        room: ChatRoom,
+        categories: Map<Long, RoomCategory>,
+        myStatus: MyRoomStatus,
+        host: MemberView?,
+        memberPreview: List<MemberView>,
+    ): RoomSummaryResponse {
         val category = categories[room.categoryId]
             ?: error("Room ${room.roomId} has unknown category ${room.categoryId}")
         return RoomSummaryResponse(
@@ -126,6 +184,8 @@ class RoomViewAssembler(
             joinPolicy = room.joinPolicy,
             status = room.statusAt(clock.instant()),
             myStatus = myStatus,
+            host = host,
+            memberPreview = memberPreview,
         )
     }
 
@@ -144,5 +204,10 @@ class RoomViewAssembler(
 
     private companion object {
         const val UNKNOWN_NAME = "Unknown"
+
+        /** "Jamie Lee" -> "J L": enough for an avatar, not a name. */
+        fun initialsOf(name: String): String =
+            name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
+                .joinToString(" ") { it.substring(0, 1).uppercase() }
     }
 }

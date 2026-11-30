@@ -69,6 +69,10 @@ data class RoomSummaryResponse(
     val joinPolicy: JoinPolicy,
     val status: RoomStatus,
     val myStatus: MyRoomStatus,
+    /** Shown on room cards as "Host: name". */
+    val host: MemberView?,
+    /** Up to [com.campushangout.server.social.room.RoomRules.MEMBER_PREVIEW_SIZE] members, host first. */
+    val memberPreview: List<MemberView>,
 )
 
 data class RoomDetailResponse(
@@ -88,6 +92,7 @@ data class RoomDetailResponse(
     val myNickname: String?,
     val pendingRequestCount: Int?,
     val createdAt: Instant,
+    val memberPreview: List<MemberView>,
 )
 
 data class JoinResultResponse(
