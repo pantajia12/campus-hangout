@@ -16,10 +16,11 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.campushangout.android.R
+import com.campushangout.android.designsystem.theme.ChTheme
 
 /**
- * Bottom navigation: icons only (team decision in Figma), the selected one filled blue inside a light
- * blue pill. Chats shows how many messages are unread (Figma "My chats").
+ * Bottom navigation: icons only (team decision in Figma), the selected one filled blue inside a soft
+ * gray pill. Red badges count what is new: unread messages on Chats, Knocks waiting on Friends.
  */
 @Composable
 fun CampusHangoutBottomBar(
@@ -27,6 +28,7 @@ fun CampusHangoutBottomBar(
     onSelect: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier,
     unreadChats: Int = 0,
+    newKnocks: Int = 0,
 ) {
     NavigationBar(modifier = modifier, containerColor = MaterialTheme.colorScheme.surface) {
         TopLevelDestination.entries.forEach { destination ->
@@ -35,15 +37,23 @@ fun CampusHangoutBottomBar(
                 selected = selected,
                 onClick = { onSelect(destination) },
                 icon = {
-                    val unread = if (destination == TopLevelDestination.CHATS) unreadChats else 0
+                    val unread = when (destination) {
+                        TopLevelDestination.CHATS -> unreadChats
+                        TopLevelDestination.FRIENDS -> newKnocks
+                        else -> 0
+                    }
                     val label = stringResource(destination.labelRes)
-                    val description = if (unread > 0) stringResource(R.string.nav_chats_unread, label, unread) else label
+                    val description = when {
+                        unread <= 0 -> label
+                        destination == TopLevelDestination.FRIENDS -> stringResource(R.string.nav_friends_new, label, unread)
+                        else -> stringResource(R.string.nav_chats_unread, label, unread)
+                    }
                     BadgedBox(
                         badge = {
                             if (unread > 0) {
                                 Badge(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    containerColor = ChTheme.colors.badge,
+                                    contentColor = ChTheme.colors.onBadge,
                                 ) {
                                     Text(if (unread > MAX_BADGE) "$MAX_BADGE+" else unread.toString())
                                 }
@@ -60,7 +70,7 @@ fun CampusHangoutBottomBar(
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
                 ),
             )
         }

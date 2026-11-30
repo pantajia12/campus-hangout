@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.campushangout.android.R
 import com.campushangout.android.designsystem.theme.CauBlue
-import com.campushangout.android.designsystem.theme.LightBlue
+import com.campushangout.android.designsystem.theme.Gray300
 import com.campushangout.android.designsystem.theme.Gray700
 import com.campushangout.android.designsystem.theme.Ink
 
@@ -46,7 +46,7 @@ fun ChSignupStepper(current: Int, modifier: Modifier = Modifier) {
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(CircleShape)
-                        .background(if (index <= current) CauBlue else LightBlue),
+                        .background(if (index <= current) CauBlue else Gray300),
                 )
                 Text(
                     text = label,

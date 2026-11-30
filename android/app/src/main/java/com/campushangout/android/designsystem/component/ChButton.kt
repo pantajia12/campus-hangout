@@ -23,7 +23,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.campushangout.android.designsystem.theme.CauBlue
-import com.campushangout.android.designsystem.theme.LightBlue
 import com.campushangout.android.designsystem.theme.Background
 import com.campushangout.android.designsystem.theme.Gray300
 import com.campushangout.android.designsystem.theme.Gray500
@@ -52,7 +51,7 @@ fun ChButton(
     val (container, content) = when (style) {
         ChButtonStyle.Primary -> CauBlue to White
         ChButtonStyle.Secondary -> White to Ink
-        ChButtonStyle.Tonal -> LightBlue to Ink
+        ChButtonStyle.Tonal -> Background to Ink
         ChButtonStyle.Text -> Color.Transparent to CauBlue
         ChButtonStyle.Danger -> Red to White
     }
@@ -73,6 +72,7 @@ fun ChButton(
         border = when {
             !enabled && style != ChButtonStyle.Text -> BorderStroke(1.dp, Gray300)
             style == ChButtonStyle.Secondary -> BorderStroke(1.dp, Gray500)
+            style == ChButtonStyle.Tonal -> BorderStroke(1.dp, Gray300)
             else -> null
         },
         contentPadding = PaddingValues(horizontal = if (large) 24.dp else 16.dp),

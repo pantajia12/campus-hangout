@@ -59,7 +59,7 @@ fun CampusHangoutNavHost(
             )
         }
         composable<ChatsRoute> { ChatListScreen(onOpenChat = openChat, onGoHome = goHome) }
-        composable<FriendsRoute> { FriendsScreen(onExplore = goHome) }
+        composable<FriendsRoute> { FriendsScreen(onExplore = goHome, onOpenChat = openChat, showMessage = showMessage) }
         composable<MyRoute> {
             MyScreen(
                 me = me,

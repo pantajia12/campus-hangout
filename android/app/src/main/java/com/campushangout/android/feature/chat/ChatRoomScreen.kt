@@ -102,7 +102,7 @@ data class ChatRoomActions(
 
 private enum class ChatDialog { None, Leave, Cancel }
 
-/** Figma "Chat room" (real-name and anonymous). */
+/** Figma "Chat room" (real-name and anonymous) and the 1:1 chat with a friend. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
@@ -141,10 +141,11 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
     Scaffold(
         topBar = {
             ChTopAppBar(
-                title = room?.title.orEmpty(),
+                title = room?.title ?: state.peer?.name.orEmpty(),
                 subtitle = room?.let { headerLine(it) },
                 onBack = actions.back,
-                onTitleClick = { actions.roomDetails(roomId) },
+                // A 1:1 chat has no room details to open.
+                onTitleClick = if (room != null) ({ actions.roomDetails(roomId) }) else null,
                 actions = {
                     if (room != null && !state.notMember) {
                         ChIconButton(ChIcons.More, stringResource(R.string.chat_room_menu), onClick = {
@@ -156,7 +157,7 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
             )
         },
         bottomBar = {
-            if (room != null && !state.notMember && state.loadError == null) {
+            if (state.ready && !state.notMember && state.loadError == null) {
                 ChatInputBar(
                     draft = draft,
                     onDraftChange = { if (it.length <= ChatValues.BODY_MAX) draft = it },
@@ -289,7 +290,7 @@ private fun Banner(text: String) {
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(MaterialTheme.colorScheme.secondaryContainer)
             .padding(horizontal = Spacing.screen, vertical = Spacing.sm),
     )
 }
