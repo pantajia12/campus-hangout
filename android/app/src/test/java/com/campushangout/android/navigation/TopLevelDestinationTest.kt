@@ -6,7 +6,7 @@ import org.junit.Test
 class TopLevelDestinationTest {
 
     @Test
-    fun `하단 탭은 홈 채팅 친구 마이 순서로 4개다`() {
+    fun `bottom tabs are explore, chats, friends and my campus in that order`() {
         assertEquals(
             listOf(
                 TopLevelDestination.HOME,
@@ -19,7 +19,7 @@ class TopLevelDestinationTest {
     }
 
     @Test
-    fun `탭마다 서로 다른 라우트를 가진다`() {
+    fun `every tab has its own route`() {
         val routes = TopLevelDestination.entries.map { it.route }
         assertEquals(routes.size, routes.toSet().size)
     }

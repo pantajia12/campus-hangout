@@ -1,5 +1,6 @@
 package com.campushangout.android.designsystem.component
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,9 +14,13 @@ import androidx.compose.ui.Modifier
 fun ChTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
         title = { Text(text = title, style = MaterialTheme.typography.titleLarge) },
         modifier = modifier,
+        navigationIcon = navigationIcon,
+        actions = actions,
     )
 }

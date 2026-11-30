@@ -6,6 +6,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.campushangout.android.core.model.Me
 import com.campushangout.android.feature.chat.ChatListScreen
 import com.campushangout.android.feature.friends.FriendsScreen
 import com.campushangout.android.feature.home.HomeScreen
@@ -14,6 +15,7 @@ import com.campushangout.android.feature.my.MyScreen
 @Composable
 fun CampusHangoutNavHost(
     navController: NavHostController,
+    me: Me,
     modifier: Modifier = Modifier,
 ) {
     NavHost(
@@ -24,7 +26,7 @@ fun CampusHangoutNavHost(
         composable<HomeRoute> { HomeScreen() }
         composable<ChatsRoute> { ChatListScreen() }
         composable<FriendsRoute> { FriendsScreen() }
-        composable<MyRoute> { MyScreen() }
+        composable<MyRoute> { MyScreen(me = me) }
     }
 }
 

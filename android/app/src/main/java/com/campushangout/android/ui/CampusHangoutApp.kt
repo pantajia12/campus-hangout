@@ -9,16 +9,18 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.campushangout.android.core.model.Me
 import com.campushangout.android.navigation.CampusHangoutBottomBar
 import com.campushangout.android.navigation.CampusHangoutNavHost
 import com.campushangout.android.navigation.navigateToTopLevel
 
 /**
- * 앱 최상위 화면: 하단 탭 + 탭별 화면.
- * Phase 1에서 로그인 여부/계정 상태(승인 대기 등)에 따라 시작 화면을 나누는 분기가 여기에 추가된다.
+ * Main screen for approved users: bottom tabs and their screens.
+ * Which screen a not-yet-approved user sees is decided in [AppRoot].
  */
 @Composable
 fun CampusHangoutApp(
+    me: Me,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
 ) {
@@ -37,6 +39,7 @@ fun CampusHangoutApp(
     ) { innerPadding ->
         CampusHangoutNavHost(
             navController = navController,
+            me = me,
             modifier = Modifier.padding(innerPadding),
         )
     }
