@@ -10,7 +10,7 @@ by themselves, so they work on every team member's PC without editing paths.
 | `api-test-account.ps1` | 16 checks of the account/profile API against a running server. |
 | `api-test-rooms.ps1` | Meetup rooms API checks against a running server (creates 4 approved test users). |
 | `api-test-chat.ps1` | Group chat checks against a running server: REST sending, unread counts, paging, read-only rooms, and messages arriving on the WebSocket (creates 3 approved test users). |
-| `api-test-knocks.ps1` | Knock checks against a running server: sending, the rules, decline and cancel, accept, `KNOCK_*` events on the WebSocket, the friends list and the 1:1 chat (creates 3 approved test users). |
+| `api-test-knocks.ps1` | Knock checks against a running server: sending, the rules, decline and cancel, accept, `KNOCK_*` events on the WebSocket, the friends list, the 1:1 chat and recommendations (creates 3 approved test users). |
 | `allow-phone-access.ps1` | Adds a Windows Firewall rule so phones on the same Wi-Fi can reach the dev server (asks for admin rights). `-Remove` deletes it. |
 
 ## Usage

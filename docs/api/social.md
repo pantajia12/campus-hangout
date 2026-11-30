@@ -403,14 +403,20 @@ Lists (knocks, friends) return at most 100 rows for now.
 
 ### `GET /api/v1/friends/recommendations?size=20`: Find friends -> Recommended
 
-Not built yet: it needs the interests and languages of other users from the profile area (see Team Guide section 2).
+People I am not friends with and have no pending knock with, best match first. `size` is 1..50 (default 20). Empty if I have no profile yet.
 
-People I am not friends with and have no pending knock with, best match first. The score is computed by our own algorithm (shared interests and languages).
+The profile area gives the languages and interests of approved users through `contract/user/MatchProfileDirectory`; the social area scores them with our own algorithm (`FriendRecommender`), a number from 0 to 1:
+
+- 60%: shared interests (shared / all distinct interests of both)
+- 30%: shared languages, computed the same way
+- 10%: a different nationality, since the app is for meeting students from other countries
+
+Ties go to newer users. Up to 300 visible users are scored per request.
 
 ```json
 { "success": true, "data": [
   { "user": { "userId": 51, "displayName": "Minji", "nationality": "KR", "major": "Software", "avatarColor": 3 },
-    "sharedInterestIds": [1, 13], "score": 0.62 }
+    "sharedInterestIds": [1, 13], "sharedLanguageIds": [2], "score": 0.62 }
 ] }
 ```
 
