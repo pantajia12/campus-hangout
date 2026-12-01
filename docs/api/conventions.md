@@ -10,7 +10,7 @@ Rules shared by every endpoint. Area-specific specs: [`social.md`](social.md) (r
 | Real phone, server on a PC in the same Wi-Fi | `http://<PC's IPv4 address>:8080` |
 | Deployed server | announced when deployed |
 
-All new endpoints live under **`/api/v1`**. The first account endpoints still use `/api/...` and are being moved to `/api/v1/...`.
+All application REST endpoints live under **`/api/v1`**. Operational health checks use `/actuator/health`.
 
 ## Response envelope
 
@@ -44,7 +44,7 @@ Failure:
 | 201 | Created | |
 | 202 | Accepted, waiting for someone else (e.g. host approval) | |
 | 400 | Invalid input | `INVALID_INPUT` (+ `details`) or a specific code |
-| 401 | Not logged in, or token expired/invalid -> go to the login screen | `UNAUTHORIZED` |
+| 401 | Authentication failed or token expired/invalid | `UNAUTHORIZED`, `AUTH_INVALID_CREDENTIALS` |
 | 403 | Logged in but not allowed (not approved yet, not the host, ...) | `FORBIDDEN` or a specific code |
 | 404 | Not found | `NOT_FOUND` or a specific code |
 | 409 | Conflicts with the current state (full, duplicate, ...) | specific code |
@@ -57,8 +57,20 @@ Error codes are `UPPER_SNAKE_CASE` with an area prefix: account `AUTH_`, `VERIFY
 
 - Log in -> receive `accessToken` (JWT, valid 24 hours).
 - Send it on every request: `Authorization: Bearer <accessToken>`.
-- There is no refresh token yet: on `401`, clear the token and show the login screen.
-- Until the student ID is approved, only sign-up/profile/verification endpoints work; everything else returns `403`.
+- There is no refresh token yet: on `UNAUTHORIZED`, clear the token and show the login screen. `AUTH_INVALID_CREDENTIALS` indicates invalid login credentials.
+- Public endpoints require no JWT:
+  - `POST /api/v1/auth/signup`
+  - `POST /api/v1/auth/login`
+  - `GET /api/v1/languages`
+  - `GET /api/v1/interests`
+  - `GET /api/v1/ping`
+  - `GET /actuator/health`
+- Before student ID approval, authenticated users can also access:
+  - `GET /api/v1/users/me`
+  - `POST /api/v1/users/me/profile`
+  - `POST /api/v1/student-verifications`
+  - `GET /api/v1/student-verifications/me`
+- Other protected endpoints return `403` with `VERIFY_NOT_APPROVED` for unverified users.
 
 ## Data formats
 

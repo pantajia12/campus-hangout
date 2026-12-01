@@ -79,7 +79,7 @@ class StudentVerificationControllerTest {
     fun `student ID submission returns 201 and APPROVED`() {
         val token = createToken()
 
-        mockMvc.multipart("/api/student-verifications") {
+        mockMvc.multipart("/api/v1/student-verifications") {
             file(createImage())
             header("Authorization", "Bearer $token")
         }.andExpect {
@@ -93,13 +93,13 @@ class StudentVerificationControllerTest {
     fun `student ID submission without profile returns 409`() {
         val token = createToken(withProfile = false)
 
-        mockMvc.multipart("/api/student-verifications") {
+        mockMvc.multipart("/api/v1/student-verifications") {
             file(createImage())
             header("Authorization", "Bearer $token")
         }.andExpect {
             status { isConflict() }
             jsonPath("$.success") { value(false) }
-            jsonPath("$.error.code") { value("CONFLICT") }
+            jsonPath("$.error.code") { value("VERIFY_PROFILE_REQUIRED") }
             jsonPath("$.error.message") {
                 value("프로필 등록을 먼저 완료해주세요.")
             }
@@ -110,7 +110,7 @@ class StudentVerificationControllerTest {
     fun `status lookup without submission returns NOT_SUBMITTED`() {
         val token = createToken()
 
-        mockMvc.get("/api/student-verifications/me") {
+        mockMvc.get("/api/v1/student-verifications/me") {
             header("Authorization", "Bearer $token")
         }.andExpect {
             status { isOk() }
@@ -120,7 +120,7 @@ class StudentVerificationControllerTest {
 
     @Test
     fun `student ID submission without JWT returns 401`() {
-        mockMvc.multipart("/api/student-verifications") {
+        mockMvc.multipart("/api/v1/student-verifications") {
             file(createImage())
         }.andExpect {
             status { isUnauthorized() }
@@ -131,14 +131,14 @@ class StudentVerificationControllerTest {
     fun `status response does not contain image URL`() {
         val token = createToken()
 
-        mockMvc.multipart("/api/student-verifications") {
+        mockMvc.multipart("/api/v1/student-verifications") {
             file(createImage())
             header("Authorization", "Bearer $token")
         }.andExpect {
             status { isCreated() }
         }
 
-        mockMvc.get("/api/student-verifications/me") {
+        mockMvc.get("/api/v1/student-verifications/me") {
             header("Authorization", "Bearer $token")
         }.andExpect {
             status { isOk() }
@@ -150,19 +150,19 @@ class StudentVerificationControllerTest {
     fun `duplicate submission returns 409`() {
         val token = createToken()
 
-        mockMvc.multipart("/api/student-verifications") {
+        mockMvc.multipart("/api/v1/student-verifications") {
             file(createImage())
             header("Authorization", "Bearer $token")
         }.andExpect {
             status { isCreated() }
         }
 
-        mockMvc.multipart("/api/student-verifications") {
+        mockMvc.multipart("/api/v1/student-verifications") {
             file(createImage())
             header("Authorization", "Bearer $token")
         }.andExpect {
             status { isConflict() }
-            jsonPath("$.error.code") { value("CONFLICT") }
+            jsonPath("$.error.code") { value("VERIFY_ALREADY_SUBMITTED") }
         }
     }
 
@@ -177,7 +177,7 @@ class StudentVerificationControllerTest {
             "invalid".toByteArray()
         )
 
-        mockMvc.multipart("/api/student-verifications") {
+        mockMvc.multipart("/api/v1/student-verifications") {
             file(invalidFile)
             header("Authorization", "Bearer $token")
         }.andExpect {
@@ -196,7 +196,7 @@ class StudentVerificationControllerTest {
             "This is not a real PNG".toByteArray()
         )
 
-        mockMvc.multipart("/api/student-verifications") {
+        mockMvc.multipart("/api/v1/student-verifications") {
             file(fakeFile)
             header("Authorization", "Bearer $token")
         }.andExpect {
@@ -215,7 +215,7 @@ class StudentVerificationControllerTest {
             ByteArray(10 * 1024 * 1024 + 1)
         )
 
-        mockMvc.multipart("/api/student-verifications") {
+        mockMvc.multipart("/api/v1/student-verifications") {
             file(oversizedFile)
             header("Authorization", "Bearer $token")
         }.andExpect {

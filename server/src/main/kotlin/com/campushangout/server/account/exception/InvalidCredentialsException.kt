@@ -1,11 +1,10 @@
 package com.campushangout.server.account.exception
 
 import com.campushangout.server.common.error.BusinessException
-import com.campushangout.server.common.error.ErrorCode
 
 class InvalidCredentialsException(
-    message: String = "이메일 또는 비밀번호가 올바르지 않습니다."
+    message: String = AccountErrorCode.AUTH_INVALID_CREDENTIALS.message
 ) : BusinessException(
-    ErrorCode.UNAUTHORIZED,
+    AccountErrorCode.AUTH_INVALID_CREDENTIALS,
     message
 )

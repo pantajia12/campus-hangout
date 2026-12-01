@@ -51,7 +51,7 @@ class LoginControllerTest {
             }
         """.trimIndent()
 
-        val result = mockMvc.post("/api/auth/login") {
+        val result = mockMvc.post("/api/v1/auth/login") {
             contentType = MediaType.APPLICATION_JSON
             content = requestJson
         }.andExpect {
@@ -83,7 +83,7 @@ class LoginControllerTest {
             }
         """.trimIndent()
 
-        mockMvc.post("/api/auth/login") {
+        mockMvc.post("/api/v1/auth/login") {
             contentType = MediaType.APPLICATION_JSON
             content = requestJson
         }.andExpect {
@@ -109,13 +109,13 @@ class LoginControllerTest {
             }
         """.trimIndent()
 
-        mockMvc.post("/api/auth/login") {
+        mockMvc.post("/api/v1/auth/login") {
             contentType = MediaType.APPLICATION_JSON
             content = requestJson
         }.andExpect {
             status { isUnauthorized() }
             jsonPath("$.success") { value(false) }
-            jsonPath("$.error.code") { value("UNAUTHORIZED") }
+            jsonPath("$.error.code") { value("AUTH_INVALID_CREDENTIALS") }
             jsonPath("$.error.message") {
                 value("이메일 또는 비밀번호가 올바르지 않습니다.")
             }
@@ -131,13 +131,13 @@ class LoginControllerTest {
             }
         """.trimIndent()
 
-        mockMvc.post("/api/auth/login") {
+        mockMvc.post("/api/v1/auth/login") {
             contentType = MediaType.APPLICATION_JSON
             content = requestJson
         }.andExpect {
             status { isUnauthorized() }
             jsonPath("$.success") { value(false) }
-            jsonPath("$.error.code") { value("UNAUTHORIZED") }
+            jsonPath("$.error.code") { value("AUTH_INVALID_CREDENTIALS") }
             jsonPath("$.error.message") {
                 value("이메일 또는 비밀번호가 올바르지 않습니다.")
             }

@@ -33,7 +33,7 @@ class SignupControllerTest {
             }
         """.trimIndent()
 
-        mockMvc.post("/api/auth/signup") {
+        mockMvc.post("/api/v1/auth/signup") {
             contentType = MediaType.APPLICATION_JSON
             content = requestJson
         }.andExpect {
@@ -57,7 +57,7 @@ class SignupControllerTest {
             }
         """.trimIndent()
 
-        mockMvc.post("/api/auth/signup") {
+        mockMvc.post("/api/v1/auth/signup") {
             contentType = MediaType.APPLICATION_JSON
             content = requestJson
         }.andExpect {
@@ -76,7 +76,7 @@ class SignupControllerTest {
             }
         """.trimIndent()
 
-        mockMvc.post("/api/auth/signup") {
+        mockMvc.post("/api/v1/auth/signup") {
             contentType = MediaType.APPLICATION_JSON
             content = requestJson
         }.andExpect {
@@ -95,20 +95,20 @@ class SignupControllerTest {
             }
         """.trimIndent()
 
-        mockMvc.post("/api/auth/signup") {
+        mockMvc.post("/api/v1/auth/signup") {
             contentType = MediaType.APPLICATION_JSON
             content = requestJson
         }.andExpect {
             status { isCreated() }
         }
 
-        mockMvc.post("/api/auth/signup") {
+        mockMvc.post("/api/v1/auth/signup") {
             contentType = MediaType.APPLICATION_JSON
             content = requestJson
         }.andExpect {
             status { isConflict() }
             jsonPath("$.success") { value(false) }
-            jsonPath("$.error.code") { value("CONFLICT") }
+            jsonPath("$.error.code") { value("AUTH_DUPLICATE_EMAIL") }
             jsonPath("$.error.message") {
                 value("이미 가입된 이메일입니다.")
             }

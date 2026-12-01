@@ -16,10 +16,10 @@ Campus Hangout 백엔드의 회원가입, 로그인 및 학생증 인증 기능�
 
 | Method | Endpoint | 설명 | 인증 |
 |---|---|---|---|
-| POST | `/api/auth/signup` | 회원가입 | 불필요 |
-| POST | `/api/auth/login` | 로그인 | 불필요 |
-| POST | `/api/student-verifications` | 학생증 인증 신청 | 필요 |
-| GET | `/api/student-verifications/me` | 내 학생증 인증 상태 조회 | 필요 |
+| POST | `/api/v1/auth/signup` | 회원가입 | 불필요 |
+| POST | `/api/v1/auth/login` | 로그인 | 불필요 |
+| POST | `/api/v1/student-verifications` | 학생증 인증 신청 | 필요 |
+| GET | `/api/v1/student-verifications/me` | 내 학생증 인증 상태 조회 | 필요 |
 
 **기본 URL:** `http://localhost:8080`
 
@@ -37,7 +37,7 @@ JWT 유효기간은 24시간입니다.
 
 ### 2.1 회원가입
 
-`POST /api/auth/signup`
+`POST /api/v1/auth/signup`
 
 이메일과 비밀번호를 입력받아 새로운 사용자 계정을 생성합니다.
 
@@ -78,16 +78,16 @@ JWT 유효기간은 24시간입니다.
 
 **주요 오류**
 
-| HTTP 상태 | 발생 조건 |
-|---|---|
-| 400 | 이메일 형식 오류, 필수값 누락, 비밀번호 길이 미달 |
-| 409 | 이미 등록된 이메일 |
+| HTTP 상태 | 발생 조건 | 오류 코드 |
+|---|---|---|
+| 400 | 이메일 형식 오류, 필수값 누락, 비밀번호 길이 미달 | `INVALID_INPUT` |
+| 409 | 이미 등록된 이메일 | `AUTH_DUPLICATE_EMAIL` |
 
 회원가입 시 `verified` 값은 `false`로 초기화됩니다.
 
 ### 2.2 로그인
 
-`POST /api/auth/login`
+`POST /api/v1/auth/login`
 
 등록된 이메일과 비밀번호를 검증하고 JWT 액세스 토큰을 발급합니다.
 
@@ -120,29 +120,29 @@ JWT 유효기간은 24시간입니다.
 
 **주요 오류**
 
-| HTTP 상태 | 발생 조건 |
-|---|---|
-| 400 | 요청 데이터 유효성 검사 실패 |
-| 401 | 이메일 또는 비밀번호 불일치 |
+| HTTP 상태 | 발생 조건 | 오류 코드 |
+|---|---|---|
+| 400 | 요청 데이터 유효성 검사 실패 | `INVALID_INPUT` |
+| 401 | 이메일 또는 비밀번호 불일치 | `AUTH_INVALID_CREDENTIALS` |
 
 보안을 위해 이메일이 존재하지 않는 경우와 비밀번호가 틀린 경우 동일한 예외를 사용합니다.
 
 ### 2.3 학생증 인증 신청
 
-`POST /api/student-verifications`
+`POST /api/v1/student-verifications`
 
-학생증 이미지를 제출하여 사용자 인증을 신청합니다.
+학생증 이미지를 제출하여 사용자 인증을 신청합니다. 학생증 제출 전 초기 프로필 등록을 완료해야 합니다.
 
 **요청 형식:** `multipart/form-data`
 
 | 필드 | 타입 | 필수 | 조건 |
 |---|---|---|---|
-| file | File | O | JPG 또는 PNG, 최대 5MB |
+| file | File | O | JPG 또는 PNG, 최대 10MB |
 
 **요청 예시**
 
 ```bash
-curl -X POST http://localhost:8080/api/student-verifications \
+curl -X POST http://localhost:8080/api/v1/student-verifications \
   -H "Authorization: Bearer <JWT_ACCESS_TOKEN>" \
   -F "file=@student-id.png"
 ```
@@ -178,7 +178,7 @@ curl -X POST http://localhost:8080/api/student-verifications \
 **파일 검증**
 
 - 허용 형식: JPEG, PNG
-- 최대 크기: 5MB
+- 최대 크기: 10MB
 - 파일의 MIME 타입과 실제 파일 시그니처 검사
 - 유효하지 않은 파일은 저장하지 않음
 - 저장 파일명은 UUID 기반으로 생성
@@ -187,12 +187,13 @@ curl -X POST http://localhost:8080/api/student-verifications \
 
 | HTTP 상태 | 발생 조건 | 오류 코드 |
 |---|---|---|
-| 400 | 빈 파일, 지원하지 않는 이미지 형식 | `INVALID_INPUT` |
+| 400 | 빈 파일, 지원하지 않는 이미지 형식 | `VERIFY_INVALID_IMAGE` |
 | 400 | 필수 파일 누락 | `INVALID_INPUT` |
 | 401 | JWT 누락 또는 인증 실패 | `UNAUTHORIZED` |
-| 404 | 사용자 조회 실패 | `NOT_FOUND` |
-| 409 | 학생증 중복 제출 | `CONFLICT` |
-| 413 | 파일 크기 5MB 초과 | `INVALID_INPUT` |
+| 404 | 사용자 조회 실패 | `VERIFY_USER_NOT_FOUND` |
+| 409 | 초기 프로필 미등록 | `VERIFY_PROFILE_REQUIRED` |
+| 409 | 학생증 중복 제출 | `VERIFY_ALREADY_SUBMITTED` |
+| 413 | 파일 크기 10MB 초과 | `INVALID_INPUT` |
 
 **413 응답 예시**
 
@@ -201,7 +202,7 @@ curl -X POST http://localhost:8080/api/student-verifications \
   "success": false,
   "error": {
     "code": "INVALID_INPUT",
-    "message": "파일 크기는 5MB를 초과할 수 없습니다."
+    "message": "파일 크기는 10MB를 초과할 수 없습니다."
   }
 }
 ```
@@ -215,7 +216,7 @@ curl -X POST http://localhost:8080/api/student-verifications \
 
 ### 2.4 학생증 인증 상태 조회
 
-`GET /api/student-verifications/me`
+`GET /api/v1/student-verifications/me`
 
 현재 로그인한 사용자의 학생증 인증 상태를 조회합니다.
 
@@ -264,11 +265,15 @@ curl -X POST http://localhost:8080/api/student-verifications \
 
 Spring Security 기반의 JWT 인증을 사용합니다.
 
-- 회원가입 및 로그인 API는 인증 없이 접근 가능합니다.
+- 회원가입, 로그인, 언어 및 관심사 목록 조회 API는 인증 없이 접근 가능합니다.
+- `GET /api/v1/ping`, `GET /actuator/health`는 공개 API입니다.
 - 그 외 API는 기본적으로 인증이 필요합니다.
 - JWT는 사용자 ID를 기반으로 생성합니다.
 - JWT 필터에서 토큰 유효성과 사용자 존재 여부를 확인합니다.
 - 서버는 세션을 사용하지 않는 Stateless 방식으로 동작합니다.
+- 학생증 미승인 사용자는 초기 프로필 등록, 내 정보 조회, 학생증 제출 및 상태 조회, 공개 API만 이용할 수 있습니다.
+- 그 외 보호된 API 접근 시 HTTP 403과 `VERIFY_NOT_APPROVED`를 반환합니다.
+- 컨트롤러에서는 `@CurrentUser`를 통해 인증된 사용자 정보를 전달받습니다.
 
 ### 3.2 공통 응답 형식
 
@@ -307,7 +312,21 @@ Spring Security 기반의 JWT 인증을 사용합니다.
 | `CONFLICT` | 409 | 요청 상태 충돌 |
 | `INTERNAL_ERROR` | 500 | 서버 내부 오류 |
 
-파일 크기 초과 예외는 별도로 처리하여 HTTP 413을 반환합니다.
+파일 크기 초과 예외는 `INVALID_INPUT` 코드와 HTTP 413을 반환합니다.
+
+### 3.4 Account 전용 오류 코드
+
+| 오류 코드 | HTTP 상태 | 설명 |
+|---|---|---|
+| `AUTH_DUPLICATE_EMAIL` | 409 | 이메일 중복 |
+| `AUTH_INVALID_CREDENTIALS` | 401 | 로그인 정보 불일치 |
+| `VERIFY_INVALID_IMAGE` | 400 | 유효하지 않은 학생증 이미지 |
+| `VERIFY_ALREADY_SUBMITTED` | 409 | 학생증 중복 제출 |
+| `VERIFY_USER_NOT_FOUND` | 404 | 사용자 조회 실패 |
+| `VERIFY_PROFILE_REQUIRED` | 409 | 초기 프로필 미등록 |
+| `VERIFY_NOT_APPROVED` | 403 | 학생증 미승인 |
+
+프론트엔드는 서버 메시지가 아닌 오류 코드를 기준으로 처리합니다.
 
 ---
 
@@ -339,12 +358,14 @@ Spring Boot Test, MockMvc, JUnit 5를 사용하여 API 동작을 검증합니다
 |---|---|
 | 회원가입 | 사용자 생성 및 입력값 검증 |
 | 로그인 | 사용자 인증 및 JWT 발급 |
-| 인증 | JWT 누락 시 401 반환 |
+| 인증 | JWT 누락 및 유효하지 않은 JWT에 대해 401 반환 |
+| 접근 제어 | 학생증 미승인 사용자의 보호된 API 접근 시 403 반환 |
+| 공개 API | JWT 없이 또는 학생증 미승인 상태에서 Ping·Health 접근 가능 |
 | 학생증 제출 | 정상 제출 시 201 반환 |
 | 인증 상태 조회 | 미제출 시 `NOT_SUBMITTED` 반환 |
 | 중복 제출 | 두 번째 제출 시 409 반환 |
 | 이미지 검증 | 지원하지 않는 형식 및 위조된 PNG 거부 |
-| 파일 크기 | 5MB 초과 시 413 반환 |
+| 파일 크기 | 10MB 초과 시 413 반환 |
 | 개인정보 보호 | 응답에 이미지 경로가 포함되지 않는지 확인 |
 
 학생증 업로드 크기 테스트는 MockMvc를 통해 파일 저장소의 크기 검증 및 예외 처리 경로를 확인합니다. 실제 HTTP 서버의 multipart 제한 동작은 별도 검증 대상입니다.
@@ -362,11 +383,10 @@ cd server
 
 현재 Account 기능 중 다음 항목은 추후 구현 예정입니다.
 
-- 사용자 프로필 조회 및 수정 (`UserProfile`)
-- 사용자 언어 관리 (`UserLanguage`, `Language`)
-- 사용자 관심사 관리 (`UserInterest`, `Interest`)
 - 관리자 학생증 승인 및 반려
-- 인증 완료 사용자에 대한 모임·채팅 접근 제한
+- 반려된 학생증 재제출
+- 다른 사용자의 공개 프로필 조회
+- 친구 추천에 필요한 사용자 데이터 제공
 
 이메일 인증 기능은 현재 구현 범위에 포함하지 않습니다.
 

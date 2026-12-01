@@ -21,31 +21,31 @@ import retrofit2.http.Part
 /** Account endpoints. When they move to /api/v1 (account issue #1), only these paths change. */
 interface AuthApi {
 
-    @POST("api/auth/signup")
+    @POST("api/v1/auth/signup")
     suspend fun signup(@Body body: Credentials): Response<ApiEnvelope<SignupResult>>
 
-    @POST("api/auth/login")
+    @POST("api/v1/auth/login")
     suspend fun login(@Body body: Credentials): Response<ApiEnvelope<LoginResult>>
 
-    @GET("api/users/me")
+    @GET("api/v1/users/me")
     suspend fun me(): Response<ApiEnvelope<Me>>
 
-    @POST("api/users/me/profile")
+    @POST("api/v1/users/me/profile")
     suspend fun createProfile(@Body body: CreateProfileBody): Response<ApiEnvelope<Me>>
 
-    @PATCH("api/users/me/profile")
+    @PATCH("api/v1/users/me/profile")
     suspend fun patchProfile(@Body body: PatchProfileBody): Response<ApiEnvelope<Me>>
 
-    @GET("api/languages")
+    @GET("api/v1/languages")
     suspend fun languages(): Response<ApiEnvelope<List<Option>>>
 
-    @GET("api/interests")
+    @GET("api/v1/interests")
     suspend fun interests(): Response<ApiEnvelope<List<Option>>>
 
     @Multipart
-    @POST("api/student-verifications")
+    @POST("api/v1/student-verifications")
     suspend fun submitStudentId(@Part file: MultipartBody.Part): Response<ApiEnvelope<StudentVerification>>
 
-    @GET("api/student-verifications/me")
+    @GET("api/v1/student-verifications/me")
     suspend fun studentIdStatus(): Response<ApiEnvelope<StudentVerification>>
 }

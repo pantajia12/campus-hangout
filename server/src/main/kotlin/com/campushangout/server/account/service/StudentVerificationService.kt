@@ -9,7 +9,7 @@ import com.campushangout.server.account.exception.StudentVerificationUserNotFoun
 import com.campushangout.server.account.repository.StudentVerificationRepository
 import com.campushangout.server.account.repository.UserRepository
 import com.campushangout.server.common.error.BusinessException
-import com.campushangout.server.common.error.ErrorCode
+import com.campushangout.server.account.exception.AccountErrorCode
 import com.campushangout.server.profile.repository.UserProfileRepository
 import com.campushangout.server.storage.FileStorage
 import org.springframework.beans.factory.annotation.Value
@@ -42,8 +42,7 @@ class StudentVerificationService(
         // 학생증 제출 전 최초 프로필 등록 필수
         if (!userProfileRepository.existsById(userId)) {
             throw BusinessException(
-                ErrorCode.CONFLICT,
-                "프로필 등록을 먼저 완료해주세요."
+                AccountErrorCode.VERIFY_PROFILE_REQUIRED
             )
         }
 

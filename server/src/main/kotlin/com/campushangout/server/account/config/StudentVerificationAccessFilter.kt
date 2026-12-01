@@ -1,7 +1,7 @@
 package com.campushangout.server.account.config
 
 import com.campushangout.server.account.repository.UserRepository
-import com.campushangout.server.common.error.ErrorCode
+import com.campushangout.server.account.exception.AccountErrorCode
 import com.campushangout.server.common.response.ApiResponse
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
@@ -19,14 +19,16 @@ class StudentVerificationAccessFilter(
 ) : OncePerRequestFilter() {
 
     private val allowedBeforeApproval = setOf(
-        "POST" to "/api/auth/signup",
-        "POST" to "/api/auth/login",
-        "GET" to "/api/users/me",
-        "POST" to "/api/users/me/profile",
-        "POST" to "/api/student-verifications",
-        "GET" to "/api/student-verifications/me",
-        "GET" to "/api/languages",
-        "GET" to "/api/interests"
+        "POST" to "/api/v1/auth/signup",
+        "POST" to "/api/v1/auth/login",
+        "GET" to "/api/v1/users/me",
+        "POST" to "/api/v1/users/me/profile",
+        "POST" to "/api/v1/student-verifications",
+        "GET" to "/api/v1/student-verifications/me",
+        "GET" to "/api/v1/languages",
+        "GET" to "/api/v1/interests",
+        "GET" to "/api/v1/ping",
+        "GET" to "/actuator/health"
     )
 
     override fun doFilterInternal(
@@ -69,8 +71,7 @@ class StudentVerificationAccessFilter(
             objectMapper.writeValue(
                 response.outputStream,
                 ApiResponse.fail(
-                    ErrorCode.FORBIDDEN,
-                    "학생증 승인 후 이용할 수 있습니다."
+                    AccountErrorCode.VERIFY_NOT_APPROVED
                 )
             )
             return

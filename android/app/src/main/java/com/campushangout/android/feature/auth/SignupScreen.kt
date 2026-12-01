@@ -93,7 +93,7 @@ class SignupViewModel(
                     is ApiResult.Success -> session.onLoggedIn(login.data)
                     else -> _state.update { it.copy(error = login.toUiText()) }
                 }
-                is ApiResult.Failure -> if (signup.httpStatus == 409 || signup.code == "CONFLICT") {
+                is ApiResult.Failure -> if (signup.httpStatus == 409 || signup.code == "AUTH_DUPLICATE_EMAIL") {
                     _state.update { it.copy(emailError = UiText.Res(R.string.signup_error_taken)) }
                 } else {
                     _state.update { it.copy(error = signup.toUiText()) }
