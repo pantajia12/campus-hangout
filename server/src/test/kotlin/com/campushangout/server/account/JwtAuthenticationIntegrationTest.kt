@@ -77,7 +77,7 @@ class JwtAuthenticationIntegrationTest {
         }.andExpect {
             status { isForbidden() }
             jsonPath("$.success") { value(false) }
-            jsonPath("$.error.code") { value("FORBIDDEN") }
+            jsonPath("$.error.code") { value("VERIFY_NOT_APPROVED") }
             jsonPath("$.error.message") {
                 value("학생증 승인 후 이용할 수 있습니다.")
             }
@@ -118,6 +118,52 @@ class JwtAuthenticationIntegrationTest {
             status { isUnauthorized() }
             jsonPath("$.success") { value(false) }
             jsonPath("$.error.code") { value("UNAUTHORIZED") }
+        }
+    }
+
+    @Test
+    fun `ping is accessible without JWT`() {
+        mockMvc.get("/api/v1/ping")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.success") { value(true) }
+                jsonPath("$.data.status") { value("ok") }
+            }
+    }
+
+    @Test
+    fun `health is accessible without JWT`() {
+        mockMvc.get("/actuator/health")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.status") { value("UP") }
+            }
+    }
+
+    @Test
+    fun `unverified user can access ping`() {
+        val userId = createUser(verified = false)
+        val token = jwtTokenProvider.generateToken(userId)
+
+        mockMvc.get("/api/v1/ping") {
+            header("Authorization", "Bearer $token")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.success") { value(true) }
+            jsonPath("$.data.status") { value("ok") }
+        }
+    }
+
+    @Test
+    fun `unverified user can access health`() {
+        val userId = createUser(verified = false)
+        val token = jwtTokenProvider.generateToken(userId)
+
+        mockMvc.get("/actuator/health") {
+            header("Authorization", "Bearer $token")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.status") { value("UP") }
         }
     }
 

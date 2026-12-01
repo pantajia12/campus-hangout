@@ -11,13 +11,13 @@ class ProfileOptionsController(
     private val profileService: ProfileService
 ) {
 
-    @GetMapping("/api/languages")
+    @GetMapping("/api/v1/languages")
     fun getLanguages(): ResponseEntity<ApiResponse<List<OptionResponse>>> =
         ResponseEntity.ok(
             ApiResponse.ok(profileService.getLanguages())
         )
 
-    @GetMapping("/api/interests")
+    @GetMapping("/api/v1/interests")
     fun getInterests(): ResponseEntity<ApiResponse<List<OptionResponse>>> =
         ResponseEntity.ok(
             ApiResponse.ok(profileService.getInterests())

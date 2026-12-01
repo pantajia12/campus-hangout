@@ -27,13 +27,15 @@ class SecurityConfig(
                 it
                     .requestMatchers(
                         HttpMethod.POST,
-                        "/api/auth/signup",
-                        "/api/auth/login"
+                        "/api/v1/auth/signup",
+                        "/api/v1/auth/login"
                     ).permitAll()
                     .requestMatchers(
                         HttpMethod.GET,
-                        "/api/languages",
-                        "/api/interests"
+                        "/api/v1/languages",
+                        "/api/v1/interests",
+                        "/api/v1/ping",
+                        "/actuator/health"
                     ).permitAll()
                     .anyRequest().authenticated()
             }

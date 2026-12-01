@@ -99,7 +99,7 @@ class LoginViewModel(
             when (val result = auth.login(current.email.trim(), current.password)) {
                 is ApiResult.Success -> session.onLoggedIn(result.data)
                 else -> _state.update {
-                    it.copy(error = result.toUiText(mapOf("UNAUTHORIZED" to R.string.login_error_credentials)))
+                    it.copy(error = result.toUiText(mapOf("AUTH_INVALID_CREDENTIALS" to R.string.login_error_credentials)))
                 }
             }
             _state.update { it.copy(loading = false) }

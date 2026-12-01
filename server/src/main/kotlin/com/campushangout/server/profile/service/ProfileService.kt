@@ -2,7 +2,8 @@ package com.campushangout.server.profile.service
 
 import com.campushangout.server.account.repository.UserRepository
 import com.campushangout.server.common.error.BusinessException
-import com.campushangout.server.common.error.ErrorCode
+import com.campushangout.server.account.exception.AccountErrorCode
+import com.campushangout.server.profile.exception.ProfileErrorCode
 import com.campushangout.server.profile.dto.*
 import com.campushangout.server.profile.entity.*
 import com.campushangout.server.profile.repository.*
@@ -24,8 +25,7 @@ class ProfileService(
     fun getMyProfile(userId: Long): UserProfileResponse {
         val user = userRepository.findById(userId).orElseThrow {
             BusinessException(
-                ErrorCode.NOT_FOUND,
-                "사용자를 찾을 수 없습니다."
+                ProfileErrorCode.PROFILE_USER_NOT_FOUND
             )
         }
 
@@ -63,15 +63,13 @@ class ProfileService(
 
         if (!userRepository.existsById(userId)) {
             throw BusinessException(
-                ErrorCode.NOT_FOUND,
-                "사용자를 찾을 수 없습니다."
+                ProfileErrorCode.PROFILE_USER_NOT_FOUND
             )
         }
 
         if (userProfileRepository.existsById(userId)) {
             throw BusinessException(
-                ErrorCode.CONFLICT,
-                "이미 등록된 프로필입니다."
+                ProfileErrorCode.PROFILE_ALREADY_EXISTS
             )
         }
 
@@ -79,8 +77,7 @@ class ProfileService(
 
         if (languageIds.isEmpty()) {
             throw BusinessException(
-                ErrorCode.INVALID_INPUT,
-                "언어를 하나 이상 선택해주세요."
+                ProfileErrorCode.PROFILE_LANGUAGE_REQUIRED
             )
         }
 
@@ -89,8 +86,7 @@ class ProfileService(
             != languageIds.size
         ) {
             throw BusinessException(
-                ErrorCode.INVALID_INPUT,
-                "존재하지 않는 언어가 포함되어 있습니다."
+                ProfileErrorCode.PROFILE_INVALID_LANGUAGE
             )
         }
 
@@ -127,29 +123,25 @@ class ProfileService(
 
         val user = userRepository.findById(userId).orElseThrow {
             BusinessException(
-                ErrorCode.NOT_FOUND,
-                "사용자를 찾을 수 없습니다."
+                ProfileErrorCode.PROFILE_USER_NOT_FOUND
             )
         }
 
         if (!user.verified) {
             throw BusinessException(
-                ErrorCode.FORBIDDEN,
-                "학생증 승인 후 이용할 수 있습니다."
+                AccountErrorCode.VERIFY_NOT_APPROVED
             )
         }
 
         val profile = userProfileRepository.findById(userId).orElseThrow {
             BusinessException(
-                ErrorCode.NOT_FOUND,
-                "프로필을 찾을 수 없습니다."
+                ProfileErrorCode.PROFILE_NOT_FOUND
             )
         }
 
         if (!request.isObject) {
             throw BusinessException(
-                ErrorCode.INVALID_INPUT,
-                "요청 본문은 객체여야 합니다."
+                ProfileErrorCode.PROFILE_INVALID_BODY
             )
         }
 
@@ -165,8 +157,7 @@ class ProfileService(
 
         if (!allowedFields.containsAll(fieldNames)) {
             throw BusinessException(
-                ErrorCode.INVALID_INPUT,
-                "수정할 수 없는 프로필 항목이 포함되어 있습니다."
+                ProfileErrorCode.PROFILE_INVALID_FIELD
             )
         }
 
@@ -176,8 +167,7 @@ class ProfileService(
 
             if (!bioNode.isNull && !bioNode.isTextual) {
                 throw BusinessException(
-                    ErrorCode.INVALID_INPUT,
-                    "자기소개는 문자열 또는 null이어야 합니다."
+                    ProfileErrorCode.PROFILE_INVALID_BIO
                 )
             }
 
@@ -198,8 +188,7 @@ class ProfileService(
                 colorNode.asInt() !in 1..4
             ) {
                 throw BusinessException(
-                    ErrorCode.INVALID_INPUT,
-                    "프로필 색상은 1부터 4까지 선택할 수 있습니다."
+                    ProfileErrorCode.PROFILE_INVALID_COLOR
                 )
             }
 
@@ -212,8 +201,7 @@ class ProfileService(
 
             if (!interestsNode.isArray) {
                 throw BusinessException(
-                    ErrorCode.INVALID_INPUT,
-                    "관심사 ID는 정수 배열이어야 합니다."
+                    ProfileErrorCode.PROFILE_INVALID_INTEREST_IDS
                 )
             }
 
@@ -225,8 +213,7 @@ class ProfileService(
                     !interestNode.canConvertToLong()
                 ) {
                     throw BusinessException(
-                        ErrorCode.INVALID_INPUT,
-                        "관심사 ID는 정수 배열이어야 합니다."
+                        ProfileErrorCode.PROFILE_INVALID_INTEREST_IDS
                     )
                 }
 
@@ -240,8 +227,7 @@ class ProfileService(
                 != distinctInterestIds.size
             ) {
                 throw BusinessException(
-                    ErrorCode.INVALID_INPUT,
-                    "존재하지 않는 관심사가 포함되어 있습니다."
+                    ProfileErrorCode.PROFILE_INVALID_INTEREST
                 )
             }
 

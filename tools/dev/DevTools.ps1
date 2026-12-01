@@ -4,14 +4,14 @@
 
 # Account API paths in one place (they move to /api/v1 soon; then only this block changes).
 $script:AccountPaths = @{
-    Signup          = "/api/auth/signup"
-    Login           = "/api/auth/login"
-    Me              = "/api/users/me"
-    Profile         = "/api/users/me/profile"
-    Languages       = "/api/languages"
-    Interests       = "/api/interests"
-    StudentId       = "/api/student-verifications"
-    StudentIdStatus = "/api/student-verifications/me"
+    Signup          = "/api/v1/auth/signup"
+    Login           = "/api/v1/auth/login"
+    Me              = "/api/v1/users/me"
+    Profile         = "/api/v1/users/me/profile"
+    Languages       = "/api/v1/languages"
+    Interests       = "/api/v1/interests"
+    StudentId       = "/api/v1/student-verifications"
+    StudentIdStatus = "/api/v1/student-verifications/me"
 }
 
 # A tiny valid PNG used as a test "student ID" (no image library needed).
