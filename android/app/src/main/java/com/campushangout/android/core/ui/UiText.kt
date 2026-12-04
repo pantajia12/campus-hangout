@@ -43,6 +43,9 @@ private fun knownErrorText(code: String): Int? = when (code) {
     "ROOM_NICKNAME_TAKEN" -> R.string.error_nickname_taken
     "ROOM_CAPACITY_TOO_SMALL" -> R.string.error_capacity_too_small
     "ROOM_HOST_CANNOT_LEAVE" -> R.string.error_host_cannot_leave
+    "KNOCK_ALREADY_PENDING" -> R.string.error_knock_pending
+    "KNOCK_ALREADY_FRIENDS" -> R.string.error_knock_friends
+    "KNOCK_NOT_FOUND" -> R.string.error_knock_not_found
     else -> null
 }
 
