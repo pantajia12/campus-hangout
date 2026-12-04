@@ -27,6 +27,9 @@
     <string name="error_nickname_taken">Someone in this room already uses that nickname.</string>
     <string name="error_room_closed">This hangout is closed.</string>
     <string name="error_room_full">This room just filled up.</string>
+    <string name="error_knock_friends">You\'re already friends. Open your 1:1 chat in My chats.</string>
+    <string name="error_knock_not_found">This Knock was already answered or canceled.</string>
+    <string name="error_knock_pending">A Knock between you two is already waiting for an answer.</string>
     <string name="error_room_not_found">This room no longer exists.</string>
     <string name="error_room_start_in_past">Choose a time in the future.</string>
     <string name="error_unauthorized">Please log in again.</string>
@@ -273,6 +276,7 @@
     <string name="chat_counter">%1$d/%2$d</string>
     <string name="chat_delete">Delete</string>
     <string name="chat_empty">No messages yet. Say hello!</string>
+    <string name="chat_direct_subtitle">Private chat, started from a Knock</string>
     <string name="chat_header_line">%1$d people, %2$s</string>
     <string name="chat_header_people">%1$d people</string>
     <string name="chat_input_placeholder">Write a message</string>
@@ -346,9 +350,60 @@
     <string name="participants_title">Participants (%1$d)</string>
     <string name="participants_you">You</string>
 
-    <string name="friends_empty_body">Students who share your interests and languages, and their Knocks, will show up here in the next update.</string>
+    <string name="friends_banner_body">A shared interest is a lovely place to start.</string>
+    <string name="friends_banner_title">Students on your campus</string>
+    <string name="friends_empty_body">Students who share your interests and languages will show up here soon. For now, knock on someone from a hangout you joined.</string>
     <string name="friends_empty_title">Your next campus connection</string>
+    <string name="friends_tab_knocks">Knocks</string>
+    <string name="friends_tab_people">People</string>
     <string name="friends_title">Meet people</string>
+
+    <string name="knocks_cancel">Cancel knock</string>
+    <string name="knocks_delete">Delete</string>
+    <string name="knocks_empty_body">Open the participants of a hangout you joined and send someone a friendly Knock.</string>
+    <string name="knocks_empty_title">No Knocks yet</string>
+    <string name="knocks_load_error">Couldn\'t load your Knocks</string>
+    <string name="knocks_received_body">Reply to a message request to start chatting.</string>
+    <string name="knocks_received_empty">Nothing waiting for you right now.</string>
+    <string name="knocks_received_title">Messages for you</string>
+    <string name="knocks_sent_body">The chat starts when they reply.</string>
+    <string name="knocks_sent_title">Knocks you sent</string>
+    <string name="knocks_title">Your Knocks</string>
+    <string name="knocks_view_request">View request</string>
+
+    <string name="knock_action">Knock</string>
+    <string name="knock_back_to_requests">Back to requests</string>
+    <string name="knock_delete_request">Delete request</string>
+    <string name="knock_deleted_body">No conversation was created.</string>
+    <string name="knock_deleted_card_body">You can return to your other message requests.</string>
+    <string name="knock_deleted_card_title">You\'re in control</string>
+    <string name="knock_deleted_title">Request deleted</string>
+    <string name="knock_meet_more">Meet more people</string>
+    <string name="knock_reply">Reply</string>
+    <string name="knock_reply_body">The chat starts when you send your reply.</string>
+    <string name="knock_reply_failed">The chat is open, but your reply wasn\'t sent. Try sending it again.</string>
+    <string name="knock_reply_label">Your reply</string>
+    <string name="knock_reply_placeholder">Hi %1$s!</string>
+    <string name="knock_reply_title">Reply to %1$s</string>
+    <string name="knock_request_body">Reply when you\'re ready to start chatting.</string>
+    <string name="knock_request_gone_title">This request is no longer here</string>
+    <string name="knock_request_title">Message request</string>
+    <string name="knock_send">Send knock</string>
+    <string name="knock_send_reply">Send reply</string>
+    <string name="knock_sent_body">Your hello is on its way.</string>
+    <string name="knock_sent_detail">Chat starts when they reply. Check your sent Knocks at any time.</string>
+    <string name="knock_sent_title">Knock sent</string>
+    <string name="knock_sheet_body">A friendly hello is a good place to start.</string>
+    <string name="knock_sheet_limit">Up to %1$d characters</string>
+    <string name="knock_sheet_message_label">First message</string>
+    <string name="knock_sheet_note">Your message goes to requests. Chat starts when they reply.</string>
+    <string name="knock_sheet_placeholder">Hi %1$s! Want to explore a cafe after class?</string>
+    <string name="knock_sheet_title">Send a friendly Knock</string>
+    <string name="knock_view_knocks">View Knocks</string>
+
+    <string name="time_hours_ago">%1$d hr ago</string>
+    <string name="time_just_now">Just now</string>
+    <string name="time_minutes_ago">%1$d min ago</string>
 
     <string name="help_back">Back to profile</string>
     <string name="help_intro">Meet in a public place, respect boundaries and keep personal information private.</string>

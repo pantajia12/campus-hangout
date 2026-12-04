@@ -27,6 +27,9 @@
     <string name="error_nickname_taken">이 모임에서 이미 쓰는 닉네임이에요.</string>
     <string name="error_room_closed">마감된 모임이에요.</string>
     <string name="error_room_full">방금 정원이 찼어요.</string>
+    <string name="error_knock_friends">이미 친구예요. 대화 목록에서 1:1 대화를 열어 보세요.</string>
+    <string name="error_knock_not_found">이미 답했거나 취소된 노크예요.</string>
+    <string name="error_knock_pending">두 사람 사이에 답을 기다리는 노크가 이미 있어요.</string>
     <string name="error_room_not_found">더 이상 없는 모임이에요.</string>
     <string name="error_room_start_in_past">앞으로의 시간을 골라 주세요.</string>
     <string name="error_unauthorized">다시 로그인해 주세요.</string>
@@ -273,6 +276,7 @@
     <string name="chat_counter">%1$d/%2$d</string>
     <string name="chat_delete">삭제</string>
     <string name="chat_empty">아직 메시지가 없어요. 먼저 인사해 보세요!</string>
+    <string name="chat_direct_subtitle">노크로 시작된 1:1 대화</string>
     <string name="chat_header_line">%1$d명, %2$s</string>
     <string name="chat_header_people">%1$d명</string>
     <string name="chat_input_placeholder">메시지를 입력하세요</string>
@@ -346,9 +350,60 @@
     <string name="participants_title">참여자 (%1$d)</string>
     <string name="participants_you">나</string>
 
-    <string name="friends_empty_body">관심사와 언어가 맞는 학생 추천과 노크는 다음 업데이트에서 이곳에 보여요.</string>
+    <string name="friends_banner_body">공통 관심사는 좋은 시작이에요.</string>
+    <string name="friends_banner_title">우리 캠퍼스 학생들</string>
+    <string name="friends_empty_body">관심사와 언어가 맞는 학생 추천은 곧 이곳에 보여요. 지금은 참여한 모임에서 친구에게 노크해 보세요.</string>
     <string name="friends_empty_title">다음 캠퍼스 친구</string>
+    <string name="friends_tab_knocks">노크</string>
+    <string name="friends_tab_people">사람들</string>
     <string name="friends_title">친구 찾기</string>
+
+    <string name="knocks_cancel">노크 취소</string>
+    <string name="knocks_delete">삭제</string>
+    <string name="knocks_empty_body">참여한 모임의 참여자 목록에서 친구에게 노크를 보내 보세요.</string>
+    <string name="knocks_empty_title">아직 노크가 없어요</string>
+    <string name="knocks_load_error">노크를 불러오지 못했어요</string>
+    <string name="knocks_received_body">메시지 요청에 답장하면 대화가 시작돼요.</string>
+    <string name="knocks_received_empty">지금은 기다리는 요청이 없어요.</string>
+    <string name="knocks_received_title">나에게 온 메시지</string>
+    <string name="knocks_sent_body">상대가 답장하면 대화가 시작돼요.</string>
+    <string name="knocks_sent_title">보낸 노크</string>
+    <string name="knocks_title">내 노크</string>
+    <string name="knocks_view_request">요청 보기</string>
+
+    <string name="knock_action">노크</string>
+    <string name="knock_back_to_requests">요청 목록으로</string>
+    <string name="knock_delete_request">요청 삭제</string>
+    <string name="knock_deleted_body">대화는 만들어지지 않았어요.</string>
+    <string name="knock_deleted_card_body">다른 메시지 요청으로 돌아갈 수 있어요.</string>
+    <string name="knock_deleted_card_title">결정은 내가 해요</string>
+    <string name="knock_deleted_title">요청을 삭제했어요</string>
+    <string name="knock_meet_more">더 많은 친구 만나기</string>
+    <string name="knock_reply">답장</string>
+    <string name="knock_reply_body">답장을 보내면 대화가 시작돼요.</string>
+    <string name="knock_reply_failed">대화방은 열렸지만 답장이 전송되지 않았어요. 다시 보내 주세요.</string>
+    <string name="knock_reply_label">내 답장</string>
+    <string name="knock_reply_placeholder">안녕하세요, %1$s님!</string>
+    <string name="knock_reply_title">%1$s님에게 답장</string>
+    <string name="knock_request_body">대화할 준비가 되면 답장하세요.</string>
+    <string name="knock_request_gone_title">이 요청은 더 이상 없어요</string>
+    <string name="knock_request_title">메시지 요청</string>
+    <string name="knock_send">노크 보내기</string>
+    <string name="knock_send_reply">답장 보내기</string>
+    <string name="knock_sent_body">인사가 전해지고 있어요.</string>
+    <string name="knock_sent_detail">상대가 답장하면 대화가 시작돼요. 보낸 노크는 언제든 확인할 수 있어요.</string>
+    <string name="knock_sent_title">노크를 보냈어요</string>
+    <string name="knock_sheet_body">가벼운 인사로 시작해 보세요.</string>
+    <string name="knock_sheet_limit">최대 %1$d자</string>
+    <string name="knock_sheet_message_label">첫 메시지</string>
+    <string name="knock_sheet_note">메시지는 상대의 요청함으로 가요. 상대가 답장하면 대화가 시작돼요.</string>
+    <string name="knock_sheet_placeholder">%1$s님, 수업 끝나고 카페 같이 가실래요?</string>
+    <string name="knock_sheet_title">노크 보내기</string>
+    <string name="knock_view_knocks">노크 보기</string>
+
+    <string name="time_hours_ago">%1$d시간 전</string>
+    <string name="time_just_now">방금</string>
+    <string name="time_minutes_ago">%1$d분 전</string>
 
     <string name="help_back">프로필로 돌아가기</string>
     <string name="help_intro">공개된 장소에서 만나고, 서로의 경계를 존중하고, 개인정보는 지켜 주세요.</string>
