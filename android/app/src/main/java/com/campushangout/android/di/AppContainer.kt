@@ -12,6 +12,8 @@ import com.campushangout.android.data.auth.AuthRepository
 import com.campushangout.android.data.chat.ChatApi
 import com.campushangout.android.data.chat.ChatRepository
 import com.campushangout.android.data.chat.ChatSocket
+import com.campushangout.android.data.friend.FriendApi
+import com.campushangout.android.data.friend.FriendRepository
 import com.campushangout.android.data.room.RoomApi
 import com.campushangout.android.data.room.RoomRepository
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +55,10 @@ class AppContainer(context: Context) {
     )
     val chatRepository: ChatRepository = ChatRepository(
         api = retrofit.create(ChatApi::class.java),
+        json = NetworkFactory.json,
+    )
+    val friendRepository: FriendRepository = FriendRepository(
+        api = retrofit.create(FriendApi::class.java),
         json = NetworkFactory.json,
     )
 
