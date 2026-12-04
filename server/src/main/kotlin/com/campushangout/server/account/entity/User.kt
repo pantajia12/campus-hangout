@@ -18,5 +18,9 @@ class User(
     var password: String,
 
     @Column(name = "verified", nullable = false)
-    var verified: Boolean = false
+    var verified: Boolean = false,
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false, length = 20)
+    var role: UserRole = UserRole.USER
 )

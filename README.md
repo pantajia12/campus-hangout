@@ -23,7 +23,7 @@ Deadline: December 10, 2026. Dates and owners are in the [Team Guide](docs/team/
 |---|---|---|---|
 | 0 | Project skeleton, CI, team docs | Done | Done |
 | 1 | Sign-up with student ID, login | Done | Done |
-| 1 | Admin review of student IDs (approve, reject) | Planned | - |
+| 1 | Admin review of student IDs (approve, reject) | Done | - |
 | 2 | Profile, languages, interests | Done | Done |
 | 3 | Meetup rooms: create, explore, search, join, host approval, anonymous rooms | Done | Done |
 | 4 | Real-time group chat, My chats, unread counts | Done | Done |
@@ -37,6 +37,8 @@ Cut for this deadline (unless everything else is done): push notifications, room
 ## Features
 
 - Sign-up with a student ID photo, reviewed before the account can be used
+- Admin web dashboard for student ID review, approval and rejection
+- Student ID resubmission after rejection, with review history preserved
 - Profile with nationality, major, languages and interests
 - Meetup rooms by category with date, time, place and capacity; real-name or anonymous (nickname) rooms; join right away or after host approval
 - Real-time group chat with unread counts, day dividers and older messages on scroll
@@ -92,6 +94,65 @@ The server is up when `http://localhost:8080` answers. Every API needs a login t
 
 App: open `android/` in Android Studio and press Run. The emulator reaches the server at `10.0.2.2:8080`; a phone on USB uses `adb reverse tcp:8080 tcp:8080`. See [android/README.md](android/README.md).
 
+## Admin dashboard
+
+The student ID review dashboard is served directly by Spring Boot.
+No separate frontend setup is required.
+
+- Local URL: http://localhost:8080/admin/index.html
+- Login with an account that has the `ADMIN` role.
+- Review submitted student ID images and approve or reject pending applications.
+- Rejected students can resubmit their student ID through the Android app.
+
+### Enable manual approval locally
+
+Automatic approval is enabled by default in the local profile.
+To test manual review, restart the server with automatic approval disabled.
+
+macOS or Linux:
+
+```bash
+cd server
+export STUDENT_VERIFICATION_AUTO_APPROVE=false
+./gradlew bootRun
+```
+
+Windows (PowerShell):
+
+```powershell
+cd server
+$env:STUDENT_VERIFICATION_AUTO_APPROVE = "false"
+.\gradlew.bat bootRun
+```
+
+Keep the existing database and JWT environment settings when restarting the server.
+
+### Create an admin account
+
+1. Register a dedicated account using the existing sign-up API.
+2. Connect to PostgreSQL using an authorized database account.
+3. Assign the `ADMIN` role to the registered account:
+
+```sql
+UPDATE users
+SET role = 'ADMIN'
+WHERE email = 'your-admin-email@example.com';
+```
+
+4. Log in to the admin dashboard using the registered credentials.
+
+Admin accounts do not require student ID approval to access the admin dashboard.
+Public sign-up always creates accounts with the `USER` role.
+
+### Deployment and security
+
+- Keep automatic approval disabled in production.
+- Use HTTPS and a strong, unique admin password.
+- Do not commit admin credentials, JWT secrets or uploaded student ID images.
+- Configure persistent, private storage for uploaded student ID images.
+- Do not expose the upload directory as a public static resource.
+- Local database records and uploaded images are not transferred through Git.
+
 ## Documents
 
 - [Team Guide](docs/team/TEAM_GUIDE.md): roles, two-week plan, workflow, rules
@@ -119,7 +180,7 @@ App: open `android/` in Android Studio and press Run. The emulator reaches the s
 |---|---|---|---|
 | 0 | 프로젝트 뼈대, CI, 팀 문서 | 완료 | 완료 |
 | 1 | 학생증으로 가입, 로그인 | 완료 | 완료 |
-| 1 | 관리자 학생증 심사 (승인, 반려) | 예정 | - |
+| 1 | 관리자 학생증 심사 (승인, 반려) | 완료 | - |
 | 2 | 프로필, 사용 언어, 관심사 | 완료 | 완료 |
 | 3 | 모임 방: 만들기, 둘러보기, 검색, 참여, 방장 승인, 익명방 | 완료 | 완료 |
 | 4 | 실시간 그룹 채팅, 내 채팅, 안 읽은 수 | 완료 | 완료 |
