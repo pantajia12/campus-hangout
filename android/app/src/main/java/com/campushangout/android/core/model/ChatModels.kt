@@ -53,12 +53,15 @@ data class SocketEvent(
     val message: ChatMessage? = null,
     val requestId: Long? = null,
     val accepted: Boolean? = null,
+    val knockId: Long? = null,
 )
 
 object ChatValues {
     const val TYPE_TEXT = "TEXT"
     const val TYPE_SYSTEM = "SYSTEM"
     const val ROOM_GROUP = "GROUP"
+    /** A 1:1 chat between friends, opened by accepting a Knock. Not a meetup: it has no room details. */
+    const val ROOM_DIRECT = "DIRECT"
 
     const val EVENT_MEMBER_JOINED = "MEMBER_JOINED"
     const val EVENT_MEMBER_LEFT = "MEMBER_LEFT"
