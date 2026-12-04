@@ -1,6 +1,10 @@
 package com.campushangout.android.feature.room
 
 import androidx.compose.foundation.layout.Arrangement
+import com.campushangout.android.designsystem.component.ChButtonSize
+import com.campushangout.android.feature.friends.SendKnockSheet
+import com.campushangout.android.core.model.UserSummary
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -259,7 +263,8 @@ private fun MyRoomsList(
 
 /** Figma "Participants (6)": members of a room I am in. */
 @Composable
-fun ParticipantsScreen(roomId: Long, onBack: () -> Unit) {
+fun ParticipantsScreen(roomId: Long, onBack: () -> Unit, onKnockSent: (name: String) -> Unit) {
+    var knockTarget by remember { mutableStateOf<UserSummary?>(null) }
     val loader = rememberLoader("participants-$roomId") { it.members(roomId) }
     val state by loader.state.collectAsStateWithLifecycle()
     val members = state.data
@@ -291,7 +296,9 @@ fun ParticipantsScreen(roomId: Long, onBack: () -> Unit) {
                 contentPadding = PaddingValues(horizontal = Spacing.screen, vertical = Spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                items(members, key = { it.memberId }) { member -> MemberRow(member) }
+                items(members, key = { it.memberId }) { member ->
+                    MemberRow(member = member, onKnock = { knockTarget = it })
+                }
                 item(key = "note") {
                     Text(
                         text = stringResource(R.string.participants_note),
@@ -302,15 +309,25 @@ fun ParticipantsScreen(roomId: Long, onBack: () -> Unit) {
             }
         }
     }
+    knockTarget?.let { person ->
+        SendKnockSheet(
+            person = person,
+            onDismiss = { knockTarget = null },
+            onSent = {
+                knockTarget = null
+                onKnockSent(person.displayName)
+            },
+        )
+    }
 }
 
 @Composable
-private fun MemberRow(member: MemberView) {
+private fun MemberRow(member: MemberView, onKnock: (UserSummary) -> Unit) {
     val anonymous = member.userId == null && !member.isMe
     Row(verticalAlignment = Alignment.CenterVertically) {
         ChAvatar(name = member.displayName, colorIndex = member.avatarColor, size = 44.dp, anonymous = anonymous)
         Spacer(Modifier.width(Spacing.md))
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(member.displayName, style = MaterialTheme.typography.titleSmall)
             val role = listOfNotNull(
                 stringResource(R.string.participants_host).takeIf { member.role == RoomValues.ROLE_HOST },
@@ -319,6 +336,18 @@ private fun MemberRow(member: MemberView) {
             if (role.isNotEmpty()) {
                 Text(role, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        // Knocks use real names, so anonymous members (no user id) cannot be knocked on.
+        val userId = member.userId
+        if (userId != null && !member.isMe) {
+            ChButton(
+                text = stringResource(R.string.knock_action),
+                onClick = { onKnock(UserSummary(userId, member.displayName, avatarColor = member.avatarColor)) },
+                icon = ChIcons.Knock,
+                style = ChButtonStyle.Tonal,
+                size = ChButtonSize.Small,
+                fillWidth = false,
+            )
         }
     }
 }
