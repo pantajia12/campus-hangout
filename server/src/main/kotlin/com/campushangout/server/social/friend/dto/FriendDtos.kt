@@ -32,6 +32,14 @@ data class KnockResponse(
 
 data class AcceptKnockResponse(val roomId: Long)
 
+data class RecommendationResponse(
+    val user: UserSummary,
+    val sharedInterestIds: List<Long>,
+    val sharedLanguageIds: List<Long>,
+    /** 0..1, see FriendRecommender. */
+    val score: Double,
+)
+
 data class FriendResponse(
     val user: UserSummary,
     /** The 1:1 chat with this friend. */

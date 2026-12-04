@@ -77,6 +77,13 @@ Assert-ApiValue "24b. One unread message" $row.unreadCount 1
 $null = Invoke-Api -Method GET -Path "/api/v1/rooms/$roomId/messages" -Token $chris.Token -Expect 403 -ExpectCode "ROOM_NOT_MEMBER" -Title "25. Others cannot read the 1:1 chat"
 $null = Invoke-Api -Method GET -Path "/api/v1/rooms/$roomId" -Token $alex.Token -Expect 404 -ExpectCode "ROOM_NOT_FOUND" -Title "26. A 1:1 chat is not a meetup room"
 
+Write-Step "Recommendations"
+$forAlex = Invoke-Api -Method GET -Path "/api/v1/friends/recommendations?size=50" -Token $alex.Token -Title "27. Alex's recommendations"
+$alexIds = @($forAlex.data | ForEach-Object { $_.user.userId })
+Assert-ApiValue "27a. Chris is recommended" ($alexIds -contains $chris.UserId) $true
+Assert-ApiValue "27b. Bora (already a friend) is not" ($alexIds -contains $bora.UserId) $false
+Assert-ApiValue "27c. Every item has a score from 0 to 1" (@($forAlex.data | Where-Object { $_.score -lt 0 -or $_.score -gt 1 }).Count) 0
+
 Close-ChatSocket $boraSocket
 Close-ChatSocket $alexSocket
 Show-ApiSummary

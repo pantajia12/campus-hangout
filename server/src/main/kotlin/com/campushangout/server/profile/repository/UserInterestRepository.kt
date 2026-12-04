@@ -8,5 +8,8 @@ interface UserInterestRepository : JpaRepository<UserInterest, UserInterestId> {
 
     fun findAllByIdUserId(userId: Long): List<UserInterest>
 
+    /** Batch lookup for friend recommendations. */
+    fun findAllByIdUserIdIn(userIds: Collection<Long>): List<UserInterest>
+
     fun deleteAllByIdUserId(userId: Long)
 }
