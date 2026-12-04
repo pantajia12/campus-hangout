@@ -141,10 +141,15 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
     Scaffold(
         topBar = {
             ChTopAppBar(
-                title = room?.title.orEmpty(),
-                subtitle = room?.let { headerLine(it) },
+                title = state.title,
+                subtitle = when {
+                    room != null -> headerLine(room)
+                    state.isDirect -> stringResource(R.string.chat_direct_subtitle)
+                    else -> null
+                },
                 onBack = actions.back,
-                onTitleClick = { actions.roomDetails(roomId) },
+                // A 1:1 chat has no room details to open.
+                onTitleClick = if (state.isDirect) null else ({ actions.roomDetails(roomId) }),
                 actions = {
                     if (room != null && !state.notMember) {
                         ChIconButton(ChIcons.More, stringResource(R.string.chat_room_menu), onClick = {
@@ -156,7 +161,7 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
             )
         },
         bottomBar = {
-            if (room != null && !state.notMember && state.loadError == null) {
+            if (state.isOpen && !state.notMember && state.loadError == null) {
                 ChatInputBar(
                     draft = draft,
                     onDraftChange = { if (it.length <= ChatValues.BODY_MAX) draft = it },
