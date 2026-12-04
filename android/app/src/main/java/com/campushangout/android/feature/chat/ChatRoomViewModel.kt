@@ -3,6 +3,7 @@ package com.campushangout.android.feature.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.campushangout.android.core.model.ChatMessage
+import com.campushangout.android.core.model.ChatSummary
 import com.campushangout.android.core.model.ChatValues
 import com.campushangout.android.core.model.RoomDetail
 import com.campushangout.android.core.model.RoomValues
@@ -31,6 +32,8 @@ import kotlinx.coroutines.sync.withLock
 
 data class ChatRoomUiState(
     val room: RoomDetail? = null,
+    /** Set instead of [room] for a 1:1 chat, which the meetup endpoints do not know. */
+    val direct: ChatSummary? = null,
     /** Oldest first, no duplicates. */
     val messages: List<ChatMessage> = emptyList(),
     val pending: List<PendingMessage> = emptyList(),
@@ -48,7 +51,11 @@ data class ChatRoomUiState(
 ) {
     val canceled: Boolean get() = room?.status == RoomValues.STATUS_CANCELED
     val isHost: Boolean get() = room?.myStatus == RoomValues.MY_HOST
-    val canSend: Boolean get() = room != null && !notMember && !canceled
+    val isDirect: Boolean get() = direct != null
+    val title: String get() = room?.title ?: direct?.title.orEmpty()
+    /** The chat is known (meetup room or 1:1), so it can show its messages and input bar. */
+    val isOpen: Boolean get() = room != null || direct != null
+    val canSend: Boolean get() = isOpen && !notMember && !canceled
 }
 
 sealed interface ChatRoomEvent {
@@ -98,6 +105,25 @@ class ChatRoomViewModel(
             val roomCall = async { rooms.detail(roomId) }
             val page = chats.messages(roomId)
             val room = roomCall.await()
+            // A 1:1 chat has no meetup details: the server answers ROOM_NOT_FOUND for it.
+            if (room.isRoomNotFound() && page is ApiResult.Success) {
+                val direct = findDirect()
+                if (direct != null) {
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            direct = direct,
+                            notMember = false,
+                            messages = page.data.items.reversed(),
+                            hasOlder = page.data.hasNext,
+                            olderFailed = false,
+                        )
+                    }
+                    lastReadSent = page.data.items.firstOrNull()?.id ?: lastReadSent
+                    chats.refreshUnread()
+                    return@launch
+                }
+            }
             when {
                 page.isNotMember() || (room is ApiResult.Success && !room.data.isMember()) ->
                     _state.update { it.copy(loading = false, notMember = true, room = (room as? ApiResult.Success)?.data) }
@@ -257,6 +283,7 @@ class ChatRoomViewModel(
     }
 
     private fun reloadRoom() {
+        if (_state.value.isDirect) return
         viewModelScope.launch {
             when (val room = rooms.detail(roomId)) {
                 is ApiResult.Success -> _state.update { it.copy(room = room.data, notMember = !room.data.isMember()) }
@@ -296,8 +323,16 @@ class ChatRoomViewModel(
 
     private fun ApiResult<*>.isNotMember(): Boolean = this is ApiResult.Failure && code == NOT_MEMBER
 
+    private fun ApiResult<*>.isRoomNotFound(): Boolean = this is ApiResult.Failure && code == ROOM_NOT_FOUND
+
+    /** This chat's row in My chats, if it is a 1:1 chat. */
+    private suspend fun findDirect(): ChatSummary? =
+        (chats.chats() as? ApiResult.Success)?.data
+            ?.firstOrNull { it.roomId == roomId && it.type == ChatValues.ROOM_DIRECT }
+
     private companion object {
         const val NOT_MEMBER = "ROOM_NOT_MEMBER"
+        const val ROOM_NOT_FOUND = "ROOM_NOT_FOUND"
         const val READ_ONLY = "CHAT_ROOM_READ_ONLY"
         const val READ_DELAY_MS = 400L
     }
