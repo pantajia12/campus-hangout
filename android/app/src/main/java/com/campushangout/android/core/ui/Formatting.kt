@@ -1,6 +1,7 @@
 package com.campushangout.android.core.ui
 
 import com.campushangout.android.core.model.Category
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -90,4 +91,25 @@ fun formatChatShortDate(date: LocalDate, today: LocalDate): String {
         else -> if (sameYear) "MMM d" else "MMM d, yyyy"
     }
     return DateTimeFormatter.ofPattern(pattern, Locale.getDefault()).format(date)
+}
+
+/** How long ago something happened, for "15 min ago" on a Knock. */
+sealed interface TimeAgo {
+    data object JustNow : TimeAgo
+    data class Minutes(val count: Int) : TimeAgo
+    data class Hours(val count: Int) : TimeAgo
+    /** A day or more ago: shown as a date ("Nov 6"). */
+    data class OnDay(val date: LocalDate) : TimeAgo
+}
+
+/** Under a minute: just now. Under an hour: minutes. Under a day: hours. Older, or a clock that is ahead: the date. */
+fun timeAgo(isoUtc: String?, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): TimeAgo? {
+    val then = runCatching { Instant.parse(isoUtc) }.getOrNull() ?: return null
+    val minutes = Duration.between(then, now).toMinutes()
+    return when {
+        minutes < 1 -> TimeAgo.JustNow
+        minutes < 60 -> TimeAgo.Minutes(minutes.toInt())
+        minutes < 24 * 60 -> TimeAgo.Hours((minutes / 60).toInt())
+        else -> TimeAgo.OnDay(then.atZone(zone).toLocalDate())
+    }
 }
