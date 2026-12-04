@@ -1,6 +1,10 @@
 package com.campushangout.android.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.campushangout.android.R
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -13,6 +17,9 @@ import com.campushangout.android.feature.chat.ChatListScreen
 import com.campushangout.android.feature.chat.ChatRoomActions
 import com.campushangout.android.feature.chat.ChatRoomScreen
 import com.campushangout.android.feature.friends.FriendsScreen
+import com.campushangout.android.feature.friends.FriendsTab
+import com.campushangout.android.feature.friends.KnockRequestScreen
+import com.campushangout.android.feature.friends.KnockSentScreen
 import com.campushangout.android.feature.home.HomeActions
 import com.campushangout.android.feature.home.HomeScreen
 import com.campushangout.android.feature.home.SearchScreen
@@ -40,6 +47,7 @@ fun CampusHangoutNavHost(
     val openRoom: (Long) -> Unit = { navController.navigate(RoomDetailRoute(it)) }
     val goHome: () -> Unit = { navController.navigateToTopLevel(TopLevelDestination.HOME) }
     val openChat: (Long) -> Unit = { roomId -> navController.openChat(roomId) }
+    val context = LocalContext.current
 
     NavHost(
         navController = navController,
@@ -59,7 +67,16 @@ fun CampusHangoutNavHost(
             )
         }
         composable<ChatsRoute> { ChatListScreen(onOpenChat = openChat, onGoHome = goHome) }
-        composable<FriendsRoute> { FriendsScreen(onExplore = goHome) }
+        composable<FriendsRoute> { entry ->
+            val handle = entry.savedStateHandle
+            val tabIndex by handle.getStateFlow(FRIENDS_TAB_KEY, FriendsTab.People.ordinal).collectAsStateWithLifecycle()
+            FriendsScreen(
+                tab = FriendsTab.entries.getOrElse(tabIndex) { FriendsTab.People },
+                onTabChange = { handle[FRIENDS_TAB_KEY] = it.ordinal },
+                onOpenRequest = { navController.navigate(KnockRequestRoute(it)) },
+                onExplore = goHome,
+            )
+        }
         composable<MyRoute> {
             MyScreen(
                 me = me,
@@ -143,7 +160,33 @@ fun CampusHangoutNavHost(
             )
         }
         composable<ParticipantsRoute> { entry ->
-            ParticipantsScreen(roomId = entry.toRoute<ParticipantsRoute>().roomId, onBack = back)
+            ParticipantsScreen(
+                roomId = entry.toRoute<ParticipantsRoute>().roomId,
+                onBack = back,
+                onKnockSent = { name -> navController.navigate(KnockSentRoute(name)) },
+            )
+        }
+        composable<KnockRequestRoute> { entry ->
+            KnockRequestScreen(
+                knockId = entry.toRoute<KnockRequestRoute>().knockId,
+                onBack = back,
+                onOpenChat = { roomId, replyFailed ->
+                    navController.navigate(ChatRoomRoute(roomId)) {
+                        popUpTo<KnockRequestRoute> { inclusive = true }
+                    }
+                    if (replyFailed) showMessage(context.getString(R.string.knock_reply_failed))
+                },
+            )
+        }
+        composable<KnockSentRoute> { entry ->
+            KnockSentScreen(
+                name = entry.toRoute<KnockSentRoute>().name,
+                onViewKnocks = { navController.openKnocks() },
+                onMeetMore = {
+                    navController.navigateToTopLevel(TopLevelDestination.FRIENDS)
+                    navController.setFriendsTab(FriendsTab.People)
+                },
+            )
         }
         composable<MyRoomsRoute> {
             MyRoomsScreen(
@@ -182,6 +225,19 @@ fun NavHostController.openChat(roomId: Long) {
     } else {
         navigate(ChatRoomRoute(roomId)) { launchSingleTop = true }
     }
+}
+
+/** Saved-state key of the Friends tab's selected sub-tab (People / Knocks). */
+private const val FRIENDS_TAB_KEY = "friends_tab"
+
+/** The Friends tab, opened on Knocks ("View Knocks"). */
+fun NavHostController.openKnocks() {
+    navigateToTopLevel(TopLevelDestination.FRIENDS)
+    setFriendsTab(FriendsTab.Knocks)
+}
+
+private fun NavHostController.setFriendsTab(tab: FriendsTab) {
+    runCatching { getBackStackEntry(FriendsRoute).savedStateHandle[FRIENDS_TAB_KEY] = tab.ordinal }
 }
 
 /**
