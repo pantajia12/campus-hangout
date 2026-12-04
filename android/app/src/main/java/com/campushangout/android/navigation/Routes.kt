@@ -50,3 +50,9 @@ data object EditProfileRoute
 
 @Serializable
 data class ChatRoomRoute(val roomId: Long)
+
+@Serializable
+data class KnockRequestRoute(val knockId: Long)
+
+@Serializable
+data class KnockSentRoute(val name: String)
