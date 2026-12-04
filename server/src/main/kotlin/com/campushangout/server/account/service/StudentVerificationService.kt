@@ -34,10 +34,8 @@ class StudentVerificationService(
         file: MultipartFile
     ): StudentVerificationResponse {
 
-        val user = userRepository.findById(userId)
-            .orElseThrow {
-                StudentVerificationUserNotFoundException()
-            }
+        val user = userRepository.findByIdForUpdate(userId)
+            ?: throw StudentVerificationUserNotFoundException()
 
         // 학생증 제출 전 최초 프로필 등록 필수
         if (!userProfileRepository.existsById(userId)) {
@@ -46,11 +44,19 @@ class StudentVerificationService(
             )
         }
 
+        val latestVerification = verificationRepository
+            .findTopByUserUserIdOrderBySubmittedAtDescVerificationIdDesc(
+                userId
+            )
+
+        // 최초 제출 또는 거절된 신청에 한해 재제출 허용
         if (
-            verificationRepository
-                .findTopByUserUserIdOrderBySubmittedAtDescVerificationIdDesc(
-                    userId
-                ) != null
+            user.verified ||
+            (
+                latestVerification != null &&
+                    latestVerification.status !=
+                    StudentVerificationStatus.REJECTED
+                )
         ) {
             throw StudentVerificationAlreadySubmittedException()
         }
@@ -76,15 +82,14 @@ class StudentVerificationService(
 
         verificationRepository.save(verification)
 
-        if (autoApprove) {
-            user.verified = true
-        }
+        user.verified = autoApprove
 
         return StudentVerificationResponse(status)
     }
 
     @Transactional(readOnly = true)
     fun getMyStatus(userId: Long): StudentVerificationResponse {
+
         val verification = verificationRepository
             .findTopByUserUserIdOrderBySubmittedAtDescVerificationIdDesc(
                 userId

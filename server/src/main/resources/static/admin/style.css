@@ -1,0 +1,285 @@
+:root {
+    font-family: -apple-system, BlinkMacSystemFont,
+                 "Segoe UI", sans-serif;
+    color: #17243b;
+    background: #f4f6fa;
+    line-height: 1.5;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+}
+
+header {
+    background: #17243b;
+    color: white;
+    padding: 18px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.brand {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.brand span {
+    font-size: 13px;
+    font-weight: 400;
+    color: #bfcbdd;
+    margin-left: 12px;
+}
+
+main {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 0 24px;
+}
+
+h1 {
+    font-size: 28px;
+    margin: 0 0 8px;
+}
+
+h2 {
+    font-size: 19px;
+    margin: 0;
+}
+
+p {
+    color: #64748b;
+}
+
+.login-card {
+    max-width: 440px;
+    margin: 80px auto;
+    background: white;
+    padding: 36px;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px #17243b0d;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 28px;
+}
+
+label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+input, select, textarea {
+    font: inherit;
+    padding: 11px 12px;
+    border: 1px solid #d7dee8;
+    border-radius: 8px;
+    background: white;
+    color: #17243b;
+}
+
+textarea {
+    width: 100%;
+    min-height: 90px;
+    resize: vertical;
+    margin: 8px 0 16px;
+}
+
+button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    background: #17243b;
+    color: white;
+    padding: 11px 18px;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+button.secondary {
+    background: #eef2f7;
+    color: #17243b;
+}
+
+button.approve {
+    background: #21835b;
+}
+
+button.reject {
+    background: #c94c4c;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin: 28px 0;
+}
+
+.stat, .panel {
+    background: white;
+    border: 1px solid #e5e9f0;
+    border-radius: 12px;
+    padding: 24px;
+}
+
+.stat span {
+    display: block;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.stat strong {
+    font-size: 34px;
+}
+
+#pending-count {
+    color: #b7791f;
+}
+
+#approved-count {
+    color: #21835b;
+}
+
+#rejected-count {
+    color: #c94c4c;
+}
+
+.toolbar, .actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.toolbar {
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 14px;
+}
+
+th, td {
+    padding: 16px 12px;
+    border-bottom: 1px solid #e5e9f0;
+}
+
+th {
+    color: #64748b;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.status {
+    display: inline-block;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status.pending {
+    background: #fff3d6;
+    color: #986500;
+}
+
+.status.approved {
+    background: #e5f4e9;
+    color: #21835b;
+}
+
+.status.rejected {
+    background: #fce8e6;
+    color: #b93838;
+}
+
+dialog {
+    width: min(720px, 92vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    border: none;
+    border-radius: 16px;
+    padding: 28px;
+    color: #17243b;
+}
+
+dialog::backdrop {
+    background: #17243b99;
+}
+
+.image-container {
+    background: #f4f6fa;
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    margin: 20px 0;
+}
+
+#student-image {
+    max-width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+}
+
+.error {
+    color: #b93838;
+    font-size: 14px;
+    white-space: pre-wrap;
+}
+
+#empty-message, footer {
+    text-align: center;
+    color: #64748b;
+    padding: 24px;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    .stats {
+        gap: 8px;
+    }
+
+    .stat {
+        padding: 14px;
+    }
+
+    .brand span {
+        display: block;
+        margin-left: 0;
+    }
+
+    main {
+        padding: 0 14px;
+    }
+}

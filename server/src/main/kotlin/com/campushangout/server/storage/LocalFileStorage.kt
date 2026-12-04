@@ -2,7 +2,11 @@ package com.campushangout.server.storage
 
 import com.campushangout.server.account.exception.InvalidStudentIdImageException
 import com.campushangout.server.common.error.StudentIdFileTooLargeException
+import com.campushangout.server.common.error.BusinessException
+import com.campushangout.server.common.error.ErrorCode
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.core.io.Resource
+import org.springframework.core.io.FileSystemResource
 import org.springframework.stereotype.Component
 import org.springframework.web.multipart.MultipartFile
 import java.nio.file.Files
@@ -15,7 +19,9 @@ class LocalFileStorage(
     directory: String
 ) : FileStorage {
 
-    private val root = Paths.get(directory).toAbsolutePath().normalize()
+    private val root = Paths.get(directory)
+        .toAbsolutePath()
+        .normalize()
 
     companion object {
         private const val MAX_FILE_SIZE = 10L * 1024 * 1024
@@ -39,8 +45,12 @@ class LocalFileStorage(
         val bytes = file.bytes
 
         val extension = when {
-            file.contentType == "image/png" && isPng(bytes) -> "png"
-            file.contentType == "image/jpeg" && isJpeg(bytes) -> "jpg"
+            file.contentType == "image/png" &&
+                isPng(bytes) -> "png"
+
+            file.contentType == "image/jpeg" &&
+                isJpeg(bytes) -> "jpg"
+
             else -> throw InvalidStudentIdImageException()
         }
 
@@ -54,9 +64,34 @@ class LocalFileStorage(
         return filename
     }
 
+    override fun load(key: String): Resource {
+
+        val validKey = Regex(
+            "^[0-9a-fA-F-]{36}\\.(jpg|png)$"
+        )
+
+        if (!validKey.matches(key)) {
+            throw BusinessException(ErrorCode.NOT_FOUND)
+        }
+
+        val path = root.resolve(key).normalize()
+
+        if (
+            !path.startsWith(root) ||
+            !Files.isRegularFile(path) ||
+            !Files.isReadable(path) ||
+            Files.isSymbolicLink(path)
+        ) {
+            throw BusinessException(ErrorCode.NOT_FOUND)
+        }
+
+        return FileSystemResource(path)
+    }
+
     private fun isPng(bytes: ByteArray): Boolean {
         return bytes.size >= PNG_SIGNATURE.size &&
-            bytes.take(PNG_SIGNATURE.size) == PNG_SIGNATURE.toList()
+            bytes.take(PNG_SIGNATURE.size) ==
+            PNG_SIGNATURE.toList()
     }
 
     private fun isJpeg(bytes: ByteArray): Boolean {
