@@ -55,7 +55,7 @@ Azure for Students allows each subscription only some regions, and a region can 
 - the allowed regions from the policy "Allowed resource deployment regions" (Azure portal > Policy > Assignments), when the subscription shows it,
 - the sizes each region offers to the subscription (`az vm list-skus`) and the vCPU quota left (`az vm list-usage`).
 
-It then tries `Standard_B1s`, `Standard_B2ats_v2`, `Standard_B1ms`, `Standard_B2s` and `Standard_B2als_v2` in that order and prints why each one was refused (`RequestDisallowedByAzure` means the region is not allowed, `SkuNotAvailable` means the region is out of that size). To choose yourself: `-Location <region>` and `-Size <size>`.
+It then tries `Standard_B1s`, `Standard_B2ats_v2`, `Standard_B2ts_v2`, `Standard_B1ms`, `Standard_B2als_v2`, `Standard_B2s` and `Standard_B2s_v2` in that order and prints why each one was refused (`RequestDisallowedByAzure` means the region is not allowed, `SkuNotAvailable` means the region is out of that size, `QuotaExceeded` means the vCPU quota is used up). `az vm create` often hides the reason behind "The content for this response was already consumed"; the script then sends the same request to the ARM validate endpoint with `az rest` and prints that answer, and reads the activity log as a last resort. A reason about the settings themselves (the same in every region) stops the script right away. To choose yourself: `-Location <region>` and `-Size <size>`.
 
 ## Cost
 

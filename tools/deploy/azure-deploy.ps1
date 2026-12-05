@@ -44,7 +44,7 @@ Initialize-DevConsole
 $ResourceGroup = "campus-hangout-rg"
 $VmName = "campus-hangout-vm"
 # Small x64 sizes, cheapest first. 1 GB of RAM is enough (2 GB swap, server heap 320 MB).
-$VmSizes = @("Standard_B1s", "Standard_B2ats_v2", "Standard_B1ms", "Standard_B2s", "Standard_B2als_v2")
+$VmSizes = @("Standard_B1s", "Standard_B2ats_v2", "Standard_B2ts_v2", "Standard_B1ms", "Standard_B2als_v2", "Standard_B2s", "Standard_B2s_v2")
 $VmUser = "campus"
 $Image = "Canonical:ubuntu-24_04-lts:server:latest"
 $RemoteDir = "/opt/campus-hangout"
@@ -125,7 +125,18 @@ function Get-AzErrorReasons([string]$Text) {
         if ($msg.Length -gt 300) { $msg = $msg.Substring(0, 300) + " (cut)" }
         if (-not $messages.Contains($msg)) { [void]$messages.Add($msg) }
     }
-    return [pscustomobject]@{ Codes = @($codes.ToArray()); Messages = @($messages.ToArray() | Select-Object -First 3) }
+    if ($codes.Count -eq 0 -and $messages.Count -eq 0) {
+        # Nothing recognizable: show the error lines as they are (not the --debug log).
+        foreach ($line in ($Text -split "`r?`n")) {
+            $t = $line.Trim()
+            if (-not $t -or $t.StartsWith("DEBUG:") -or $t.StartsWith("File ") -or $t.StartsWith("Traceback")) { continue }
+            if ($t -match "^(ERROR|Code:|Message:|Exception Details|Target:|azure\.core|\()") {
+                if ($t.Length -gt 300) { $t = $t.Substring(0, 300) + " (cut)" }
+                if (-not $messages.Contains($t)) { [void]$messages.Add($t) }
+            }
+        }
+    }
+    return [pscustomobject]@{ Codes = @($codes.ToArray()); Messages = @($messages.ToArray() | Select-Object -First 4) }
 }
 
 function Invoke-AzJson([string[]]$Arguments) {
@@ -260,6 +271,60 @@ function Get-VmFqdn {
     }
 }
 
+# az vm create sends one ARM deployment; with --debug its request (URL and JSON body) is in the log.
+# Posting the same body to the deployment's validate endpoint with az rest returns Azure's full answer,
+# which az vm create itself fails to show ("The content for this response was already consumed").
+function Get-ValidationReasons([string]$DebugText) {
+    $url = $null; $version = $null; $body = $null
+    $pendingUrl = $null; $pendingVersion = $null; $expectBody = $false
+    foreach ($raw in ($DebugText -split "`r?`n")) {
+        $line = (($raw -replace "\x1b\[[0-9;]*m", "") -replace '^DEBUG: \S+: ', '').Trim()
+        if ($line -match "^Request URL: '(https://management\.azure\.com/subscriptions/[^'?]+/providers/Microsoft\.Resources/deployments/[^'?/]+)\?api-version=([^'&]+)'") {
+            $pendingUrl = $Matches[1]; $pendingVersion = $Matches[2]; $expectBody = $false; continue
+        }
+        if ($line -eq "Request body:") { $expectBody = $true; continue }
+        if ($expectBody) {
+            $expectBody = $false
+            # Logged as text, or as Python bytes (b'...') with backslashes doubled.
+            if ($line.StartsWith("b'") -and $line.EndsWith("'") -and $line.Length -gt 3) {
+                $line = [regex]::Replace($line.Substring(2, $line.Length - 3), '\\(.)', { param($m) $m.Groups[1].Value })
+            }
+            if ($pendingUrl -and $line.StartsWith("{") -and $line.Contains('"template"')) { $url = $pendingUrl; $version = $pendingVersion; $body = $line }
+        }
+    }
+    if (-not $url) { return $null }
+    $file = Join-Path ([System.IO.Path]::GetTempPath()) ("campus-hangout-validate-" + [guid]::NewGuid().ToString("N") + ".json")
+    try {
+        [System.IO.File]::WriteAllText($file, $body, (New-Object System.Text.UTF8Encoding $false))
+        $answer = Invoke-Az @("rest", "--method", "post", "--url", "$url/validate?api-version=$version", "--body", "@$file", "-o", "json")
+    } finally {
+        Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+    }
+    if ($answer.Ok) {
+        return [pscustomobject]@{ Codes = @("ValidationPassed"); Messages = @("Azure accepts these settings when asked again; the refusal looked temporary.") }
+    }
+    return Get-AzErrorReasons ($answer.Err + "`n" + $answer.Out)
+}
+
+# Failed validations also land in the resource group's activity log (a few minutes later).
+function Get-ActivityLogReasons {
+    $events = ConvertFrom-AzList (Invoke-Az @("monitor", "activity-log", "list", "-g", $ResourceGroup, "--offset", "6h", "--max-events", "200", "-o", "json"))
+    $text = ""
+    foreach ($e in $events) {
+        if (("" + $e.status.value) -ne "Failed") { continue }
+        $message = "" + $e.properties.statusMessage
+        if ($message) { $text += "`n" + $message }
+    }
+    if (-not $text) { return $null }
+    return Get-AzErrorReasons $text
+}
+
+# Reasons that depend on the region or the size, so another region or size can work.
+$RetryableCodes = @("SkuNotAvailable", "NotAvailableForSubscription", "QuotaExceeded", "OperationNotAllowed",
+    "AllocationFailed", "ZonalAllocationFailed", "OverconstrainedAllocationRequest", "OverconstrainedZonalAllocationRequest",
+    "RequestDisallowedByAzure", "RequestDisallowedByPolicy", "LocationNotAvailableForResourceType",
+    "SubscriptionNotRegistered", "DnsRecordInUse", "ValidationPassed")
+
 # Azure for Students allows only some regions. The policy "Allowed resource deployment regions" lists them
 # (Azure portal > Policy > Assignments). Some subscriptions do not show it; then the usual regions are tried.
 function Get-AllowedRegions {
@@ -349,6 +414,7 @@ function New-Vm($Subscription) {
     Write-Step "Where the VM can go"
     $locations = Get-RegionOrder
     $summary = @()
+    $settingsError = $null
     foreach ($loc in $locations) {
         Write-Step "Region $loc"
         Write-Info "Checking the sizes offered here and the vCPU quota (up to a minute)..."
@@ -383,6 +449,11 @@ function New-Vm($Subscription) {
                 return $loc
             }
             $reasons = Get-AzErrorReasons $result.Err
+            if ($reasons.Codes.Count -eq 0) {
+                Write-Info "az did not show the reason; asking Azure to validate the same request..."
+                $validated = Get-ValidationReasons $result.Err
+                if ($validated) { $reasons = $validated }
+            }
             $codes = if ($reasons.Codes.Count -gt 0) { $reasons.Codes -join ", " } else { "unknown" }
             Write-Info "Not possible with $($option.Size) in $loc ($codes)"
             foreach ($msg in $reasons.Messages) { Write-Info "  $msg" }
@@ -390,11 +461,32 @@ function New-Vm($Subscription) {
             Clear-VmLeftovers
             # The region itself is refused (Azure for Students region list or another policy): no size will work here.
             if (($reasons.Codes -join " ") -match "RequestDisallowedBy|LocationNotAvailableForResourceType|SubscriptionNotRegistered") { break }
+            # A reason about the settings themselves is the same in every region: stop instead of trying them all.
+            $other = @($reasons.Codes | Where-Object { $RetryableCodes -notcontains $_ })
+            if ($other.Count -gt 0) { $settingsError = $reasons; break }
         }
+        if ($settingsError) { break }
     }
     Write-Host ""
+    if ($settingsError) {
+        Write-Info "Azure refused the VM settings themselves, which would be the same in every region:"
+        Write-Info ("  " + ($settingsError.Codes -join ", "))
+        foreach ($msg in $settingsError.Messages) { Write-Info "  $msg" }
+        Stop-Dev "The VM settings were refused. Send this window to the team."
+    }
     Write-Info "What each region answered:"
     foreach ($line in $summary) { Write-Info "  $line" }
+    if (($summary -join " ") -match "unknown") {
+        Write-Info "Reading the reasons from the resource group's activity log..."
+        $logged = Get-ActivityLogReasons
+        if ($logged -and $logged.Codes.Count -gt 0) {
+            Write-Info ("  Activity log: " + ($logged.Codes -join ", "))
+            foreach ($msg in $logged.Messages) { Write-Info "  $msg" }
+        } else {
+            Write-Info "  Nothing there yet (it can take 5 to 15 minutes). Run this again later, or open Azure portal >"
+            Write-Info "  Resource groups > $ResourceGroup > Activity log and send the failed entries."
+        }
+    }
     Write-Info "Azure for Students only allows some regions. Azure portal > Policy > Assignments >"
     Write-Info "'Allowed resource deployment regions' > Parameters lists them; run this again with -Location <one of them>."
     Stop-Dev "No region accepted the VM. Send this window to the team."
