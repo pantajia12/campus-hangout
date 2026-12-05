@@ -61,6 +61,16 @@ data class RoomDetail(
     val memberPreview: List<MemberView> = emptyList(),
 )
 
+/** A pending request to join an approval room (host only). */
+@Serializable
+data class JoinRequest(
+    val requestId: Long,
+    /** Null in anonymous rooms: the host only sees the [nickname]. */
+    val applicant: UserSummary? = null,
+    val nickname: String? = null,
+    val requestedAt: String,
+)
+
 @Serializable
 data class CreateRoomBody(
     val title: String,
@@ -82,6 +92,8 @@ data class UpdateRoomBody(
     val startsAt: String? = null,
     val location: String? = null,
     val maxMembers: Int? = null,
+    /** "OPEN" or "APPROVAL". The host can switch it after creating the room. */
+    val joinPolicy: String? = null,
 )
 
 @Serializable
@@ -129,3 +141,15 @@ val RoomSummary.isJoined: Boolean get() = myStatus == RoomValues.MY_MEMBER || my
 val RoomDetail.isJoined: Boolean get() = myStatus == RoomValues.MY_MEMBER || myStatus == RoomValues.MY_HOST
 val RoomSummary.isAnonymous: Boolean get() = mode == RoomValues.MODE_ANONYMOUS
 val RoomDetail.isAnonymous: Boolean get() = mode == RoomValues.MODE_ANONYMOUS
+val RoomDetail.needsApproval: Boolean get() = joinPolicy == RoomValues.POLICY_APPROVAL
+
+/**
+ * The host gets the Join requests screen in approval rooms, and also when the room was switched to
+ * open join while requests were still waiting (the server keeps them).
+ */
+val RoomDetail.hostHasRequests: Boolean
+    get() = myStatus == RoomValues.MY_HOST && !isClosed && (needsApproval || (pendingRequestCount ?: 0) > 0)
+val RoomDetail.isClosed: Boolean get() = status == RoomValues.STATUS_ENDED || status == RoomValues.STATUS_CANCELED
+
+/** The name the host sees: the real name, or the nickname in anonymous rooms. */
+val JoinRequest.displayName: String get() = applicant?.displayName ?: nickname.orEmpty()

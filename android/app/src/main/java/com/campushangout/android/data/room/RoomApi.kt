@@ -2,6 +2,7 @@ package com.campushangout.android.data.room
 
 import com.campushangout.android.core.model.Category
 import com.campushangout.android.core.model.CreateRoomBody
+import com.campushangout.android.core.model.JoinRequest
 import com.campushangout.android.core.model.JoinResult
 import com.campushangout.android.core.model.JoinRoomBody
 import com.campushangout.android.core.model.MemberView
@@ -63,4 +64,20 @@ interface RoomApi {
 
     @GET("api/v1/rooms/{roomId}/members")
     suspend fun members(@Path("roomId") roomId: Long): Response<ApiEnvelope<List<MemberView>>>
+
+    /** Pending requests, oldest first. Host only. */
+    @GET("api/v1/rooms/{roomId}/join-requests")
+    suspend fun joinRequests(@Path("roomId") roomId: Long): Response<ApiEnvelope<List<JoinRequest>>>
+
+    @POST("api/v1/rooms/{roomId}/join-requests/{requestId}/accept")
+    suspend fun acceptRequest(
+        @Path("roomId") roomId: Long,
+        @Path("requestId") requestId: Long,
+    ): Response<ApiEnvelope<JsonElement>>
+
+    @POST("api/v1/rooms/{roomId}/join-requests/{requestId}/decline")
+    suspend fun declineRequest(
+        @Path("roomId") roomId: Long,
+        @Path("requestId") requestId: Long,
+    ): Response<ApiEnvelope<JsonElement>>
 }

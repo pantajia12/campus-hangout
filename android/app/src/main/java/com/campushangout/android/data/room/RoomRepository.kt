@@ -2,6 +2,7 @@ package com.campushangout.android.data.room
 
 import com.campushangout.android.core.model.Category
 import com.campushangout.android.core.model.CreateRoomBody
+import com.campushangout.android.core.model.JoinRequest
 import com.campushangout.android.core.model.JoinResult
 import com.campushangout.android.core.model.JoinRoomBody
 import com.campushangout.android.core.model.MemberView
@@ -60,4 +61,15 @@ class RoomRepository(
     suspend fun leave(roomId: Long): ApiResult<Unit> = apiCallUnit(json) { api.leave(roomId) }
 
     suspend fun members(roomId: Long): ApiResult<List<MemberView>> = apiCall(json) { api.members(roomId) }
+
+    /** Host only: who is waiting to join. */
+    suspend fun joinRequests(roomId: Long): ApiResult<List<JoinRequest>> = apiCall(json) { api.joinRequests(roomId) }
+
+    /** Host only: adds the person to the room (a "joined" line appears in the chat). */
+    suspend fun acceptRequest(roomId: Long, requestId: Long): ApiResult<Unit> =
+        apiCallUnit(json) { api.acceptRequest(roomId, requestId) }
+
+    /** Host only: the person can ask again later. */
+    suspend fun declineRequest(roomId: Long, requestId: Long): ApiResult<Unit> =
+        apiCallUnit(json) { api.declineRequest(roomId, requestId) }
 }
