@@ -18,8 +18,8 @@ interface MatchProfileDirectory {
 
 data class MatchProfile(
     val summary: UserSummary,
-    /** Ids from `GET /api/languages`. */
+    /** Ids from `GET /api/v1/languages`. */
     val languageIds: Set<Long>,
-    /** Ids from `GET /api/interests`. */
+    /** Ids from `GET /api/v1/interests`. */
     val interestIds: Set<Long>,
 )
