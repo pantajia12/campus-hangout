@@ -45,6 +45,8 @@ data class RoomFormUiState(
     val title: String = "",
     val categoryId: Long? = null,
     val anonymous: Boolean = false,
+    /** Host approval: people ask to join and the host accepts them. Off = anyone can join right away. */
+    val approval: Boolean = false,
     val hostNickname: String = "",
     val description: String = "",
     val date: LocalDate = defaultStart().toLocalDate(),
@@ -102,6 +104,7 @@ class RoomFormViewModel(
                             title = room.title,
                             categoryId = room.category.id,
                             anonymous = room.mode == RoomValues.MODE_ANONYMOUS,
+                            approval = room.joinPolicy == RoomValues.POLICY_APPROVAL,
                             description = room.description,
                             date = dateTime?.first ?: it.date,
                             time = dateTime?.second ?: it.time,
@@ -123,6 +126,8 @@ class RoomFormViewModel(
     fun onCategory(id: Long) = _state.update { it.copy(categoryId = id, errors = it.errors.copy(category = false)) }
 
     fun onAnonymous(value: Boolean) = _state.update { it.copy(anonymous = value, errors = it.errors.copy(nickname = false)) }
+
+    fun onApproval(value: Boolean) = _state.update { it.copy(approval = value) }
 
     fun onNickname(value: String) = _state.update {
         it.copy(hostNickname = value.take(RoomValues.NICKNAME_MAX), errors = it.errors.copy(nickname = false))
@@ -170,7 +175,7 @@ class RoomFormViewModel(
                     location = s.location.trim(),
                     maxMembers = s.maxMembers,
                     mode = if (s.anonymous) RoomValues.MODE_ANONYMOUS else RoomValues.MODE_REAL_NAME,
-                    joinPolicy = RoomValues.POLICY_OPEN,
+                    joinPolicy = policyOf(s.approval),
                     hostNickname = if (s.anonymous) s.hostNickname.trim() else null,
                 )
                 when (val result = rooms.create(body)) {
@@ -185,6 +190,7 @@ class RoomFormViewModel(
                     startsAt = startsAt.takeIf { it != before?.startsAt },
                     location = s.location.trim().takeIf { it != before?.location },
                     maxMembers = s.maxMembers.takeIf { it != before?.maxMembers },
+                    joinPolicy = policyOf(s.approval).takeIf { it != before?.joinPolicy },
                 )
                 when (val result = rooms.update(roomId, body)) {
                     is ApiResult.Success -> _events.send(RoomFormEvent.Saved)
@@ -195,3 +201,6 @@ class RoomFormViewModel(
         }
     }
 }
+
+private fun policyOf(approval: Boolean): String =
+    if (approval) RoomValues.POLICY_APPROVAL else RoomValues.POLICY_OPEN

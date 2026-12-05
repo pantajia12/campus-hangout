@@ -213,6 +213,23 @@ fun RoomFormScreen(roomId: Long?, onBack: () -> Unit, onCreated: (Long) -> Unit,
                     )
                 }
             }
+            // Figma "Open join / Host approval". Unlike real-name/anonymous, this can change later.
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(stringResource(R.string.room_form_join_policy), style = MaterialTheme.typography.labelLarge)
+                ChSegmented(
+                    options = listOf(
+                        stringResource(R.string.room_form_open_join) to null,
+                        stringResource(R.string.room_form_host_approval) to ChIcons.Lock,
+                    ),
+                    selectedIndex = if (state.approval) 1 else 0,
+                    onSelect = { viewModel.onApproval(it == 1) },
+                )
+                Text(
+                    text = stringResource(if (state.approval) R.string.room_form_approval_help else R.string.room_form_open_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             ChTextField(
                 value = state.description,
                 onValueChange = viewModel::onDescription,
