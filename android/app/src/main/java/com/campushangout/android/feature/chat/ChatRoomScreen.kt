@@ -71,6 +71,7 @@ import com.campushangout.android.core.model.RoomValues
 import com.campushangout.android.core.model.isAnonymous
 import com.campushangout.android.core.model.isMine
 import com.campushangout.android.core.model.isSystem
+import com.campushangout.android.core.model.hostHasRequests
 import com.campushangout.android.core.ui.asString
 import com.campushangout.android.core.ui.formatChatClock
 import com.campushangout.android.core.ui.formatChatDay
@@ -88,6 +89,7 @@ import com.campushangout.android.designsystem.component.ChStatusPage
 import com.campushangout.android.designsystem.component.ChTopAppBar
 import com.campushangout.android.designsystem.component.clearFocusOnTap
 import com.campushangout.android.designsystem.theme.Spacing
+import com.campushangout.android.feature.room.joinRequestsLabel
 import com.campushangout.android.ui.LocalAppContainer
 import java.time.LocalDate
 import kotlinx.coroutines.delay
@@ -98,6 +100,7 @@ data class ChatRoomActions(
     val back: () -> Unit,
     val roomDetails: (Long) -> Unit,
     val participants: (Long) -> Unit,
+    val joinRequests: (Long) -> Unit,
 )
 
 private enum class ChatDialog { None, Leave, Cancel }
@@ -232,6 +235,10 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
                 onParticipants = {
                     menuOpen = false
                     actions.participants(roomId)
+                },
+                onJoinRequests = {
+                    menuOpen = false
+                    actions.joinRequests(roomId)
                 },
                 onLeave = {
                     menuOpen = false
@@ -644,6 +651,7 @@ private fun RoomMenu(
     onClose: () -> Unit,
     onDetails: () -> Unit,
     onParticipants: () -> Unit,
+    onJoinRequests: () -> Unit,
     onLeave: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -662,6 +670,9 @@ private fun RoomMenu(
         MenuItem(stringResource(R.string.chat_menu_details), onClick = onDetails)
         MenuItem(stringResource(R.string.room_menu_participants), onClick = onParticipants)
         val closed = room.status == RoomValues.STATUS_CANCELED || room.status == RoomValues.STATUS_ENDED
+        if (room.hostHasRequests) {
+            MenuItem(joinRequestsLabel(room.pendingRequestCount), onClick = onJoinRequests)
+        }
         when {
             room.myStatus == RoomValues.MY_HOST && !closed ->
                 MenuItem(stringResource(R.string.room_menu_cancel), onClick = onCancel, destructive = true)

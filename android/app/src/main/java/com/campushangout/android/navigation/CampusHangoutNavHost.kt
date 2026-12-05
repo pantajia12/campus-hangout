@@ -27,6 +27,7 @@ import com.campushangout.android.feature.my.EditProfileScreen
 import com.campushangout.android.feature.my.HelpScreen
 import com.campushangout.android.feature.my.MyActions
 import com.campushangout.android.feature.my.MyScreen
+import com.campushangout.android.feature.room.JoinRequestsScreen
 import com.campushangout.android.feature.room.JoinedScreen
 import com.campushangout.android.feature.room.MyRoomsScreen
 import com.campushangout.android.feature.room.ParticipantsScreen
@@ -66,7 +67,13 @@ fun CampusHangoutNavHost(
                 ),
             )
         }
-        composable<ChatsRoute> { ChatListScreen(onOpenChat = openChat, onGoHome = goHome) }
+        composable<ChatsRoute> {
+            ChatListScreen(
+                onOpenChat = openChat,
+                onOpenRequests = { navController.navigate(JoinRequestsRoute(it)) },
+                onGoHome = goHome,
+            )
+        }
         composable<FriendsRoute> { entry ->
             val handle = entry.savedStateHandle
             val tabIndex by handle.getStateFlow(FRIENDS_TAB_KEY, FriendsTab.People.ordinal).collectAsStateWithLifecycle()
@@ -117,6 +124,7 @@ fun CampusHangoutNavHost(
                     edit = { navController.navigate(EditRoomRoute(it)) },
                     participants = { navController.navigate(ParticipantsRoute(it)) },
                     openChat = openChat,
+                    joinRequests = { navController.navigate(JoinRequestsRoute(it)) },
                 ),
             )
         }
@@ -156,6 +164,7 @@ fun CampusHangoutNavHost(
                     back = back,
                     roomDetails = openRoom,
                     participants = { navController.navigate(ParticipantsRoute(it)) },
+                    joinRequests = { navController.navigate(JoinRequestsRoute(it)) },
                 ),
             )
         }
@@ -165,6 +174,9 @@ fun CampusHangoutNavHost(
                 onBack = back,
                 onKnockSent = { name -> navController.navigate(KnockSentRoute(name)) },
             )
+        }
+        composable<JoinRequestsRoute> { entry ->
+            JoinRequestsScreen(roomId = entry.toRoute<JoinRequestsRoute>().roomId, onBack = back)
         }
         composable<KnockRequestRoute> { entry ->
             KnockRequestScreen(

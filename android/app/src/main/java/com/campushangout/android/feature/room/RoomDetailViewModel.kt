@@ -108,6 +108,8 @@ class RoomDetailViewModel(
         val LIVE_EVENTS = setOf(
             ChatValues.SOCKET_ROOM_UPDATED,
             ChatValues.SOCKET_JOIN_REQUEST_DECIDED,
+            // Host: a new request changes the "waiting" count.
+            ChatValues.SOCKET_JOIN_REQUEST_CREATED,
             ChatValues.SOCKET_MESSAGE_CREATED,
         )
     }

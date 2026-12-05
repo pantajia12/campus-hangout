@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +38,7 @@ import com.campushangout.android.core.model.RoomDetail
 import com.campushangout.android.core.model.RoomValues
 import com.campushangout.android.core.model.isAnonymous
 import com.campushangout.android.core.model.isJoined
+import com.campushangout.android.core.model.hostHasRequests
 import com.campushangout.android.core.ui.asString
 import com.campushangout.android.core.ui.formatMeetupClock
 import com.campushangout.android.core.ui.formatMeetupDate
@@ -46,7 +48,9 @@ import com.campushangout.android.designsystem.component.ChAvatar
 import com.campushangout.android.designsystem.component.ChAvatarStack
 import com.campushangout.android.designsystem.component.ChBadge
 import com.campushangout.android.designsystem.component.ChButton
+import com.campushangout.android.designsystem.component.ChButtonSize
 import com.campushangout.android.designsystem.component.ChButtonStyle
+import com.campushangout.android.designsystem.component.ChCard
 import com.campushangout.android.designsystem.component.ChDialog
 import com.campushangout.android.designsystem.component.ChErrorText
 import com.campushangout.android.designsystem.component.ChIconButton
@@ -65,6 +69,7 @@ data class RoomDetailActions(
     val edit: (Long) -> Unit,
     val participants: (Long) -> Unit,
     val openChat: (Long) -> Unit,
+    val joinRequests: (Long) -> Unit,
 )
 
 private enum class RoomDialog { None, Identity, Leave, Cancel }
@@ -110,6 +115,15 @@ fun RoomDetailScreen(roomId: Long, actions: RoomDetailActions) {
                                     },
                                 )
                                 if (room.myStatus == RoomValues.MY_HOST) {
+                                    if (room.hostHasRequests) {
+                                        DropdownMenuItem(
+                                            text = { Text(joinRequestsLabel(room.pendingRequestCount)) },
+                                            onClick = {
+                                                menuOpen = false
+                                                actions.joinRequests(roomId)
+                                            },
+                                        )
+                                    }
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.room_menu_edit)) },
                                         onClick = {
@@ -169,6 +183,7 @@ fun RoomDetailScreen(roomId: Long, actions: RoomDetailActions) {
             else -> RoomBody(
                 room = room,
                 onParticipants = { if (room.isJoined) actions.participants(roomId) },
+                onJoinRequests = { actions.joinRequests(roomId) },
                 modifier = Modifier.padding(padding),
             )
         }
@@ -211,7 +226,12 @@ fun RoomDetailScreen(roomId: Long, actions: RoomDetailActions) {
 }
 
 @Composable
-private fun RoomBody(room: RoomDetail, onParticipants: () -> Unit, modifier: Modifier = Modifier) {
+private fun RoomBody(
+    room: RoomDetail,
+    onParticipants: () -> Unit,
+    onJoinRequests: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val dateTime = meetupDateTime(room.startsAt)
     val anonymous = room.isAnonymous
     Column(
@@ -227,6 +247,9 @@ private fun RoomBody(room: RoomDetail, onParticipants: () -> Unit, modifier: Mod
             StatusBadge(status = room.status)
         }
         Text(text = room.title, style = MaterialTheme.typography.headlineSmall)
+        if (room.hostHasRequests) {
+            JoinRequestsCard(count = room.pendingRequestCount ?: 0, onOpen = onJoinRequests)
+        }
         room.host?.let { host ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ChAvatar(name = host.displayName, colorIndex = host.avatarColor, anonymous = anonymous)
@@ -268,6 +291,39 @@ private fun RoomBody(room: RoomDetail, onParticipants: () -> Unit, modifier: Mod
         }
     }
 }
+
+/** Host of an approval room: how many people are waiting, and the way to answer them. */
+@Composable
+private fun JoinRequestsCard(count: Int, onOpen: () -> Unit) {
+    ChCard {
+        Text(stringResource(R.string.join_requests_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            text = if (count == 0) {
+                stringResource(R.string.join_requests_card_none)
+            } else {
+                pluralStringResource(R.plurals.join_requests_card_waiting, count, count)
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ChButton(
+            text = stringResource(R.string.join_requests_review),
+            onClick = onOpen,
+            style = if (count == 0) ChButtonStyle.Secondary else ChButtonStyle.Primary,
+            size = ChButtonSize.Small,
+            fillWidth = false,
+        )
+    }
+}
+
+/** "Join requests (2)", or without a number when nobody is waiting. Shared with the chat's room menu. */
+@Composable
+fun joinRequestsLabel(count: Int?): String =
+    if (count == null || count == 0) {
+        stringResource(R.string.join_requests_title)
+    } else {
+        stringResource(R.string.join_requests_menu_count, count)
+    }
 
 /** White bar at the bottom with one note and the main action. */
 @Composable

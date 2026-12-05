@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import com.campushangout.android.core.model.ChatMessage
 import com.campushangout.android.core.model.ChatSummary
 import com.campushangout.android.core.model.ChatValues
 import com.campushangout.android.core.model.RoomValues
+import com.campushangout.android.core.model.displayName
 import com.campushangout.android.core.model.isMine
 import com.campushangout.android.core.model.isSystem
 import com.campushangout.android.core.ui.asString
@@ -49,8 +51,11 @@ import com.campushangout.android.core.ui.chatLocalDateTime
 import com.campushangout.android.core.ui.formatChatClock
 import com.campushangout.android.core.ui.formatChatShortDate
 import com.campushangout.android.core.ui.meetupDateTime
+import com.campushangout.android.data.room.HostRequest
 import com.campushangout.android.designsystem.component.ChAvatar
 import com.campushangout.android.designsystem.component.ChButton
+import com.campushangout.android.designsystem.component.ChButtonSize
+import com.campushangout.android.designsystem.component.ChButtonStyle
 import com.campushangout.android.designsystem.component.ChCard
 import com.campushangout.android.designsystem.component.ChEmptyState
 import com.campushangout.android.designsystem.component.ChErrorText
@@ -58,15 +63,27 @@ import com.campushangout.android.designsystem.component.ChLoading
 import com.campushangout.android.designsystem.component.ChStatusPage
 import com.campushangout.android.designsystem.component.ChTopAppBar
 import com.campushangout.android.designsystem.theme.Spacing
+import com.campushangout.android.feature.friends.personLine
+import com.campushangout.android.feature.friends.timeAgoText
 import com.campushangout.android.ui.LocalAppContainer
 import java.time.LocalDate
 
-/** Figma "My chats": every room I am in, most recent activity first, with unread counts. */
+/**
+ * Figma "My chats": every room I am in, most recent activity first, with unread counts.
+ * Hosts also see who is waiting to join their rooms at the top, until they accept or decline.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatListScreen(onOpenChat: (Long) -> Unit, onGoHome: () -> Unit, modifier: Modifier = Modifier) {
+fun ChatListScreen(
+    onOpenChat: (Long) -> Unit,
+    onOpenRequests: (roomId: Long) -> Unit,
+    onGoHome: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val container = LocalAppContainer.current
-    val viewModel: ChatListViewModel = viewModel { ChatListViewModel(container.chatRepository, container.chatSocket) }
+    val viewModel: ChatListViewModel = viewModel {
+        ChatListViewModel(container.chatRepository, container.hostRequests, container.chatSocket)
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // Coming back from a chat: its unread count is now zero.
@@ -77,7 +94,7 @@ fun ChatListScreen(onOpenChat: (Long) -> Unit, onGoHome: () -> Unit, modifier: M
         val error = state.error
         when {
             state.loading -> ChLoading()
-            state.chats.isEmpty() && error != null -> ChStatusPage(
+            state.chats.isEmpty() && state.requests.isEmpty() && error != null -> ChStatusPage(
                 standalone = false,
                 title = stringResource(R.string.chats_load_error),
                 body = error.asString(),
@@ -89,33 +106,90 @@ fun ChatListScreen(onOpenChat: (Long) -> Unit, onGoHome: () -> Unit, modifier: M
                 onRefresh = { viewModel.load(pull = true) },
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (state.chats.isEmpty()) {
-                    // Scrollable, so pull to refresh also works on the empty page.
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        item {
-                            ChEmptyState(
-                                title = stringResource(R.string.chats_empty_title),
-                                body = stringResource(R.string.chats_empty_body),
-                                actionLabel = stringResource(R.string.chats_explore),
-                                onAction = onGoHome,
-                            )
-                        }
-                    }
-                } else {
-                    ChatList(state = state, onOpenChat = onOpenChat)
-                }
+                ChatList(
+                    state = state,
+                    onOpenChat = onOpenChat,
+                    requestActions = RequestActions(
+                        open = onOpenRequests,
+                        accept = viewModel::accept,
+                        decline = viewModel::decline,
+                    ),
+                    onGoHome = onGoHome,
+                )
             }
         }
     }
 }
 
+/** What a join request card can do. */
+private class RequestActions(
+    val open: (roomId: Long) -> Unit,
+    val accept: (HostRequest) -> Unit,
+    val decline: (HostRequest) -> Unit,
+)
+
 @Composable
-private fun ChatList(state: ChatListUiState, onOpenChat: (Long) -> Unit) {
+private fun ChatList(
+    state: ChatListUiState,
+    onOpenChat: (Long) -> Unit,
+    requestActions: RequestActions,
+    onGoHome: () -> Unit,
+) {
     val today = remember { LocalDate.now() }
+    // Scrollable even when empty, so pull to refresh works on the empty page too.
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Spacing.lg),
     ) {
+        if (state.requests.isNotEmpty()) {
+            item(key = "requests-header") {
+                Column(
+                    modifier = Modifier.padding(horizontal = Spacing.screen).padding(top = Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+                ) {
+                    Text(stringResource(R.string.chats_requests_title), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.chats_requests_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            state.requestError?.let { error ->
+                item(key = "requests-error") {
+                    ChErrorText(error.asString(), modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.xs))
+                }
+            }
+            items(state.requests, key = { "request-${it.request.requestId}" }) { item ->
+                JoinRequestCard(
+                    item = item,
+                    today = today,
+                    busy = item.request.requestId in state.busy,
+                    actions = requestActions,
+                    modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.xs),
+                )
+            }
+        }
+        if (state.chats.isEmpty()) {
+            if (state.error == null) {
+                item(key = "empty") {
+                    ChEmptyState(
+                        title = stringResource(R.string.chats_empty_title),
+                        body = stringResource(R.string.chats_empty_body),
+                        actionLabel = stringResource(R.string.chats_explore),
+                        onAction = onGoHome,
+                    )
+                }
+            } else {
+                item(key = "chats-error") {
+                    ChErrorText(
+                        state.error.asString(),
+                        modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.md),
+                    )
+                }
+            }
+            return@LazyColumn
+        }
         item(key = "header") {
             ChCard(modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.md)) {
                 Text(stringResource(R.string.chats_header), style = MaterialTheme.typography.titleSmall)
@@ -187,6 +261,86 @@ private fun ChatRow(chat: ChatSummary, today: LocalDate, onClick: () -> Unit) {
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (chat.unreadCount > 0) UnreadBadge(chat.unreadCount)
+        }
+    }
+}
+
+/**
+ * Someone waiting to join a room I host: who, which room, when, and Accept or Decline right here.
+ * Tapping the card opens that room's Join requests.
+ */
+@Composable
+private fun JoinRequestCard(
+    item: HostRequest,
+    today: LocalDate,
+    busy: Boolean,
+    actions: RequestActions,
+    modifier: Modifier = Modifier,
+) {
+    val request = item.request
+    val applicant = request.applicant
+    val asked = timeAgoText(request.requestedAt, today)
+    Surface(
+        onClick = { actions.open(item.roomId) },
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Row(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                ChAvatar(
+                    name = request.displayName,
+                    colorIndex = applicant?.avatarColor ?: 1,
+                    size = 44.dp,
+                    anonymous = applicant == null,
+                )
+                Spacer(Modifier.width(Spacing.md))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                    Text(
+                        stringResource(R.string.chats_request_line, request.displayName, item.roomTitle),
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val line = listOfNotNull(
+                        applicant?.let { personLine(it) }?.takeIf { it.isNotEmpty() },
+                        asked,
+                    ).joinToString(", ")
+                    if (line.isNotEmpty()) {
+                        Text(
+                            line,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            if (item.roomFull) {
+                Text(
+                    stringResource(R.string.chats_request_full),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.fillMaxWidth()) {
+                ChButton(
+                    text = stringResource(R.string.join_requests_decline),
+                    onClick = { actions.decline(item) },
+                    style = ChButtonStyle.Secondary,
+                    size = ChButtonSize.Small,
+                    loading = busy,
+                    modifier = Modifier.weight(1f),
+                )
+                ChButton(
+                    text = stringResource(R.string.join_requests_accept),
+                    onClick = { actions.accept(item) },
+                    size = ChButtonSize.Small,
+                    enabled = !busy && !item.roomFull,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

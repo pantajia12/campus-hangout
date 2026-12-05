@@ -40,6 +40,9 @@ data class JoinedRoute(val roomId: Long)
 data class ParticipantsRoute(val roomId: Long)
 
 @Serializable
+data class JoinRequestsRoute(val roomId: Long)
+
+@Serializable
 data object MyRoomsRoute
 
 @Serializable

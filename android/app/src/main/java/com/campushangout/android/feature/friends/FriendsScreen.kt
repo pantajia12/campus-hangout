@@ -287,8 +287,9 @@ fun personLine(person: UserSummary, extra: String? = null): String =
         extra,
     ).joinToString(", ")
 
+/** "Just now", "15 min ago", "2 hr ago" or "Nov 6". Also used by the host's Join requests. */
 @Composable
-private fun timeAgoText(createdAt: String, today: LocalDate): String? = when (val ago = timeAgo(createdAt)) {
+fun timeAgoText(createdAt: String, today: LocalDate): String? = when (val ago = timeAgo(createdAt)) {
     null -> null
     TimeAgo.JustNow -> stringResource(R.string.time_just_now)
     is TimeAgo.Minutes -> stringResource(R.string.time_minutes_ago, ago.count)
