@@ -1,6 +1,6 @@
 # Cloud deployment
 
-One small Ubuntu VM on **Azure for Students** (B1s: 1 vCPU, 1 GB memory, free for 12 months, or the next small size the subscription allows) runs everything with Docker Compose:
+One small Ubuntu VM on **Azure for Students** (B2ats_v2: 2 vCPUs, 1 GB memory, in the 12-month free VM services, or the next small size the subscription allows) runs everything with Docker Compose:
 
 | Container | What |
 |---|---|
@@ -55,11 +55,11 @@ Azure for Students allows each subscription only some regions, and a region can 
 - the allowed regions from the policy "Allowed resource deployment regions" (Azure portal > Policy > Assignments), when the subscription shows it,
 - the sizes each region offers to the subscription (`az vm list-skus`) and the vCPU quota left (`az vm list-usage`).
 
-It then tries `Standard_B1s`, `Standard_B2ats_v2`, `Standard_B2ts_v2`, `Standard_B1ms`, `Standard_B2als_v2`, `Standard_B2s` and `Standard_B2s_v2` in that order and prints why each one was refused (`RequestDisallowedByAzure` means the region is not allowed, `SkuNotAvailable` means the region is out of that size, `QuotaExceeded` means the vCPU quota is used up). `az vm create` often hides the reason behind "The content for this response was already consumed"; the script then sends the same request to the ARM validate endpoint with `az rest` and prints that answer, and reads the activity log as a last resort. A reason about the settings themselves (the same in every region) stops the script right away. To choose yourself: `-Location <region>` and `-Size <size>`.
+It then asks Azure to check each size first (`az vm create --validate`, which creates nothing and prints Azure's reasons) and creates the VM with the first one accepted, in this order: `Standard_B2ats_v2`, `Standard_B2ts_v2` and `Standard_B1s` (Azure's 12-month free VM sizes), then `Standard_B2als_v2`, `Standard_B1ms`, `Standard_B2s` and `Standard_B2s_v2` (paid from the credit). Each refusal is printed with its code: `RequestDisallowedByAzure` means the region is not allowed, `SkuNotAvailable` means the region is out of that size, `QuotaExceeded` means the vCPU quota is used up. A reason about the settings themselves (the same in every region) stops the script right away. To choose yourself: `-Location <region>` and `-Size <size>`.
 
 ## Cost
 
-On Azure for Students: the B1s VM and a 64 GB premium disk are in the 12 month free services; the public IPv4 address is a few dollars a month from the US$100 credit. Another size, when B1s was not possible, is paid from the credit; `-Action status` shows the size in use. Stop the VM when it is not needed (`-Action stop`).
+On Azure for Students: the B2ats_v2, B2ts_v2 and B1s VM sizes and a 64 GB premium disk are in the 12 month free services; the public IPv4 address is a few dollars a month from the US$100 credit. Another size, when none of those was possible, is paid from the credit; `-Action status` shows the size in use. Stop the VM when it is not needed (`-Action stop`).
 
 ## Files
 

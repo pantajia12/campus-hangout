@@ -43,8 +43,9 @@ Initialize-DevConsole
 
 $ResourceGroup = "campus-hangout-rg"
 $VmName = "campus-hangout-vm"
-# Small x64 sizes, cheapest first. 1 GB of RAM is enough (2 GB swap, server heap 320 MB).
-$VmSizes = @("Standard_B1s", "Standard_B2ats_v2", "Standard_B2ts_v2", "Standard_B1ms", "Standard_B2als_v2", "Standard_B2s", "Standard_B2s_v2")
+# Small x64 sizes. The first three are in Azure's 12-month free VM services (750 hours a month each);
+# the rest are paid from the credit. 1 GB of RAM is enough (2 GB swap, server heap 320 MB).
+$VmSizes = @("Standard_B2ats_v2", "Standard_B2ts_v2", "Standard_B1s", "Standard_B2als_v2", "Standard_B1ms", "Standard_B2s", "Standard_B2s_v2")
 $VmUser = "campus"
 $Image = "Canonical:ubuntu-24_04-lts:server:latest"
 $RemoteDir = "/opt/campus-hangout"
@@ -106,8 +107,7 @@ function ConvertFrom-AzList($Result) {
     return ,$items.ToArray()
 }
 
-# The real reasons inside an az error. az vm create often hides them behind
-# "The content for this response was already consumed"; with --debug they are in the response it logged.
+# The reasons inside an az error: codes such as (SkuNotAvailable) or "Code: QuotaExceeded" and their messages.
 function Get-AzErrorReasons([string]$Text) {
     $codes = New-Object System.Collections.ArrayList
     $messages = New-Object System.Collections.ArrayList
@@ -125,18 +125,25 @@ function Get-AzErrorReasons([string]$Text) {
         if ($msg.Length -gt 300) { $msg = $msg.Substring(0, 300) + " (cut)" }
         if (-not $messages.Contains($msg)) { [void]$messages.Add($msg) }
     }
+    # az's own error text: "Exception Details: (Code) message" and "Message: ..." lines.
+    foreach ($m in [regex]::Matches($Text, '(?m)(?:Exception Details:|^\s*Message:)\s*(.+)$')) {
+        $msg = $m.Groups[1].Value.Trim()
+        if ($msg -match "not valid according to the validation procedure|failed with multiple errors|See inner errors|Please see details") { continue }
+        if ($msg.Length -gt 300) { $msg = $msg.Substring(0, 300) + " (cut)" }
+        if ($msg -and -not $messages.Contains($msg)) { [void]$messages.Add($msg) }
+    }
     if ($codes.Count -eq 0 -and $messages.Count -eq 0) {
-        # Nothing recognizable: show the error lines as they are (not the --debug log).
-        foreach ($line in ($Text -split "`r?`n")) {
-            $t = $line.Trim()
-            if (-not $t -or $t.StartsWith("DEBUG:") -or $t.StartsWith("File ") -or $t.StartsWith("Traceback")) { continue }
-            if ($t -match "^(ERROR|Code:|Message:|Exception Details|Target:|azure\.core|\()") {
-                if ($t.Length -gt 300) { $t = $t.Substring(0, 300) + " (cut)" }
-                if (-not $messages.Contains($t)) { [void]$messages.Add($t) }
-            }
+        # Nothing recognizable: show the last lines az printed, as they are.
+        $plain = @($Text -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object {
+            $_ -and -not $_.StartsWith("DEBUG:") -and -not $_.StartsWith("Traceback") -and -not $_.StartsWith("File ") -and
+            $_ -ne "System.Management.Automation.RemoteException" -and $_ -notmatch "^\^+$"
+        })
+        foreach ($t in @($plain | Select-Object -Last 6)) {
+            $line = if ($t.Length -gt 300) { $t.Substring(0, 300) + " (cut)" } else { $t }
+            if (-not $messages.Contains($line)) { [void]$messages.Add($line) }
         }
     }
-    return [pscustomobject]@{ Codes = @($codes.ToArray()); Messages = @($messages.ToArray() | Select-Object -First 4) }
+    return [pscustomobject]@{ Codes = @($codes.ToArray()); Messages = @($messages.ToArray() | Select-Object -First 6) }
 }
 
 function Invoke-AzJson([string[]]$Arguments) {
@@ -271,41 +278,6 @@ function Get-VmFqdn {
     }
 }
 
-# az vm create sends one ARM deployment; with --debug its request (URL and JSON body) is in the log.
-# Posting the same body to the deployment's validate endpoint with az rest returns Azure's full answer,
-# which az vm create itself fails to show ("The content for this response was already consumed").
-function Get-ValidationReasons([string]$DebugText) {
-    $url = $null; $version = $null; $body = $null
-    $pendingUrl = $null; $pendingVersion = $null; $expectBody = $false
-    foreach ($raw in ($DebugText -split "`r?`n")) {
-        $line = (($raw -replace "\x1b\[[0-9;]*m", "") -replace '^DEBUG: \S+: ', '').Trim()
-        if ($line -match "^Request URL: '(https://management\.azure\.com/subscriptions/[^'?]+/providers/Microsoft\.Resources/deployments/[^'?/]+)\?api-version=([^'&]+)'") {
-            $pendingUrl = $Matches[1]; $pendingVersion = $Matches[2]; $expectBody = $false; continue
-        }
-        if ($line -eq "Request body:") { $expectBody = $true; continue }
-        if ($expectBody) {
-            $expectBody = $false
-            # Logged as text, or as Python bytes (b'...') with backslashes doubled.
-            if ($line.StartsWith("b'") -and $line.EndsWith("'") -and $line.Length -gt 3) {
-                $line = [regex]::Replace($line.Substring(2, $line.Length - 3), '\\(.)', { param($m) $m.Groups[1].Value })
-            }
-            if ($pendingUrl -and $line.StartsWith("{") -and $line.Contains('"template"')) { $url = $pendingUrl; $version = $pendingVersion; $body = $line }
-        }
-    }
-    if (-not $url) { return $null }
-    $file = Join-Path ([System.IO.Path]::GetTempPath()) ("campus-hangout-validate-" + [guid]::NewGuid().ToString("N") + ".json")
-    try {
-        [System.IO.File]::WriteAllText($file, $body, (New-Object System.Text.UTF8Encoding $false))
-        $answer = Invoke-Az @("rest", "--method", "post", "--url", "$url/validate?api-version=$version", "--body", "@$file", "-o", "json")
-    } finally {
-        Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
-    }
-    if ($answer.Ok) {
-        return [pscustomobject]@{ Codes = @("ValidationPassed"); Messages = @("Azure accepts these settings when asked again; the refusal looked temporary.") }
-    }
-    return Get-AzErrorReasons ($answer.Err + "`n" + $answer.Out)
-}
-
 # Failed validations also land in the resource group's activity log (a few minutes later).
 function Get-ActivityLogReasons {
     $events = ConvertFrom-AzList (Invoke-Az @("monitor", "activity-log", "list", "-g", $ResourceGroup, "--offset", "6h", "--max-events", "200", "-o", "json"))
@@ -323,7 +295,7 @@ function Get-ActivityLogReasons {
 $RetryableCodes = @("SkuNotAvailable", "NotAvailableForSubscription", "QuotaExceeded", "OperationNotAllowed",
     "AllocationFailed", "ZonalAllocationFailed", "OverconstrainedAllocationRequest", "OverconstrainedZonalAllocationRequest",
     "RequestDisallowedByAzure", "RequestDisallowedByPolicy", "LocationNotAvailableForResourceType",
-    "SubscriptionNotRegistered", "DnsRecordInUse", "ValidationPassed")
+    "SubscriptionNotRegistered", "DnsRecordInUse")
 
 # Azure for Students allows only some regions. The policy "Allowed resource deployment regions" lists them
 # (Azure portal > Policy > Assignments). Some subscriptions do not show it; then the usual regions are tried.
@@ -433,32 +405,35 @@ function New-Vm($Subscription) {
             if (-not $created.Ok) { Write-Info $created.Err; $summary += "$($loc): resource group not allowed"; continue }
         }
         foreach ($option in $check.Options) {
-            Write-Info "Creating the VM with $($option.Size). This takes 2 to 5 minutes."
-            $result = Invoke-Az @(
+            # The same arguments twice: first with --validate (Azure checks everything, nothing is created,
+            # and az prints Azure's reasons), then for real. Never add --debug or --verbose here:
+            # az refuses them together with --only-show-errors before sending anything.
+            $vmArgs = @(
                 "vm", "create", "-g", $ResourceGroup, "-n", $VmName, "-l", $loc,
                 "--image", $Image, "--size", $option.Size,
                 "--admin-username", $VmUser, "--authentication-type", "ssh", "--ssh-key-values", "$KeyPath.pub",
                 "--public-ip-sku", "Standard", "--public-ip-address-dns-name", $label,
                 "--custom-data", $cloudInit,
                 "--os-disk-size-gb", "64", "--storage-sku", $option.Storage,
-                "--nsg-rule", "SSH", "--only-show-errors", "--debug", "-o", "none"
+                "--nsg-rule", "SSH", "--only-show-errors", "-o", "none"
             )
+            Write-Info "Asking Azure to check $($option.Size) (creates nothing)..."
+            $result = Invoke-Az (@($vmArgs[0], $vmArgs[1], "--validate") + $vmArgs[2..($vmArgs.Count - 1)])
             if ($result.Ok) {
-                Write-Ok "VM created in $loc ($($option.Size))"
-                if (Test-Path $KnownHosts) { Remove-Item -LiteralPath $KnownHosts -Force }
-                return $loc
+                Write-Info "Accepted. Creating the VM with $($option.Size). This takes 2 to 5 minutes."
+                $result = Invoke-Az $vmArgs
+                if ($result.Ok) {
+                    Write-Ok "VM created in $loc ($($option.Size))"
+                    if (Test-Path $KnownHosts) { Remove-Item -LiteralPath $KnownHosts -Force }
+                    return $loc
+                }
+                Clear-VmLeftovers
             }
             $reasons = Get-AzErrorReasons $result.Err
-            if ($reasons.Codes.Count -eq 0) {
-                Write-Info "az did not show the reason; asking Azure to validate the same request..."
-                $validated = Get-ValidationReasons $result.Err
-                if ($validated) { $reasons = $validated }
-            }
             $codes = if ($reasons.Codes.Count -gt 0) { $reasons.Codes -join ", " } else { "unknown" }
             Write-Info "Not possible with $($option.Size) in $loc ($codes)"
             foreach ($msg in $reasons.Messages) { Write-Info "  $msg" }
             $summary += "$loc $($option.Size): $codes"
-            Clear-VmLeftovers
             # The region itself is refused (Azure for Students region list or another policy): no size will work here.
             if (($reasons.Codes -join " ") -match "RequestDisallowedBy|LocationNotAvailableForResourceType|SubscriptionNotRegistered") { break }
             # A reason about the settings themselves is the same in every region: stop instead of trying them all.
