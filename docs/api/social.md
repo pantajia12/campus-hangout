@@ -450,7 +450,12 @@ Response: `{ "reportId": 9 }`.
 
 | Code | HTTP | When |
 |---|---|---|
-| `REPORT_TARGET_NOT_FOUND` | 404 | target does not exist or you cannot see it |
+| `REPORT_TARGET_NOT_FOUND` | 404 | target does not exist or you cannot see it (a message only as a member of its room; system messages cannot be reported) |
 | `REPORT_DUPLICATE` | 409 | you already reported this target |
+| `REPORT_SELF` | 400 | the target is you: your own message, your own hangout, or your own account |
+
+The server also stores who the report is about (`reported_user_id`: the message sender, the room host or the user), so an admin can see it later even in anonymous rooms.
+
+In the app: tap a person's name or avatar next to their message, use the room menu of a hangout, or the menu of a 1:1 chat.
 
 Admin review of reports is out of scope for the deadline (see Team Guide section 3).

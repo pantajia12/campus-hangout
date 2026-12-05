@@ -31,6 +31,9 @@ enum class SocialErrorCode(
     KNOCK_NOT_FOUND(HttpStatus.NOT_FOUND, "Knock not found, or it was already answered."),
     KNOCK_NOT_RECEIVER(HttpStatus.FORBIDDEN, "Only the person who received this knock can answer it."),
     KNOCK_NOT_SENDER(HttpStatus.FORBIDDEN, "Only the person who sent this knock can cancel it."),
+    REPORT_TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "Nothing to report here, or you cannot see it."),
+    REPORT_DUPLICATE(HttpStatus.CONFLICT, "You already reported this."),
+    REPORT_SELF(HttpStatus.BAD_REQUEST, "You cannot report yourself."),
     ;
 
     override val code: String get() = name
