@@ -75,7 +75,12 @@ if ($NoInstall) { return }
 
 Write-Step "Installing on connected devices"
 $adb = Join-Path $sdk "platform-tools\adb.exe"
-$devices = @(& $adb devices | Select-Object -Skip 1 | Where-Object { $_ -match '\tdevice$' } | ForEach-Object { ($_ -split "`t")[0] })
+$listed = @(& $adb devices | Select-Object -Skip 1 | Where-Object { $_ -match '\t' })
+$devices = @($listed | Where-Object { $_ -match '\tdevice$' } | ForEach-Object { ($_ -split "`t")[0] })
+foreach ($line in @($listed | Where-Object { $_ -match '\tunauthorized$' })) {
+    Write-Info ("{0}: the phone has not allowed this PC yet. Unlock it and tap 'Allow' on 'Allow USB debugging?'," -f ($line -split "`t")[0])
+    Write-Info "  (no prompt: unplug and plug the cable again, or Developer options > Revoke USB debugging authorizations), then run this again."
+}
 if ($devices.Count -eq 0) {
     Write-Info "No phone or emulator is connected. Start an emulator in Android Studio, or connect a phone with USB debugging on,"
     Write-Info "then run this again (or install $copy on the phone yourself)."

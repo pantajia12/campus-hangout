@@ -48,13 +48,18 @@ function Initialize-DemoUser($Spec) {
             name = $Spec.Name; nationality = $Spec.Country; major = $Spec.Major; languageIds = (Get-Ids $languages $Spec.Languages)
         }
     }
+    # The server answers NOT_SUBMITTED, PENDING, APPROVED or REJECTED, and takes one submission per account.
     $status = Invoke-Api -Method GET -Path $paths.StudentIdStatus -Token $token -Title "Student ID of $($Spec.Name)"
-    if (-not $status -or -not $status.data -or -not $status.data.status) {
+    if ($status -and $status.data -and $status.data.status -eq "NOT_SUBMITTED") {
         $null = Send-ApiFile -Path $paths.StudentId -FilePath $image -ContentType "image/png" -Token $token -Expect 201 -Title "Submit student ID of $($Spec.Name)"
-        $status = Invoke-Api -Method GET -Path $paths.StudentIdStatus -Token $token -Title "Student ID of $($Spec.Name)"
+        $status = Invoke-Api -Method GET -Path $paths.StudentIdStatus -Token $token -Title "Student ID of $($Spec.Name) after submitting"
     }
-    if ($status.data.status -ne "APPROVED") {
-        Stop-Dev "The student ID of $($Spec.Name) is $($status.data.status). Deploy with -AutoApprove true, or approve it as an admin, then run this again."
+    $current = if ($status -and $status.data) { "" + $status.data.status } else { "unknown (no answer)" }
+    if ($current -ne "APPROVED") {
+        if ($current -eq "PENDING") {
+            Stop-Dev "The student ID of $($Spec.Name) waits for an admin. This server does not approve right away: deploy with -AutoApprove true, or approve it as an admin, then run this again."
+        }
+        Stop-Dev "The student ID of $($Spec.Name) is $current. Send this window to the team."
     }
     $null = Invoke-Api -Method PATCH -Path $paths.Profile -Token $token -Title "Bio and interests of $($Spec.Name)" -Body @{
         bio = $Spec.Bio; color = $Spec.Color; interestIds = (Get-Ids $interests $Spec.Interests)
