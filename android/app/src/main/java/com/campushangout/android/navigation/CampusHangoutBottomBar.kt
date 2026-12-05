@@ -27,6 +27,8 @@ fun CampusHangoutBottomBar(
     onSelect: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier,
     unreadChats: Int = 0,
+    /** Join requests waiting in rooms I host. They are listed in Chats, so they count on its badge. */
+    joinRequests: Int = 0,
 ) {
     NavigationBar(modifier = modifier, containerColor = MaterialTheme.colorScheme.surface) {
         TopLevelDestination.entries.forEach { destination ->
@@ -35,9 +37,17 @@ fun CampusHangoutBottomBar(
                 selected = selected,
                 onClick = { onSelect(destination) },
                 icon = {
-                    val unread = if (destination == TopLevelDestination.CHATS) unreadChats else 0
+                    val isChats = destination == TopLevelDestination.CHATS
+                    val messages = if (isChats) unreadChats else 0
+                    val requests = if (isChats) joinRequests else 0
+                    val unread = messages + requests
                     val label = stringResource(destination.labelRes)
-                    val description = if (unread > 0) stringResource(R.string.nav_chats_unread, label, unread) else label
+                    val description = when {
+                        requests > 0 && messages > 0 -> stringResource(R.string.nav_chats_unread_requests, label, messages, requests)
+                        requests > 0 -> stringResource(R.string.nav_chats_requests, label, requests)
+                        messages > 0 -> stringResource(R.string.nav_chats_unread, label, messages)
+                        else -> label
+                    }
                     BadgedBox(
                         badge = {
                             if (unread > 0) {
