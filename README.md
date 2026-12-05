@@ -29,8 +29,8 @@ Deadline: December 10, 2026. Dates and owners are in the [Team Guide](docs/team/
 | 4 | Real-time group chat, My chats, unread counts | Done | Done |
 | 5 | Knocks, friends, 1:1 chat | Done | Done |
 | 5 | Friend recommendations | Done | Done |
-| 6 | Reports | Planned | Planned |
-| 7 | Deployment, demo data, `v1.0.0` | Planned | Planned |
+| 6 | Reports | Done | Done |
+| 7 | Deployment (Azure VM, HTTPS), demo data, `v1.0.0` | Done | Done |
 
 Cut for this deadline (unless everything else is done): push notifications, room tags, photo messages, blocking, email verification, password reset.
 
@@ -43,7 +43,8 @@ Cut for this deadline (unless everything else is done): push notifications, room
 - Korean and English, following the phone's language
 - Knocks: a friend request with a short message; accepting it makes you friends and opens a 1:1 chat that starts with that message
 - Friend recommendations scored by shared interests, shared languages and a different nationality
-- Coming next: reports
+- Reports of a hangout, a chat message or a user
+- Runs in the cloud: one Azure VM with Docker Compose (PostgreSQL, server, Caddy for HTTPS)
 
 ## Tech stack
 
@@ -52,7 +53,7 @@ Cut for this deadline (unless everything else is done): push notifications, room
 | App | Kotlin, Jetpack Compose, Material 3, Navigation Compose, OkHttp (REST and WebSocket) |
 | Server | Kotlin, Spring Boot 4, JDK 21, Spring Security (JWT), Flyway |
 | Database | PostgreSQL 17, Redis 7 (H2 in tests) |
-| Infra | Docker Compose, GitHub Actions, Azure for Students (planned for deployment) |
+| Infra | Docker Compose, Caddy (HTTPS), GitHub Actions, Azure for Students (one VM) |
 
 ## Repository layout
 
@@ -65,6 +66,12 @@ campus-hangout/
 |-- tools/     dev scripts (tools/dev) and the Figma export tool (tools/figma)
 `-- .github/   CI, PR and issue templates
 ```
+
+## Cloud and demo
+
+- Deploy to Azure (Windows, one command): [infra/deploy/README.md](infra/deploy/README.md)
+- Demo data and the demo APK: `tools\dev\demo-data.ps1`, `tools\dev\android-apk.ps1`
+- Demo script (Korean): [docs/guides/demo.md](docs/guides/demo.md)
 
 ## Run it locally
 
@@ -89,7 +96,7 @@ cd infra && cp .env.example .env && docker compose up -d && cd ..
 cd server && ./gradlew bootRun
 ```
 
-The server is up when `http://localhost:8080` answers. Every API needs a login token, so a plain request returns 401; that is expected.
+The server is up when `http://localhost:8080/api/v1/ping` returns 200. Every other API needs a login token.
 
 App: open `android/` in Android Studio and press Run. The emulator reaches the server at `10.0.2.2:8080`; a phone on USB uses `adb reverse tcp:8080 tcp:8080`. See [android/README.md](android/README.md).
 
@@ -103,6 +110,8 @@ App: open `android/` in Android Studio and press Run. The emulator reaches the s
 - [Design tokens](docs/design/tokens.md) / [Figma review](docs/design/figma-review.md) (Korean)
 - [Local testing before a push](docs/guides/local-testing.md) (Korean)
 - [Azure for Students setup](docs/guides/azure-for-students-setup.md) (Korean)
+- [Cloud deployment](infra/deploy/README.md)
+- [Demo script](docs/guides/demo.md) (Korean)
 
 ---
 
@@ -126,8 +135,8 @@ App: open `android/` in Android Studio and press Run. The emulator reaches the s
 | 4 | 실시간 그룹 채팅, 내 채팅, 안 읽은 수 | 완료 | 완료 |
 | 5 | 노크, 친구, 1:1 대화 | 완료 | 완료 |
 | 5 | 친구 추천 | 완료 | 완료 |
-| 6 | 신고 | 예정 | 예정 |
-| 7 | 배포, 시연 데이터, `v1.0.0` | 예정 | 예정 |
+| 6 | 신고 | 완료 | 완료 |
+| 7 | 배포 (Azure VM, HTTPS), 시연 데이터, `v1.0.0` | 완료 | 완료 |
 
 이번 마감에서 빼는 것(다른 것이 모두 끝나면 다시 검토): 푸시 알림, 방 태그, 사진 메시지, 차단, 이메일 인증, 비밀번호 찾기.
 
@@ -135,7 +144,11 @@ App: open `android/` in Android Studio and press Run. The emulator reaches the s
 
 JDK 21과 Docker Desktop이 필요합니다. Windows에서는 위 영어 절의 PowerShell 명령을 그대로 쓰면 됩니다. 자세한 내용은 [tools/dev/README.md](tools/dev/README.md)와 [로컬 테스트 가이드](docs/guides/local-testing.md)에 있습니다.
 
-서버가 켜졌는지는 `http://localhost:8080`이 응답하는지로 봅니다. 모든 API가 로그인 토큰을 요구하므로 토큰 없이 부르면 401이 오는 것이 정상입니다.
+서버가 켜졌는지는 `http://localhost:8080/api/v1/ping`이 200을 주는지로 봅니다. 나머지 API는 로그인 토큰이 필요합니다.
+
+### 클라우드와 시연
+
+클라우드 배포는 [infra/deploy/README.md](infra/deploy/README.md), 시연 순서는 [시연 가이드](docs/guides/demo.md)에 있습니다.
 
 ### 문서
 
