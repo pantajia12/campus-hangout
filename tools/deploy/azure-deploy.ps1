@@ -4,14 +4,20 @@
 .DESCRIPTION
     Checks first, then acts, and is safe to run again: an existing VM is reused and the secrets on the VM are kept.
       1. Tools on this PC: Azure CLI (installed with winget if missing), OpenSSH client, JDK 21, an SSH key.
-      2. Azure: sign-in (browser), subscription, resource group, one Ubuntu 24.04 VM (B1s) with a DNS name,
-         ports 22, 80 and 443. Regions are tried in order until the subscription allows one.
+      2. Azure: sign-in (browser), subscription, resource group, one Ubuntu 24.04 VM with a DNS name,
+         ports 22, 80 and 443. Before creating it, the script reads which regions the subscription allows
+         (Azure for Students limits them), which small sizes each region offers and the vCPU quota,
+         and then tries the cheapest size that fits (B1s first).
       3. Build the server jar on this PC (the 1 GB VM never runs Gradle).
       4. Upload to /opt/campus-hangout and run infra/deploy/deploy.sh: PostgreSQL, the server, Caddy (HTTPS).
       5. Check https://<name>/api/v1/ping from this PC.
     What was created is saved in %LOCALAPPDATA%\CampusHangout\azure.json for the other actions.
 .PARAMETER Action
     deploy (default), status, logs, ssh, stop (deallocate, no compute charges), start, make-admin, remove.
+.PARAMETER Location
+    The region to try first (default koreacentral). Others follow when it is not possible.
+.PARAMETER Size
+    Use only this VM size (for example Standard_B2s) instead of the automatic choice.
 .PARAMETER AutoApprove
     true (default): student IDs are approved right away, good for a demo. false: an admin reviews them.
 .EXAMPLE
@@ -23,6 +29,7 @@ param(
     [ValidateSet("deploy", "status", "logs", "ssh", "stop", "start", "make-admin", "remove")]
     [string]$Action = "deploy",
     [string]$Location = "koreacentral",
+    [string]$Size = "",
     [ValidateSet("true", "false")]
     [string]$AutoApprove = "true",
     [string]$AdminEmail = "",
@@ -36,7 +43,8 @@ Initialize-DevConsole
 
 $ResourceGroup = "campus-hangout-rg"
 $VmName = "campus-hangout-vm"
-$VmSize = "Standard_B1s"
+# Small x64 sizes, cheapest first. 1 GB of RAM is enough (2 GB swap, server heap 320 MB).
+$VmSizes = @("Standard_B1s", "Standard_B2ats_v2", "Standard_B1ms", "Standard_B2s", "Standard_B2als_v2")
 $VmUser = "campus"
 $Image = "Canonical:ubuntu-24_04-lts:server:latest"
 $RemoteDir = "/opt/campus-hangout"
@@ -86,6 +94,38 @@ function Invoke-Az([string[]]$Arguments) {
     $out = @($lines | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { "$_" }) -join "`n"
     $err = @($lines | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } | ForEach-Object { "$_" }) -join "`n"
     return [pscustomobject]@{ Ok = ($code -eq 0); Out = $out; Err = $err }
+}
+
+# A JSON list from az as a plain array, the same in Windows PowerShell 5.1 and PowerShell 7.
+function ConvertFrom-AzList($Result) {
+    $items = New-Object System.Collections.ArrayList
+    if ($Result.Ok -and $Result.Out.Trim()) {
+        $parsed = $Result.Out | ConvertFrom-Json
+        foreach ($p in @($parsed)) { if ($null -ne $p) { [void]$items.Add($p) } }
+    }
+    return ,$items.ToArray()
+}
+
+# The real reasons inside an az error. az vm create often hides them behind
+# "The content for this response was already consumed"; with --debug they are in the response it logged.
+function Get-AzErrorReasons([string]$Text) {
+    $codes = New-Object System.Collections.ArrayList
+    $messages = New-Object System.Collections.ArrayList
+    $generic = @("InvalidTemplateDeployment", "DeploymentFailed", "InvalidTemplate", "MultipleErrorsOccurred")
+    $codePattern = '["'']code["'']\s*:\s*["'']([A-Za-z][A-Za-z0-9_.\-]*)["'']|\bCode:\s*([A-Za-z][A-Za-z0-9_.\-]*)|\(([A-Z][a-z0-9]+(?:[A-Z][A-Za-z0-9]*)+)\)'
+    foreach ($m in [regex]::Matches($Text, $codePattern)) {
+        $c = @($m.Groups[1].Value, $m.Groups[2].Value, $m.Groups[3].Value) | Where-Object { $_ } | Select-Object -First 1
+        if ($c -and ($generic -notcontains $c) -and -not $codes.Contains($c)) { [void]$codes.Add($c) }
+    }
+    $messagePattern = '"message"\s*:\s*"((?:[^"\\]|\\.){1,800})"|''message''\s*:\s*''([^'']{1,800})'''
+    foreach ($m in [regex]::Matches($Text, $messagePattern)) {
+        $msg = if ($m.Groups[1].Success) { $m.Groups[1].Value } else { $m.Groups[2].Value }
+        try { $msg = [regex]::Unescape($msg) } catch { }
+        if ($msg -match "not valid according to the validation procedure|failed with multiple errors|See inner errors|Please see details") { continue }
+        if ($msg.Length -gt 300) { $msg = $msg.Substring(0, 300) + " (cut)" }
+        if (-not $messages.Contains($msg)) { [void]$messages.Add($msg) }
+    }
+    return [pscustomobject]@{ Codes = @($codes.ToArray()); Messages = @($messages.ToArray() | Select-Object -First 3) }
 }
 
 function Invoke-AzJson([string[]]$Arguments) {
@@ -214,7 +254,90 @@ function Initialize-Azure {
 function Get-VmFqdn {
     $vm = Invoke-AzJson @("vm", "show", "-d", "-g", $ResourceGroup, "-n", $VmName)
     if (-not $vm) { return $null }
-    return [pscustomobject]@{ Fqdn = "$($vm.fqdns)".Split(",")[0].Trim(); Location = $vm.location; PowerState = $vm.powerState }
+    return [pscustomobject]@{
+        Fqdn = "$($vm.fqdns)".Split(",")[0].Trim(); Location = $vm.location; PowerState = $vm.powerState
+        Size = "$($vm.hardwareProfile.vmSize)"
+    }
+}
+
+# Azure for Students allows only some regions. The policy "Allowed resource deployment regions" lists them
+# (Azure portal > Policy > Assignments). Some subscriptions do not show it; then the usual regions are tried.
+function Get-AllowedRegions {
+    $assignments = ConvertFrom-AzList (Invoke-Az @("policy", "assignment", "list", "--disable-scope-strict-match", "-o", "json"))
+    $allowed = New-Object System.Collections.ArrayList
+    foreach ($a in $assignments) {
+        if (-not $a.parameters) { continue }
+        foreach ($prop in $a.parameters.PSObject.Properties) {
+            if ($prop.Name -notmatch "^listOfAllowedLocations$") { continue }
+            foreach ($v in @($prop.Value.value)) {
+                $name = ("" + $v).Trim().ToLowerInvariant()
+                if ($name -and $name -ne "global" -and -not $allowed.Contains($name)) { [void]$allowed.Add($name) }
+            }
+        }
+    }
+    return ,$allowed.ToArray()
+}
+
+function Get-RegionOrder {
+    $preferred = @(@($Location) + $FallbackLocations | ForEach-Object { $_.ToLowerInvariant() } | Select-Object -Unique)
+    $allowed = Get-AllowedRegions
+    if ($allowed.Count -eq 0) {
+        Write-Info "The subscription shows no list of allowed regions; trying the usual ones."
+        return ,$preferred
+    }
+    Write-Info ("Regions this subscription allows: " + ($allowed -join ", "))
+    if ($allowed -notcontains $Location.ToLowerInvariant()) { Write-Info "$Location is not one of them." }
+    $order = @($preferred | Where-Object { $allowed -contains $_ }) + @($allowed | Where-Object { $preferred -notcontains $_ })
+    return ,$order
+}
+
+# Which sizes this subscription can use in $Loc: offered there, Gen2 images, x64, within the vCPU quota.
+function Get-SizeOptions([string]$Loc) {
+    $wanted = if ($Size) { @($Size) } else { $VmSizes }
+    $listed = Invoke-Az @("vm", "list-skus", "-l", $Loc, "--resource-type", "virtualMachines", "--size", "Standard_B", "-o", "json")
+    if (-not $listed.Ok) {
+        # Could not check; try the first size and let Azure answer.
+        return [pscustomobject]@{ Checked = $false; Options = @([pscustomobject]@{ Size = $wanted[0]; Storage = "Premium_LRS"; Memory = "?" }); Notes = @() }
+    }
+    $skus = ConvertFrom-AzList $listed
+    $free = @{}
+    foreach ($u in (ConvertFrom-AzList (Invoke-Az @("vm", "list-usage", "-l", $Loc, "-o", "json")))) {
+        $free[("" + $u.name.value).ToLowerInvariant()] = [int]$u.limit - [int]$u.currentValue
+    }
+    $options = @()
+    $notes = @()
+    foreach ($want in $wanted) {
+        $sku = $null
+        foreach ($candidate in $skus) { if ($candidate.name -eq $want) { $sku = $candidate; break } }
+        if (-not $sku) { $notes += "$want not offered to this subscription"; continue }
+        $blocked = $false
+        foreach ($r in @($sku.restrictions)) { if ($r -and $r.type -eq "Location") { $blocked = $true } }
+        if ($blocked) { $notes += "$want restricted"; continue }
+        $caps = @{}
+        foreach ($c in @($sku.capabilities)) { if ($c) { $caps["" + $c.name] = "" + $c.value } }
+        if ($caps["HyperVGenerations"] -and $caps["HyperVGenerations"] -notmatch "V2") { $notes += "$want has no Gen2 support"; continue }
+        if ($caps["CpuArchitectureType"] -and $caps["CpuArchitectureType"] -ne "x64") { $notes += "$want is not x64"; continue }
+        $vcpus = 1
+        if ($caps["vCPUs"]) { $vcpus = [int]$caps["vCPUs"] }
+        $family = ("" + $sku.family).ToLowerInvariant()
+        $familyFree = if ($free.ContainsKey($family)) { $free[$family] } else { $vcpus }
+        $totalFree = if ($free.ContainsKey("cores")) { $free["cores"] } else { $vcpus }
+        if ($familyFree -lt $vcpus -or $totalFree -lt $vcpus) {
+            $notes += "$want needs $vcpus vCPU but the quota left is $familyFree (family) and $totalFree (region)"
+            continue
+        }
+        $storage = if ($caps["PremiumIO"] -eq "True") { "Premium_LRS" } else { "StandardSSD_LRS" }
+        $options += [pscustomobject]@{ Size = $want; Storage = $storage; Memory = $caps["MemoryGB"] }
+    }
+    return [pscustomobject]@{ Checked = $true; Options = $options; Notes = $notes }
+}
+
+# Leftovers of a failed attempt (public IP, NIC) would block the next one; clear them but keep the group.
+function Clear-VmLeftovers {
+    foreach ($type in @("Microsoft.Network/networkInterfaces", "Microsoft.Network/publicIPAddresses", "Microsoft.Network/networkSecurityGroups", "Microsoft.Network/virtualNetworks")) {
+        $ids = (Invoke-Az @("resource", "list", "-g", $ResourceGroup, "--resource-type", $type, "--query", "[].id", "-o", "tsv")).Out -split "`n" | Where-Object { $_.Trim() }
+        foreach ($id in $ids) { $null = Invoke-Az @("resource", "delete", "--ids", $id.Trim()) }
+    }
 }
 
 function New-Vm($Subscription) {
@@ -222,46 +345,66 @@ function New-Vm($Subscription) {
     $hash = ($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Subscription.id)) | ForEach-Object { $_.ToString("x2") }) -join ""
     $label = "campus-hangout-" + $hash.Substring(0, 6)
     $cloudInit = Join-Path $RepoRoot "infra\deploy\cloud-init.yaml"
-    $locations = @(@($Location) + $FallbackLocations | Select-Object -Unique)
 
+    Write-Step "Where the VM can go"
+    $locations = Get-RegionOrder
+    $summary = @()
     foreach ($loc in $locations) {
-        Write-Step "Creating the VM in $loc ($VmSize, Ubuntu 24.04). This takes 2 to 5 minutes."
+        Write-Step "Region $loc"
+        Write-Info "Checking the sizes offered here and the vCPU quota (up to a minute)..."
+        $check = Get-SizeOptions $loc
+        if ($check.Checked -and $check.Options.Count -eq 0) {
+            Write-Info ("Skipped: " + ($check.Notes -join "; "))
+            $summary += "$($loc): " + ($check.Notes -join "; ")
+            continue
+        }
+        if ($check.Checked) { Write-Info ("Sizes that fit: " + (($check.Options | ForEach-Object { "$($_.Size) ($($_.Memory) GB)" }) -join ", ")) }
+        else { Write-Info "Could not list the sizes here; trying $($check.Options[0].Size)." }
+
         $group = Invoke-AzJson @("group", "show", "-n", $ResourceGroup)
         if (-not $group) {
             $created = Invoke-Az @("group", "create", "-n", $ResourceGroup, "-l", $loc, "-o", "none")
-            if (-not $created.Ok) { Write-Info $created.Err; continue }
+            if (-not $created.Ok) { Write-Info $created.Err; $summary += "$($loc): resource group not allowed"; continue }
         }
-        $result = Invoke-Az @(
-            "vm", "create", "-g", $ResourceGroup, "-n", $VmName, "-l", $loc,
-            "--image", $Image, "--size", $VmSize,
-            "--admin-username", $VmUser, "--authentication-type", "ssh", "--ssh-key-values", "$KeyPath.pub",
-            "--public-ip-sku", "Standard", "--public-ip-address-dns-name", $label,
-            "--custom-data", $cloudInit,
-            "--os-disk-size-gb", "64", "--storage-sku", "Premium_LRS",
-            "--nsg-rule", "SSH", "-o", "none"
-        )
-        if ($result.Ok) {
-            Write-Ok "VM created in $loc"
-            if (Test-Path $KnownHosts) { Remove-Item -LiteralPath $KnownHosts -Force }
-            return $loc
-        }
-        Write-Info "Not possible in $loc :"
-        Write-Info (($result.Err -split "`n" | Where-Object { $_ -match "ERROR|Code|Message|policy|Sku|quota" } | Select-Object -First 4) -join " ")
-        # Leftovers of a failed attempt (public IP, NIC) would block the next region; clear them but keep the group.
-        foreach ($type in @("Microsoft.Network/networkInterfaces", "Microsoft.Network/publicIPAddresses", "Microsoft.Network/networkSecurityGroups", "Microsoft.Network/virtualNetworks")) {
-            $ids = (Invoke-Az @("resource", "list", "-g", $ResourceGroup, "--resource-type", $type, "--query", "[].id", "-o", "tsv")).Out -split "`n" | Where-Object { $_.Trim() }
-            foreach ($id in $ids) { $null = Invoke-Az @("resource", "delete", "--ids", $id.Trim()) }
+        foreach ($option in $check.Options) {
+            Write-Info "Creating the VM with $($option.Size). This takes 2 to 5 minutes."
+            $result = Invoke-Az @(
+                "vm", "create", "-g", $ResourceGroup, "-n", $VmName, "-l", $loc,
+                "--image", $Image, "--size", $option.Size,
+                "--admin-username", $VmUser, "--authentication-type", "ssh", "--ssh-key-values", "$KeyPath.pub",
+                "--public-ip-sku", "Standard", "--public-ip-address-dns-name", $label,
+                "--custom-data", $cloudInit,
+                "--os-disk-size-gb", "64", "--storage-sku", $option.Storage,
+                "--nsg-rule", "SSH", "--only-show-errors", "--debug", "-o", "none"
+            )
+            if ($result.Ok) {
+                Write-Ok "VM created in $loc ($($option.Size))"
+                if (Test-Path $KnownHosts) { Remove-Item -LiteralPath $KnownHosts -Force }
+                return $loc
+            }
+            $reasons = Get-AzErrorReasons $result.Err
+            $codes = if ($reasons.Codes.Count -gt 0) { $reasons.Codes -join ", " } else { "unknown" }
+            Write-Info "Not possible with $($option.Size) in $loc ($codes)"
+            foreach ($msg in $reasons.Messages) { Write-Info "  $msg" }
+            $summary += "$loc $($option.Size): $codes"
+            Clear-VmLeftovers
+            # The region itself is refused (Azure for Students region list or another policy): no size will work here.
+            if (($reasons.Codes -join " ") -match "RequestDisallowedBy|LocationNotAvailableForResourceType|SubscriptionNotRegistered") { break }
         }
     }
-    Stop-Dev ("No region accepted the VM. Send this window to the team. You can also try a region with " +
-        "-Location (for example -Location westeurope).")
+    Write-Host ""
+    Write-Info "What each region answered:"
+    foreach ($line in $summary) { Write-Info "  $line" }
+    Write-Info "Azure for Students only allows some regions. Azure portal > Policy > Assignments >"
+    Write-Info "'Allowed resource deployment regions' > Parameters lists them; run this again with -Location <one of them>."
+    Stop-Dev "No region accepted the VM. Send this window to the team."
 }
 
 function Initialize-Vm($Subscription) {
     Write-Step "VM"
     $vm = Get-VmFqdn
     if ($vm) {
-        Write-Ok "Reusing $VmName in $($vm.Location) ($($vm.PowerState))"
+        Write-Ok "Reusing $VmName in $($vm.Location) ($($vm.Size), $($vm.PowerState))"
         if ($vm.PowerState -notmatch "running") {
             Write-Info "Starting the VM..."
             $null = Invoke-Az @("vm", "start", "-g", $ResourceGroup, "-n", $VmName)
@@ -279,7 +422,7 @@ function Initialize-Vm($Subscription) {
 
     Save-State ([pscustomobject]@{
         SubscriptionId = $Subscription.id; ResourceGroup = $ResourceGroup; VmName = $VmName
-        Location = $vm.Location; Fqdn = $vm.Fqdn; KeyPath = $KeyPath; User = $VmUser
+        Location = $vm.Location; Size = $vm.Size; Fqdn = $vm.Fqdn; KeyPath = $KeyPath; User = $VmUser
     })
 
     Write-Step "Waiting for the first boot to finish (Docker, swap)"
@@ -396,7 +539,7 @@ switch ($Action) {
         $state = Require-State
         Initialize-Tools
         $vm = Get-VmFqdn
-        Write-Info "VM: $VmName in $($state.Location), $(if ($vm) { $vm.PowerState } else { 'not found' })"
+        Write-Info "VM: $VmName in $($state.Location), $(if ($vm) { "$($vm.Size), $($vm.PowerState)" } else { 'not found' })"
         Write-Info "URL: https://$($state.Fqdn)/"
         Write-Info ("Health: " + $(if (Test-Https "https://$($state.Fqdn)/api/v1/ping") { "OK" } else { "no answer" }))
     }

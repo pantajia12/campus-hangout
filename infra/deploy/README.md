@@ -1,6 +1,6 @@
 # Cloud deployment
 
-One small Ubuntu VM on **Azure for Students** (B1s: 1 vCPU, 1 GB memory, free for 12 months) runs everything with Docker Compose:
+One small Ubuntu VM on **Azure for Students** (B1s: 1 vCPU, 1 GB memory, free for 12 months, or the next small size the subscription allows) runs everything with Docker Compose:
 
 | Container | What |
 |---|---|
@@ -48,9 +48,18 @@ powershell -ExecutionPolicy Bypass -File tools\dev\demo-data.ps1 -BaseUrl https:
 powershell -ExecutionPolicy Bypass -File tools\dev\android-apk.ps1
 ```
 
+## Region and size
+
+Azure for Students allows each subscription only some regions, and a region can be out of a size. Before creating the VM, `azure-deploy.ps1` reads:
+
+- the allowed regions from the policy "Allowed resource deployment regions" (Azure portal > Policy > Assignments), when the subscription shows it,
+- the sizes each region offers to the subscription (`az vm list-skus`) and the vCPU quota left (`az vm list-usage`).
+
+It then tries `Standard_B1s`, `Standard_B2ats_v2`, `Standard_B1ms`, `Standard_B2s` and `Standard_B2als_v2` in that order and prints why each one was refused (`RequestDisallowedByAzure` means the region is not allowed, `SkuNotAvailable` means the region is out of that size). To choose yourself: `-Location <region>` and `-Size <size>`.
+
 ## Cost
 
-On Azure for Students: the B1s VM and a 64 GB premium disk are in the 12 month free services; the public IPv4 address is a few dollars a month from the US$100 credit. Stop the VM when it is not needed (`-Action stop`).
+On Azure for Students: the B1s VM and a 64 GB premium disk are in the 12 month free services; the public IPv4 address is a few dollars a month from the US$100 credit. Another size, when B1s was not possible, is paid from the credit; `-Action status` shows the size in use. Stop the VM when it is not needed (`-Action stop`).
 
 ## Files
 
