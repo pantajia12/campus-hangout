@@ -169,14 +169,24 @@ function Initialize-Tools {
 
 function Initialize-Azure {
     Write-Step "Azure sign-in and subscription"
+    # Newer Azure CLI versions ask "Select a subscription" after signing in and wait for Enter.
+    # This script picks the subscription itself, so turn that question off (a local CLI setting).
+    $null = Invoke-Az @("config", "set", "core.login_experience_v2=off", "--only-show-errors")
     $account = Invoke-AzJson @("account", "show")
     if (-not $account) {
-        Write-Info "A browser window opens. Sign in with the account that has Azure for Students."
-        $login = Invoke-Az @("login", "-o", "none")
-        if (-not $login.Ok) {
-            Write-Info "Browser sign-in did not work; trying a device code instead."
-            & $script:Az login --use-device-code -o none | Out-Host
+        Write-Info "A Microsoft sign-in window or browser tab opens. Sign in with the account that has Azure for Students."
+        Write-Info "If nothing shows up, look for it on the taskbar (it can open behind this window)."
+        # Not captured: the CLI's own messages (the sign-in address) stay visible in this window.
+        & $script:Az login --only-show-errors -o none | Out-Host
+        if ($LASTEXITCODE -ne 0) {
+            Write-Info "Browser sign-in did not work. Sign in with a code instead: open the address below and type the code."
+            & $script:Az login --use-device-code --only-show-errors -o none | Out-Host
         }
+        $account = Invoke-AzJson @("account", "show")
+        if (-not $account) { Stop-Dev "Azure sign-in did not finish. Run this again and complete the sign-in in the browser." }
+        Write-Ok "Signed in as $($account.user.name)"
+    } else {
+        Write-Ok "Already signed in as $($account.user.name)"
     }
     $subs = @(@(Invoke-AzJson @("account", "list")) | Where-Object { $_ -and $_.state -eq "Enabled" })
     if ($subs.Count -eq 0) {
@@ -192,7 +202,7 @@ function Initialize-Azure {
     foreach ($ns in @("Microsoft.Compute", "Microsoft.Network")) {
         $state = (Invoke-Az @("provider", "show", "-n", $ns, "--query", "registrationState", "-o", "tsv")).Out.Trim()
         if ($state -ne "Registered") {
-            Write-Info "Registering $ns for this subscription (first time only, about a minute)..."
+            Write-Info "Registering $ns for this subscription (first time only, 1 to 5 minutes)..."
             $null = Invoke-Az @("provider", "register", "--namespace", $ns, "--wait")
         }
     }
@@ -273,12 +283,14 @@ function Initialize-Vm($Subscription) {
     })
 
     Write-Step "Waiting for the first boot to finish (Docker, swap)"
-    $deadline = (Get-Date).AddMinutes(10)
+    Write-Info "A new VM installs Docker on its first boot: this takes 3 to 8 minutes; later runs are instant."
+    $started = Get-Date
+    $deadline = $started.AddMinutes(12)
     while ($true) {
         $code = Invoke-Remote $vm.Fqdn "cloud-init status --wait > /dev/null; docker compose version"
         if ($code -eq 0) { break }
-        if ((Get-Date) -gt $deadline) { Stop-Dev "The VM did not become ready in 10 minutes. Run this script again; it continues where it stopped." }
-        Write-Info "Not ready yet, trying again in 15 seconds..."
+        if ((Get-Date) -gt $deadline) { Stop-Dev "The VM did not become ready in 12 minutes. Run this script again; it continues where it stopped." }
+        Write-Info ("Not ready yet ({0} min so far), trying again in 15 seconds..." -f [int]((Get-Date) - $started).TotalMinutes)
         Start-Sleep -Seconds 15
     }
     Write-Ok "VM ready: $($vm.Fqdn)"
