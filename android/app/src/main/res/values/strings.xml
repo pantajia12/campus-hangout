@@ -158,6 +158,8 @@
 
     <string name="nav_chats">My chats</string>
     <string name="nav_chats_unread">%1$s, %2$d unread</string>
+    <string name="nav_chats_requests">%1$s, %2$d join requests</string>
+    <string name="nav_chats_unread_requests">%1$s, %2$d unread, %3$d join requests</string>
     <string name="nav_friends">Meet people</string>
     <string name="nav_home">Explore</string>
     <string name="nav_my">My campus</string>
@@ -202,6 +204,11 @@
     <string name="room_form_description">Description</string>
     <string name="room_form_description_help">English and Korean beginners are welcome.</string>
     <string name="room_form_description_placeholder">New to Seoul? Let\'s share snacks by the river.</string>
+    <string name="room_form_approval_help">Students ask to join, and you accept or decline each request. You can change this later.</string>
+    <string name="room_form_host_approval">Host approval</string>
+    <string name="room_form_join_policy">Who can join</string>
+    <string name="room_form_open_help">Students can join right away. You can change this later.</string>
+    <string name="room_form_open_join">Open join</string>
     <string name="room_form_fixed_create">Join mode and the number of people can\'t be changed later.</string>
     <string name="room_form_fixed_edit">Join mode and the number of people were set when the room was created.</string>
     <string name="room_form_identity">How people join</string>
@@ -308,6 +315,10 @@
     <string name="chats_load_error">Couldn\'t load your chats</string>
     <string name="chats_no_messages">No messages yet</string>
     <string name="chats_preview">%1$s: %2$s</string>
+    <string name="chats_request_full">The room is full. Raise the capacity in Edit room to accept.</string>
+    <string name="chats_request_line">%1$s wants to join %2$s</string>
+    <string name="chats_requests_body">They wait here until you accept or decline. Tap a request to see the whole room.</string>
+    <string name="chats_requests_title">Join requests</string>
     <string name="chats_title">My chats</string>
     <string name="chats_unread_count">%1$d unread</string>
     <string name="chats_yesterday">Yesterday</string>
@@ -344,6 +355,26 @@
     <string name="my_rooms_joined">Joined</string>
     <string name="my_rooms_title">My rooms</string>
     <string name="my_title">My campus</string>
+
+    <string name="join_request_alert">Someone wants to join %1$s</string>
+    <string name="join_request_alert_generic">Someone wants to join your hangout</string>
+    <string name="join_request_alert_review">Review</string>
+    <string name="join_requests_accept">Accept</string>
+    <string name="join_requests_card_none">No one is waiting right now.</string>
+    <string name="join_requests_decline">Decline</string>
+    <string name="join_requests_empty_body">New requests show up here as soon as someone asks to join.</string>
+    <string name="join_requests_empty_title">No one is waiting</string>
+    <string name="join_requests_error_full">The room is full. Raise the capacity in Edit room first.</string>
+    <string name="join_requests_error_member">This person is already in the room.</string>
+    <string name="join_requests_error_nickname">Someone in the room already uses this nickname. Decline, so they can ask again with another one.</string>
+    <string name="join_requests_load_error">Couldn\'t load join requests</string>
+    <string name="join_requests_menu_count">Join requests (%1$d)</string>
+    <string name="join_requests_nickname">Nickname</string>
+    <string name="join_requests_note">People you accept join the group chat right away.</string>
+    <string name="join_requests_note_closed">This meetup has ended or was canceled, so no one new can join.</string>
+    <string name="join_requests_note_full">The room is full. Raise the capacity in Edit room to accept more people.</string>
+    <string name="join_requests_review">Review requests</string>
+    <string name="join_requests_title">Join requests</string>
 
     <string name="participants_host">Host</string>
     <string name="participants_note">Profiles are visible to room members only.</string>
@@ -426,5 +457,9 @@
     <plurals name="chats_new_count">
         <item quantity="one">%d chat with new messages</item>
         <item quantity="other">%d chats with new messages</item>
+    </plurals>
+    <plurals name="join_requests_card_waiting">
+        <item quantity="one">%d person is waiting for your answer.</item>
+        <item quantity="other">%d people are waiting for your answer.</item>
     </plurals>
 </resources>

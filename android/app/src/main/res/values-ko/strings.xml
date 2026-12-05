@@ -158,6 +158,8 @@
 
     <string name="nav_chats">내 채팅</string>
     <string name="nav_chats_unread">%1$s, 읽지 않은 메시지 %2$d개</string>
+    <string name="nav_chats_requests">%1$s, 참여 요청 %2$d개</string>
+    <string name="nav_chats_unread_requests">%1$s, 읽지 않은 메시지 %2$d개, 참여 요청 %3$d개</string>
     <string name="nav_friends">친구 찾기</string>
     <string name="nav_home">둘러보기</string>
     <string name="nav_my">마이 캠퍼스</string>
@@ -202,6 +204,11 @@
     <string name="room_form_description">소개</string>
     <string name="room_form_description_help">영어, 한국어 초보도 환영해요.</string>
     <string name="room_form_description_placeholder">서울이 처음인가요? 강가에서 간식 나눠 먹어요.</string>
+    <string name="room_form_approval_help">학생들이 참여를 요청하면 내가 수락하거나 거절해요. 나중에 바꿀 수 있어요.</string>
+    <string name="room_form_host_approval">방장 승인</string>
+    <string name="room_form_join_policy">누가 참여할 수 있나요</string>
+    <string name="room_form_open_help">누구나 바로 참여할 수 있어요. 나중에 바꿀 수 있어요.</string>
+    <string name="room_form_open_join">바로 참여</string>
     <string name="room_form_fixed_create">참여 방식과 인원은 나중에 바꿀 수 없어요.</string>
     <string name="room_form_fixed_edit">참여 방식과 인원은 모임을 만들 때 정해져서 바꿀 수 없어요.</string>
     <string name="room_form_identity">참여 방식</string>
@@ -308,6 +315,10 @@
     <string name="chats_load_error">채팅 목록을 불러오지 못했어요</string>
     <string name="chats_no_messages">아직 메시지가 없어요</string>
     <string name="chats_preview">%1$s: %2$s</string>
+    <string name="chats_request_full">정원이 찼어요. 수락하려면 방 수정에서 정원을 늘려 주세요.</string>
+    <string name="chats_request_line">%1$s님이 %2$s에 참여하고 싶어 해요</string>
+    <string name="chats_requests_body">수락하거나 거절할 때까지 여기에 남아 있어요. 요청을 누르면 방 전체 요청을 볼 수 있어요.</string>
+    <string name="chats_requests_title">참여 요청</string>
     <string name="chats_title">내 채팅</string>
     <string name="chats_unread_count">읽지 않음 %1$d개</string>
     <string name="chats_yesterday">어제</string>
@@ -344,6 +355,26 @@
     <string name="my_rooms_joined">참여한 모임</string>
     <string name="my_rooms_title">내 모임</string>
     <string name="my_title">마이 캠퍼스</string>
+
+    <string name="join_request_alert">%1$s에 참여 요청이 왔어요</string>
+    <string name="join_request_alert_generic">내 모임에 참여 요청이 왔어요</string>
+    <string name="join_request_alert_review">보기</string>
+    <string name="join_requests_accept">수락</string>
+    <string name="join_requests_card_none">지금은 기다리는 사람이 없어요.</string>
+    <string name="join_requests_decline">거절</string>
+    <string name="join_requests_empty_body">누군가 참여를 요청하면 바로 여기에 보여요.</string>
+    <string name="join_requests_empty_title">기다리는 사람이 없어요</string>
+    <string name="join_requests_error_full">정원이 찼어요. 먼저 방 수정에서 정원을 늘려 주세요.</string>
+    <string name="join_requests_error_member">이미 방에 참여한 사람이에요.</string>
+    <string name="join_requests_error_nickname">방에 같은 닉네임을 쓰는 사람이 있어요. 거절하면 다른 닉네임으로 다시 요청할 수 있어요.</string>
+    <string name="join_requests_load_error">참여 요청을 불러오지 못했어요</string>
+    <string name="join_requests_menu_count">참여 요청 (%1$d)</string>
+    <string name="join_requests_nickname">닉네임</string>
+    <string name="join_requests_note">수락한 사람은 바로 그룹 채팅에 들어와요.</string>
+    <string name="join_requests_note_closed">끝났거나 취소된 모임이라 새로 참여할 수 없어요.</string>
+    <string name="join_requests_note_full">정원이 찼어요. 더 받으려면 방 수정에서 정원을 늘려 주세요.</string>
+    <string name="join_requests_review">요청 보기</string>
+    <string name="join_requests_title">참여 요청</string>
 
     <string name="participants_host">방장</string>
     <string name="participants_note">프로필은 모임 참여자에게만 보여요.</string>
@@ -424,5 +455,8 @@
 
     <plurals name="chats_new_count">
         <item quantity="other">새 메시지가 있는 채팅 %d개</item>
+    </plurals>
+    <plurals name="join_requests_card_waiting">
+        <item quantity="other">%d명이 답을 기다리고 있어요.</item>
     </plurals>
 </resources>
