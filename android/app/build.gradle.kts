@@ -12,11 +12,16 @@ plugins {
 // Server address used when the app starts for the first time (it can be changed inside the app).
 // Default: the PC that runs the emulator. Override in android/local.properties, e.g.
 //   campus.apiBaseUrl=http://192.168.0.12:8080/
+// or for one build (the cloud demo APK): ./gradlew assembleDebug -Pcampus.apiBaseUrl=https://example.com/
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val apiBaseUrl: String = (localProperties.getProperty("campus.apiBaseUrl") ?: "http://10.0.2.2:8080/")
+val apiBaseUrl: String = (
+    (findProperty("campus.apiBaseUrl") as String?)
+        ?: localProperties.getProperty("campus.apiBaseUrl")
+        ?: "http://10.0.2.2:8080/"
+    )
     .trim()
     .let { if (it.endsWith("/")) it else "$it/" }
 
@@ -28,8 +33,8 @@ android {
         applicationId = "com.campushangout.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 2
+        versionName = "1.0.0"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         // Plain http is only allowed in debug builds (local servers); release builds need https.

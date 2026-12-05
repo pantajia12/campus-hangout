@@ -1,0 +1,6 @@
+# HTTPS for the server. Caddy gets and renews the certificate for $DOMAIN by itself (Let's Encrypt),
+# and passes WebSocket upgrades (/ws) through like any other request.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy server:8080
+}

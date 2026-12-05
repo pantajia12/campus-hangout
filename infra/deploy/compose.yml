@@ -1,0 +1,71 @@
+# Production stack on one small VM: PostgreSQL, the server and Caddy (HTTPS with an automatic certificate).
+# Values come from .env next to this file, created by deploy.sh on the server (never committed).
+name: campus-hangout
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: campushangout
+      POSTGRES_USER: campushangout
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run deploy.sh to create .env}
+      TZ: UTC
+    # Small memory settings for a 1 GB VM.
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=30", "-c", "work_mem=4MB"]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campushangout -d campushangout"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  server:
+    build: .
+    image: campus-hangout-server:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/campushangout
+      DB_USERNAME: campushangout
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?run deploy.sh to create .env}
+      STUDENT_VERIFICATION_AUTO_APPROVE: ${STUDENT_VERIFICATION_AUTO_APPROVE:-true}
+      TZ: UTC
+      JAVA_TOOL_OPTIONS: "-Xmx320m -Xss512k -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
+    volumes:
+      - uploads:/app/uploads
+    # Only on the VM itself (for deploy.sh checks); the outside world comes in through Caddy.
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/v1/ping > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      DOMAIN: ${DOMAIN:?run deploy.sh to create .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  uploads:
+  caddy-data:
+  caddy-config:

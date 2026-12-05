@@ -1,0 +1,61 @@
+# Cloud deployment
+
+One small Ubuntu VM on **Azure for Students** (B1s: 1 vCPU, 1 GB memory, free for 12 months) runs everything with Docker Compose:
+
+| Container | What |
+|---|---|
+| `caddy` | HTTPS on ports 80 and 443. Gets and renews a Let's Encrypt certificate for the VM's Azure DNS name by itself, and passes WebSocket (`/ws`) through |
+| `server` | The Spring Boot jar with the `prod` profile (`server/src/main/resources/application-prod.yml`), heap limited to 320 MB |
+| `db` | PostgreSQL 17 with small memory settings. Data stays in a Docker volume |
+
+The VM also gets 2 GB of swap. The jar is built on a developer PC and uploaded, so the VM never runs Gradle.
+
+## Deploy (Windows)
+
+From the project folder (or the review folder):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\deploy\azure-deploy.ps1
+```
+
+It checks first and is safe to run again:
+
+1. Installs the Azure CLI with winget if missing, checks the OpenSSH client and JDK 21, creates an SSH key (`%USERPROFILE%\.ssh\campus-hangout-azure`).
+2. Signs in to Azure (browser), picks the Azure for Students subscription, creates the resource group `campus-hangout-rg` and the VM `campus-hangout-vm` with a DNS name such as `campus-hangout-1a2b3c.koreacentral.cloudapp.azure.com`. Student subscriptions allow only some regions, so it tries Korea Central first and then others.
+3. Builds `server` with `gradlew bootJar`, uploads the jar and the files in this folder to `/opt/campus-hangout`.
+4. Runs `deploy.sh` on the VM. On the first run it writes `.env` with random secrets (database password, JWT secret). They exist only on the VM.
+5. Checks `https://<name>/api/v1/ping` from the PC.
+
+What was created is saved in `%LOCALAPPDATA%\CampusHangout\azure.json`.
+
+| Action | Command (add to the line above) |
+|---|---|
+| Redeploy after new commits | (no option) |
+| Status and URL | `-Action status` |
+| Server and Caddy logs | `-Action logs` |
+| Terminal on the VM | `-Action ssh` |
+| Stop the VM to save credit (data stays) | `-Action stop`, later `-Action start` |
+| Make an account admin (after the admin feature is merged) | `-Action make-admin -AdminEmail someone@cau.ac.kr` |
+| Review student IDs by an admin instead of approving them right away | `-AutoApprove false` |
+| Delete everything (asks first, cannot be undone) | `-Action remove` |
+
+## After deploying
+
+```powershell
+# Demo students, hangouts, chats, friends and waiting Knocks
+powershell -ExecutionPolicy Bypass -File tools\dev\demo-data.ps1 -BaseUrl https://<name>
+# The app for this server: builds the APK, copies it to Downloads, installs it on connected phones and emulators
+powershell -ExecutionPolicy Bypass -File tools\dev\android-apk.ps1
+```
+
+## Cost
+
+On Azure for Students: the B1s VM and a 64 GB premium disk are in the 12 month free services; the public IPv4 address is a few dollars a month from the US$100 credit. Stop the VM when it is not needed (`-Action stop`).
+
+## Files
+
+| File | Where it runs |
+|---|---|
+| `cloud-init.yaml` | First boot of the VM: Docker, swap, `/opt/campus-hangout` |
+| `compose.yml`, `Caddyfile`, `Dockerfile` | `/opt/campus-hangout` on the VM |
+| `deploy.sh` | On the VM, started by `azure-deploy.ps1`: writes `.env` once, starts the stack, waits for the server |

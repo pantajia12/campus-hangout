@@ -22,11 +22,13 @@
 
 | 자원 | 용도 |
 |---|---|
-| VM B1s 1대 (Ubuntu) | Nginx + 서버(Spring Boot) + Redis를 Docker Compose로 실행 |
-| PostgreSQL Flexible Server B1MS | 주 데이터베이스 (관리형이라 자동 백업 포함) |
-| Blob Storage | 프로필, 채팅 이미지(공개 컨테이너), 학생증 이미지(비공개 컨테이너) |
+| VM B1s 1대 (Ubuntu 24.04) | Caddy(HTTPS) + 서버(Spring Boot) + PostgreSQL을 Docker Compose로 실행 |
+| 프리미엄 SSD 64GB | VM 디스크. DB 데이터와 학생증 이미지가 여기에 남음 |
+| 공용 IP와 DNS 이름 | `campus-hangout-xxxxxx.<지역>.cloudapp.azure.com` (Caddy가 이 이름으로 HTTPS 인증서를 받음) |
 
-VM 메모리가 1GB라서 DB는 VM 밖의 관리형 PostgreSQL로 뺐습니다. 서버는 JVM 힙을 384MB 정도로 제한하고, VM에 스왑 2GB를 잡아서 돌립니다.
+처음 계획은 관리형 PostgreSQL이었지만, 설정이 단순하고 시연에 충분해서 DB도 VM 안의 컨테이너로 바꿨습니다.
+VM 메모리가 1GB라서 서버 힙을 320MB로 제한하고 스왑 2GB를 잡습니다.
+가입이 끝나면 [infra/deploy/README.md](../../infra/deploy/README.md)의 명령 하나로 VM 생성부터 배포까지 진행합니다.
 
 ## 준비물
 
