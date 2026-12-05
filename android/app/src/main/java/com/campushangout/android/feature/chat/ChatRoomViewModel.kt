@@ -14,6 +14,7 @@ import com.campushangout.android.core.ui.UiText
 import com.campushangout.android.core.ui.toUiText
 import com.campushangout.android.data.chat.ChatRepository
 import com.campushangout.android.data.chat.ChatSocket
+import com.campushangout.android.data.friend.FriendRepository
 import com.campushangout.android.data.room.RoomRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -30,7 +31,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** The other person of a 1:1 chat (a room of type DIRECT has no room details). */
-data class ChatPeer(val name: String, val avatarColor: Int)
+data class ChatPeer(val name: String, val avatarColor: Int, val userId: Long? = null)
 
 data class ChatRoomUiState(
     val room: RoomDetail? = null,
@@ -72,6 +73,7 @@ class ChatRoomViewModel(
     private val chats: ChatRepository,
     private val rooms: RoomRepository,
     private val socket: ChatSocket,
+    private val friends: FriendRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ChatRoomUiState(connected = socket.connected.value))
@@ -281,8 +283,10 @@ class ChatRoomViewModel(
 
     private suspend fun findPeer(): ChatPeer? {
         val list = chats.chats() as? ApiResult.Success ?: return null
-        return list.data.firstOrNull { it.roomId == roomId && it.type == ChatValues.ROOM_DIRECT }
-            ?.let { ChatPeer(name = it.title, avatarColor = it.avatarColor) }
+        val summary = list.data.firstOrNull { it.roomId == roomId && it.type == ChatValues.ROOM_DIRECT } ?: return null
+        // The friend's user id, for reporting; the chat works without it.
+        val friendId = (friends.friends() as? ApiResult.Success)?.data?.firstOrNull { it.roomId == roomId }?.user?.userId
+        return ChatPeer(name = summary.title, avatarColor = summary.avatarColor, userId = friendId)
     }
 
     private fun reloadRoom() {

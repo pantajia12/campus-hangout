@@ -53,6 +53,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -66,6 +67,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.campushangout.android.R
 import com.campushangout.android.core.model.ChatMessage
 import com.campushangout.android.core.model.ChatValues
+import com.campushangout.android.core.model.ReportTarget
+import com.campushangout.android.core.model.ReportValues
 import com.campushangout.android.core.model.RoomDetail
 import com.campushangout.android.core.model.RoomValues
 import com.campushangout.android.core.model.isAnonymous
@@ -88,6 +91,7 @@ import com.campushangout.android.designsystem.component.ChStatusPage
 import com.campushangout.android.designsystem.component.ChTopAppBar
 import com.campushangout.android.designsystem.component.clearFocusOnTap
 import com.campushangout.android.designsystem.theme.Spacing
+import com.campushangout.android.feature.report.ReportSheet
 import com.campushangout.android.ui.LocalAppContainer
 import java.time.LocalDate
 import kotlinx.coroutines.delay
@@ -98,6 +102,8 @@ data class ChatRoomActions(
     val back: () -> Unit,
     val roomDetails: (Long) -> Unit,
     val participants: (Long) -> Unit,
+    /** Snackbar text, for example after a report was sent. */
+    val showMessage: (String) -> Unit = {},
 )
 
 private enum class ChatDialog { None, Leave, Cancel }
@@ -108,12 +114,15 @@ private enum class ChatDialog { None, Leave, Cancel }
 fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
     val container = LocalAppContainer.current
     val viewModel: ChatRoomViewModel = viewModel(key = "chat-$roomId") {
-        ChatRoomViewModel(roomId, container.chatRepository, container.roomRepository, container.chatSocket)
+        ChatRoomViewModel(roomId, container.chatRepository, container.roomRepository, container.chatSocket, container.friendRepository)
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var draft by rememberSaveable { mutableStateOf("") }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var dialog by rememberSaveable { mutableStateOf(ChatDialog.None) }
+    var reportTarget by remember { mutableStateOf<ReportTarget?>(null) }
+    var peerMenuOpen by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
 
     // Short drops (opening the screen, switching networks) are not worth a banner.
@@ -151,6 +160,12 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
                         ChIconButton(ChIcons.More, stringResource(R.string.chat_room_menu), onClick = {
                             focusManager.clearFocus()
                             menuOpen = true
+                        })
+                    }
+                    if (state.peer?.userId != null) {
+                        ChIconButton(ChIcons.More, stringResource(R.string.chat_room_menu), onClick = {
+                            focusManager.clearFocus()
+                            peerMenuOpen = true
                         })
                     }
                 },
@@ -206,6 +221,14 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
                     onLoadOlder = viewModel::loadOlder,
                     onRetry = viewModel::retry,
                     onDiscard = viewModel::discard,
+                    onReport = { message ->
+                        focusManager.clearFocus()
+                        reportTarget = ReportTarget(
+                            type = ReportValues.TARGET_MESSAGE,
+                            id = message.id,
+                            label = context.getString(R.string.report_target_message, message.sender?.displayName.orEmpty()),
+                        )
+                    },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -239,8 +262,39 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
                     viewModel.clearActionError()
                     dialog = ChatDialog.Cancel
                 },
+                onReport = {
+                    menuOpen = false
+                    reportTarget = ReportTarget(ReportValues.TARGET_ROOM, roomId, context.getString(R.string.report_target_room, room.title))
+                },
             )
         }
+    }
+
+    val peer = state.peer
+    if (peerMenuOpen && peer?.userId != null) {
+        ModalBottomSheet(
+            onDismissRequest = { peerMenuOpen = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            Column(modifier = Modifier.padding(bottom = Spacing.xl)) {
+                MenuItem(stringResource(R.string.report_user_action, peer.name), destructive = true, onClick = {
+                    peerMenuOpen = false
+                    reportTarget = ReportTarget(ReportValues.TARGET_USER, peer.userId, peer.name)
+                })
+            }
+        }
+    }
+
+    reportTarget?.let { target ->
+        ReportSheet(
+            target = target,
+            onDone = { text ->
+                reportTarget = null
+                actions.showMessage(text)
+            },
+            onDismiss = { reportTarget = null },
+        )
     }
 
     when (dialog) {
@@ -303,6 +357,7 @@ private fun MessageList(
     onLoadOlder: () -> Unit,
     onRetry: (Long) -> Unit,
     onDiscard: (Long) -> Unit,
+    onReport: (ChatMessage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val rows = remember(state.messages, state.pending) { buildChatRows(state.messages, state.pending).asReversed() }
@@ -344,7 +399,7 @@ private fun MessageList(
                     is ChatRow.Message -> if (row.message.isSystem) {
                         SystemLine(row.message)
                     } else {
-                        MessageBubbleRow(row = row, anonymous = anonymous)
+                        MessageBubbleRow(row = row, anonymous = anonymous, onReport = onReport)
                     }
                     is ChatRow.Pending -> PendingRow(
                         pending = row.pending,
@@ -438,7 +493,7 @@ private val BUBBLE_MAX_WIDTH = 280.dp
  * Mine: blue bubble on the right. The time shows under the last message of a run.
  */
 @Composable
-private fun MessageBubbleRow(row: ChatRow.Message, anonymous: Boolean) {
+private fun MessageBubbleRow(row: ChatRow.Message, anonymous: Boolean, onReport: (ChatMessage) -> Unit) {
     val message = row.message
     val mine = message.isMine
     val sender = message.sender
@@ -451,6 +506,8 @@ private fun MessageBubbleRow(row: ChatRow.Message, anonymous: Boolean) {
             Bubble(text = message.content, mine = true, first = row.first)
             if (row.last && time != null) TimeText(time)
         } else {
+            // Tapping someone's avatar or name opens the report sheet for that message (text stays selectable).
+            val reportLabel = stringResource(R.string.report_message_action)
             Row(verticalAlignment = Alignment.Top) {
                 if (row.first && sender != null) {
                     ChAvatar(
@@ -458,6 +515,7 @@ private fun MessageBubbleRow(row: ChatRow.Message, anonymous: Boolean) {
                         colorIndex = sender.avatarColor,
                         anonymous = anonymous,
                         size = AVATAR_SIZE,
+                        modifier = Modifier.clickable(onClickLabel = reportLabel) { onReport(message) },
                     )
                 } else {
                     Spacer(Modifier.width(AVATAR_SIZE))
@@ -469,7 +527,9 @@ private fun MessageBubbleRow(row: ChatRow.Message, anonymous: Boolean) {
                             text = sender?.displayName.orEmpty(),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = Spacing.xs),
+                            modifier = Modifier
+                                .clickable(onClickLabel = reportLabel) { onReport(message) }
+                                .padding(bottom = Spacing.xs),
                         )
                     }
                     Bubble(text = message.content, mine = false, first = row.first)
@@ -642,6 +702,7 @@ private fun RoomMenu(
     onParticipants: () -> Unit,
     onLeave: () -> Unit,
     onCancel: () -> Unit,
+    onReport: () -> Unit,
 ) {
     Column(modifier = Modifier.padding(bottom = Spacing.xl)) {
         Row(
@@ -663,6 +724,9 @@ private fun RoomMenu(
                 MenuItem(stringResource(R.string.room_menu_cancel), onClick = onCancel, destructive = true)
             room.myStatus == RoomValues.MY_MEMBER ->
                 MenuItem(stringResource(R.string.room_menu_leave), onClick = onLeave, destructive = true)
+        }
+        if (room.myStatus != RoomValues.MY_HOST) {
+            MenuItem(stringResource(R.string.report_room_action), onClick = onReport, destructive = true)
         }
     }
 }

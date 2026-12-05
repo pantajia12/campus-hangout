@@ -401,4 +401,22 @@
     <string name="knock_error_friends">You are already friends. Find the chat in My chats.</string>
     <string name="knock_error_gone">This person is not available anymore.</string>
     <string name="knock_error_answered">That Knock was already answered or taken back.</string>
+    <string name="report_title">Report</string>
+    <string name="report_body">Tell us what is wrong with %1$s. Reports are private: the other person is not told who reported them.</string>
+    <string name="report_reason_spam">Spam or advertising</string>
+    <string name="report_reason_harassment">Harassment or hate</string>
+    <string name="report_reason_inappropriate">Inappropriate content</string>
+    <string name="report_reason_other">Something else</string>
+    <string name="report_detail_label">More details (optional)</string>
+    <string name="report_detail_placeholder">What happened?</string>
+    <string name="report_send">Send report</string>
+    <string name="report_sent">Thanks. Your report was sent.</string>
+    <string name="report_already">You already reported this.</string>
+    <string name="report_error_gone">This is not available anymore.</string>
+    <string name="report_error_self">You cannot report yourself.</string>
+    <string name="report_target_message">this message from %1$s</string>
+    <string name="report_target_room">the hangout \"%1$s\"</string>
+    <string name="report_room_action">Report this hangout</string>
+    <string name="report_message_action">Report this message</string>
+    <string name="report_user_action">Report %1$s</string>
 </resources>

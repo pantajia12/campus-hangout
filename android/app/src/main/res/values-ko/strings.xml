@@ -399,4 +399,22 @@
     <string name="knock_error_friends">이미 친구예요. 내 채팅에서 대화를 찾아 보세요.</string>
     <string name="knock_error_gone">지금은 노크할 수 없는 사용자예요.</string>
     <string name="knock_error_answered">이미 답했거나 취소된 노크예요.</string>
+    <string name="report_title">신고하기</string>
+    <string name="report_body">%1$s에 어떤 문제가 있는지 알려 주세요. 신고는 비공개이고, 상대방에게 누가 신고했는지 알리지 않아요.</string>
+    <string name="report_reason_spam">스팸, 광고</string>
+    <string name="report_reason_harassment">괴롭힘, 혐오 표현</string>
+    <string name="report_reason_inappropriate">부적절한 내용</string>
+    <string name="report_reason_other">기타</string>
+    <string name="report_detail_label">자세한 내용 (선택)</string>
+    <string name="report_detail_placeholder">어떤 일이 있었나요?</string>
+    <string name="report_send">신고 보내기</string>
+    <string name="report_sent">신고가 접수되었어요. 알려 주셔서 고마워요.</string>
+    <string name="report_already">이미 신고한 내용이에요.</string>
+    <string name="report_error_gone">더 이상 볼 수 없는 내용이에요.</string>
+    <string name="report_error_self">자기 자신은 신고할 수 없어요.</string>
+    <string name="report_target_message">%1$s님의 이 메시지</string>
+    <string name="report_target_room">\"%1$s\" 모임</string>
+    <string name="report_room_action">이 모임 신고하기</string>
+    <string name="report_message_action">이 메시지 신고하기</string>
+    <string name="report_user_action">%1$s님 신고하기</string>
 </resources>

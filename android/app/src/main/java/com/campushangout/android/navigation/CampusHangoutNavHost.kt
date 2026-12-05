@@ -139,6 +139,7 @@ fun CampusHangoutNavHost(
                     back = back,
                     roomDetails = openRoom,
                     participants = { navController.navigate(ParticipantsRoute(it)) },
+                    showMessage = showMessage,
                 ),
             )
         }
