@@ -36,6 +36,14 @@ enum class AccountErrorCode(
         HttpStatus.FORBIDDEN,
         "학생증 승인 후 이용할 수 있습니다."
     ),
+    VERIFY_NOT_FOUND(
+        HttpStatus.NOT_FOUND,
+        "학생증 인증 신청을 찾을 수 없습니다."
+    ),
+    VERIFY_ALREADY_REVIEWED(
+        HttpStatus.CONFLICT,
+        "이미 심사가 완료된 인증 신청입니다."
+    ),
     ;
 
     override val code: String get() = name

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>Campus Hangout | Admin</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        Campus Hangout
+        <span>Admin Portal</span>
+    </div>
+    <button id="logout-button"
+            class="secondary" hidden>
+        Sign out
+    </button>
+</header>
+
+<main>
+
+    <section id="login-section" class="login-card">
+        <h1>Administrator Login</h1>
+        <p>Sign in to manage student verification.</p>
+
+        <form id="login-form">
+            <label for="email">Email</label>
+            <input id="email" type="email"
+                   autocomplete="username" required>
+
+            <label for="password">Password</label>
+            <input id="password" type="password"
+                   autocomplete="current-password" required>
+
+            <button type="submit">Sign in</button>
+        </form>
+
+        <p id="login-error" class="error"
+           role="alert"></p>
+    </section>
+
+    <section id="dashboard-section" hidden>
+
+        <h1>Student Verification</h1>
+        <p>Review and manage student ID submissions.</p>
+
+        <div class="stats">
+            <div class="stat">
+                <span>Pending</span>
+                <strong id="pending-count">0</strong>
+            </div>
+            <div class="stat">
+                <span>Approved</span>
+                <strong id="approved-count">0</strong>
+            </div>
+            <div class="stat">
+                <span>Rejected</span>
+                <strong id="rejected-count">0</strong>
+            </div>
+        </div>
+
+        <section class="panel">
+            <div class="toolbar">
+                <h2>Applications</h2>
+
+                <div class="actions">
+                    <select id="status-filter"
+                            aria-label="Filter by status">
+                        <option value="ALL">All statuses</option>
+                        <option value="PENDING" selected>
+                            Pending
+                        </option>
+                        <option value="APPROVED">
+                            Approved
+                        </option>
+                        <option value="REJECTED">
+                            Rejected
+                        </option>
+                    </select>
+
+                    <button id="refresh-button"
+                            class="secondary">
+                        Refresh
+                    </button>
+                </div>
+            </div>
+
+            <p id="dashboard-error" class="error"
+               role="alert"></p>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Submitted</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+                    <tbody id="verification-list"></tbody>
+                </table>
+            </div>
+            <p id="empty-message" hidden>
+                No applications found.
+            </p>
+        </section>
+    </section>
+
+</main>
+
+<dialog id="review-dialog">
+    <div class="toolbar">
+        <h2>Review Application</h2>
+        <button id="close-dialog"
+                class="secondary">Close</button>
+    </div>
+
+    <p id="review-email"></p>
+    <p id="review-status"></p>
+    <p id="review-submitted"></p>
+    <p id="review-reviewed"></p>
+
+    <div class="image-container">
+        <img id="student-image"
+             alt="Submitted student ID" hidden>
+        <p id="image-message">Loading image...</p>
+    </div>
+
+    <p id="previous-reason"></p>
+
+    <div id="review-actions">
+        <label for="rejection-reason">
+            Rejection reason
+        </label>
+
+        <textarea id="rejection-reason"
+                  maxlength="255"
+                  placeholder="Required when rejecting an application">
+        </textarea>
+
+        <div class="actions">
+            <button id="approve-button"
+                    class="approve">
+                Approve
+            </button>
+            <button id="reject-button"
+                    class="reject">
+                Reject
+            </button>
+        </div>
+    </div>
+
+    <p id="review-error" class="error"
+       role="alert"></p>
+</dialog>
+
+<footer>Campus Hangout · Administration</footer>
+
+</body>
+</html>
