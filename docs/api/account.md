@@ -20,6 +20,7 @@ Campus Hangout 백엔드의 회원가입, 로그인 및 학생증 인증 기능�
 | POST | `/api/v1/auth/login` | 로그인 | 불필요 |
 | POST | `/api/v1/student-verifications` | 학생증 인증 신청 | 필요 |
 | GET | `/api/v1/student-verifications/me` | 내 학생증 인증 상태 조회 | 필요 |
+| DELETE | `/api/v1/users/me` | Delete account (section 2.5) | 필요 (승인 전에도 가능) |
 
 **기본 URL:** `http://localhost:8080`
 
@@ -46,9 +47,14 @@ JWT 유효기간은 24시간입니다.
 ```json
 {
   "email": "student@cau.ac.kr",
-  "password": "password123"
+  "password": "password123",
+  "termsAgreed": true,
+  "privacyAgreed": true,
+  "ageConfirmed": true
 }
 ```
+
+The three agreements are required (terms of service, collection and use of personal information, 14 or older). The server stores the document versions and the time in `user_consents` (versions in `common/legal/LegalDocuments.kt`; the documents are served at `/legal/terms.html` and `/legal/privacy.html`).
 
 **성공 응답 — 201 Created**
 
@@ -75,6 +81,7 @@ JWT 유효기간은 24시간입니다.
 |---|---|
 | email | 필수, 공백 불가, 이메일 형식 |
 | password | 필수, 공백 불가, 최소 8자 |
+| termsAgreed, privacyAgreed, ageConfirmed | must be `true` (else `INVALID_INPUT`) |
 
 **주요 오류**
 
@@ -257,6 +264,20 @@ curl -X POST http://localhost:8080/api/v1/student-verifications \
 |---|---|
 | 401 | JWT 누락, 만료 또는 인증 실패 |
 
+### 2.5 Delete account (added in release/v1.0)
+
+`DELETE /api/v1/users/me` with body `{ "password": "..." }` -> `200`, `data: null`.
+
+Google Play requires account deletion inside the app and on the web. The app has My campus -> Delete account; the web page is `/legal/delete-account.html` (it logs in with e-mail and password, then calls this endpoint).
+
+Works for every signed-in user, approved or not (it is on the allowlist of `StudentVerificationAccessFilter`). In one transaction:
+
+1. checks the password (`ACCOUNT_PASSWORD_MISMATCH`, 400, when wrong),
+2. publishes `contract/user/UserDeletingEvent`; the profile area deletes the profile, languages, interests and photo, and the social area leaves every room (a hosted meetup that has not happened yet is canceled), and deletes Knocks, friendships, blocks, reports, join requests and push tokens,
+3. deletes the student ID records, the consent row and the user.
+
+Files (student ID images, profile photo) are deleted after the commit. Messages in group rooms stay for the other members, shown as written by "Unknown".
+
 ---
 
 ## 3. 공통 인증 및 예외 처리
@@ -325,6 +346,7 @@ Spring Security 기반의 JWT 인증을 사용합니다.
 | `VERIFY_USER_NOT_FOUND` | 404 | 사용자 조회 실패 |
 | `VERIFY_PROFILE_REQUIRED` | 409 | 초기 프로필 미등록 |
 | `VERIFY_NOT_APPROVED` | 403 | 학생증 미승인 |
+| `ACCOUNT_PASSWORD_MISMATCH` | 400 | Wrong password when deleting the account |
 
 프론트엔드는 서버 메시지가 아닌 오류 코드를 기준으로 처리합니다.
 

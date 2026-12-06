@@ -45,6 +45,8 @@ import com.campushangout.android.designsystem.component.ChListRow
 import com.campushangout.android.designsystem.component.ChTopAppBar
 import com.campushangout.android.designsystem.theme.Spacing
 import com.campushangout.android.feature.auth.ServerSettingsDialog
+import com.campushangout.android.feature.legal.LegalDocument
+import com.campushangout.android.push.rememberNotificationAccess
 import com.campushangout.android.ui.LocalAppContainer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,6 +71,9 @@ data class MyActions(
     val editProfile: () -> Unit,
     val myRooms: () -> Unit,
     val help: () -> Unit,
+    val blockedUsers: () -> Unit,
+    val document: (LegalDocument) -> Unit,
+    val deleteAccount: () -> Unit,
 )
 
 /**
@@ -84,8 +89,9 @@ fun MyScreen(me: Me, actions: MyActions, modifier: Modifier = Modifier) {
     val serverUrl by session.serverUrl.collectAsStateWithLifecycle()
     var showServerDialog by rememberSaveable { mutableStateOf(false) }
     var showLogout by rememberSaveable { mutableStateOf(false) }
+    val notifications = rememberNotificationAccess()
     val profile = me.profile
-    val name = profile?.name ?: me.email
+    val name = profile?.publicName ?: me.email
     val interests = allInterests.filter { it.id in profile?.interestIds.orEmpty() }.joinToString(", ") { it.name }
 
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -99,10 +105,18 @@ fun MyScreen(me: Me, actions: MyActions, modifier: Modifier = Modifier) {
         ) {
             ChCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ChAvatar(name = name, colorIndex = profile?.color ?: 1, size = 56.dp)
+                    ChAvatar(name = name, colorIndex = profile?.color ?: 1, size = 56.dp, photoUrl = profile?.photoUrl)
                     Spacer(Modifier.width(Spacing.md))
                     Column {
                         Text(name, style = MaterialTheme.typography.titleMedium)
+                        // With a nickname, say which name real-name rooms show.
+                        if (profile != null && profile.publicName != profile.name) {
+                            Text(
+                                stringResource(R.string.my_real_name, profile.name),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         val line = listOf(profile?.major.orEmpty(), countryName(profile?.nationality)).filter { it.isNotBlank() }
                         if (line.isNotEmpty()) {
                             Text(
@@ -126,6 +140,17 @@ fun MyScreen(me: Me, actions: MyActions, modifier: Modifier = Modifier) {
                 Column {
                     ChListRow(title = stringResource(R.string.my_rooms_title), onClick = actions.myRooms)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ChListRow(title = stringResource(R.string.blocked_title), onClick = actions.blockedUsers)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    if (container.pushManager.available) {
+                        // Opens the system settings for this app, where notifications are turned on or off.
+                        ChListRow(
+                            title = stringResource(R.string.my_notifications),
+                            subtitle = stringResource(if (notifications.enabled) R.string.my_notifications_on else R.string.my_notifications_off),
+                            onClick = notifications.openSettings,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
                     ChListRow(title = stringResource(R.string.help_title), onClick = actions.help)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     ChListRow(title = stringResource(R.string.server_title), subtitle = serverUrl, onClick = { showServerDialog = true })
@@ -135,6 +160,19 @@ fun MyScreen(me: Me, actions: MyActions, modifier: Modifier = Modifier) {
                         tint = MaterialTheme.colorScheme.error,
                         showChevron = false,
                         onClick = { showLogout = true },
+                    )
+                }
+            }
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
+                Column {
+                    ChListRow(title = stringResource(R.string.legal_terms), onClick = { actions.document(LegalDocument.TERMS) })
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ChListRow(title = stringResource(R.string.legal_privacy), onClick = { actions.document(LegalDocument.PRIVACY) })
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ChListRow(
+                        title = stringResource(R.string.delete_account_title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        onClick = actions.deleteAccount,
                     )
                 }
             }

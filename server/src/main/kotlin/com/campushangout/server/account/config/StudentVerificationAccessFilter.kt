@@ -22,6 +22,8 @@ class StudentVerificationAccessFilter(
         "POST" to "/api/v1/auth/signup",
         "POST" to "/api/v1/auth/login",
         "GET" to "/api/v1/users/me",
+        // 승인 전에도 탈퇴할 수 있어야 한다 (개인정보 보호법, Google Play 계정 삭제 정책)
+        "DELETE" to "/api/v1/users/me",
         "POST" to "/api/v1/users/me/profile",
         "POST" to "/api/v1/student-verifications",
         "GET" to "/api/v1/student-verifications/me",

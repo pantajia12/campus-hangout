@@ -21,8 +21,9 @@ $email = New-TestEmail
 $password = "password123"
 Write-Info "Test account: $email / $password"
 
-$null = Invoke-Api -Method POST -Path $p.Signup -Body @{ email = $email; password = $password } -Expect 201 -Title "1. Sign up"
-$null = Invoke-Api -Method POST -Path $p.Signup -Body @{ email = $email; password = $password } -Expect 409 -Title "2. Sign up again with the same e-mail"
+$null = Invoke-Api -Method POST -Path $p.Signup -Body @{ email = $email; password = $password } -Expect 400 -Title "1a. Sign up without the agreements (refused)"
+$null = Invoke-Api -Method POST -Path $p.Signup -Body (New-SignupBody $email $password) -Expect 201 -Title "1. Sign up"
+$null = Invoke-Api -Method POST -Path $p.Signup -Body (New-SignupBody $email $password) -Expect 409 -Title "2. Sign up again with the same e-mail"
 $null = Invoke-Api -Method POST -Path $p.Login -Body @{ email = $email; password = "wrong-password" } -Expect 401 -Title "3. Log in with a wrong password"
 
 $login = Invoke-Api -Method POST -Path $p.Login -Body @{ email = $email; password = $password } -Expect 200 -Title "4. Log in"

@@ -9,15 +9,21 @@ import com.campushangout.android.core.session.SessionStore
 import com.campushangout.android.core.session.TokenHolder
 import com.campushangout.android.data.auth.AuthApi
 import com.campushangout.android.data.auth.AuthRepository
+import com.campushangout.android.data.block.BlockApi
+import com.campushangout.android.data.block.BlockRepository
 import com.campushangout.android.data.chat.ChatApi
 import com.campushangout.android.data.chat.ChatRepository
 import com.campushangout.android.data.chat.ChatSocket
 import com.campushangout.android.data.friend.FriendApi
 import com.campushangout.android.data.friend.FriendRepository
+import com.campushangout.android.data.push.DeviceApi
+import com.campushangout.android.data.push.PushManager
 import com.campushangout.android.data.report.ReportApi
 import com.campushangout.android.data.report.ReportRepository
 import com.campushangout.android.data.room.RoomApi
 import com.campushangout.android.data.room.RoomRepository
+import com.campushangout.android.core.image.ProfileImages
+import com.campushangout.android.push.DeepLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,6 +64,7 @@ class AppContainer(context: Context) {
     val chatRepository: ChatRepository = ChatRepository(
         api = retrofit.create(ChatApi::class.java),
         json = NetworkFactory.json,
+        scope = appScope,
     )
     val friendRepository: FriendRepository = FriendRepository(
         api = retrofit.create(FriendApi::class.java),
@@ -67,6 +74,25 @@ class AppContainer(context: Context) {
         api = retrofit.create(ReportApi::class.java),
         json = NetworkFactory.json,
     )
+    val blockRepository: BlockRepository = BlockRepository(
+        api = retrofit.create(BlockApi::class.java),
+        json = NetworkFactory.json,
+    )
+
+    /** Profile photos, loaded with the same client (server address and token) and kept in memory. */
+    val profileImages: ProfileImages = ProfileImages(okHttpClient)
+
+    /** Push notifications (only active in builds made with google-services.json). */
+    val pushManager: PushManager = PushManager(
+        context = context.applicationContext,
+        api = retrofit.create(DeviceApi::class.java),
+        json = NetworkFactory.json,
+        scope = appScope,
+        isSignedIn = { tokenHolder.token != null },
+    )
+
+    /** Where a tapped notification wants to go. */
+    val deepLinks: DeepLinks = DeepLinks()
 
     /** Live events (new messages, room changes). Connected only while an approved user has the app open. */
     val chatSocket: ChatSocket = ChatSocket(
@@ -80,6 +106,7 @@ class AppContainer(context: Context) {
         serverConfig = serverConfig,
         tokenHolder = tokenHolder,
         authRepository = authRepository,
+        pushManager = pushManager,
         scope = appScope,
     )
 }

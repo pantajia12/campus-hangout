@@ -223,4 +223,33 @@ class ChatApiTest {
         getAs(mina, "/api/v1/rooms/$roomId/messages").andExpect { status { isOk() } }
         getAs(mina, "/api/v1/me/chats").andExpect { jsonPath("$.data[0].unreadCount") { value(0) } }
     }
+
+    @Test
+    fun `only messages from other people after my read marker are unread`() {
+        val host = approvedUser("Jamie Lee")
+        val mina = approvedUser("Mina Park")
+        val roomId = createRoom(host)
+        // Mina joining adds a "joined" line. It is not a message, so the host has nothing unread.
+        join(mina, roomId)
+        getAs(host, "/api/v1/me/chats").andExpect { jsonPath("$.data[0].unreadCount") { value(0) } }
+
+        send(host, roomId, "Welcome").andExpect { status { isCreated() } }
+        val first = send(mina, roomId, "Thanks").andReturn().response.contentAsString
+        send(mina, roomId, "See you").andExpect { status { isCreated() } }
+        // The host's own message never counts; Mina's two do.
+        getAs(host, "/api/v1/me/chats").andExpect { jsonPath("$.data[0].unreadCount") { value(2) } }
+
+        // Read up to the first of them: one is left.
+        val firstId = JsonPath.read<Number>(first, "$.data.id").toLong()
+        mockMvc.post("/api/v1/rooms/$roomId/read") {
+            header("Authorization", "Bearer ${host.token}")
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"lastReadMessageId":$firstId}"""
+        }.andExpect { status { isOk() } }
+        getAs(host, "/api/v1/me/chats").andExpect { jsonPath("$.data[0].unreadCount") { value(1) } }
+
+        // Opening the chat tells where reading stopped (for the "read up to here" line), then reads everything.
+        getAs(host, "/api/v1/rooms/$roomId/messages").andExpect { jsonPath("$.data.lastReadMessageId") { value(firstId) } }
+        getAs(host, "/api/v1/me/chats").andExpect { jsonPath("$.data[0].unreadCount") { value(0) } }
+    }
 }

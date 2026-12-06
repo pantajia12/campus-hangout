@@ -2,6 +2,7 @@ package com.campushangout.server.social.chat.service
 
 import com.campushangout.server.common.error.BusinessException
 import com.campushangout.server.contract.user.UserDirectory
+import com.campushangout.server.social.block.service.Blocks
 import com.campushangout.server.social.chat.ChatRules
 import com.campushangout.server.social.chat.dto.ChatSummaryResponse
 import com.campushangout.server.social.chat.dto.MessagePageResponse
@@ -12,6 +13,8 @@ import com.campushangout.server.social.chat.entity.ChatMessageType
 import com.campushangout.server.social.chat.repository.ChatMessageRepository
 import com.campushangout.server.social.chat.socket.ChatSocketHub
 import com.campushangout.server.social.common.SocialErrorCode
+import com.campushangout.server.social.notification.service.PushMessage
+import com.campushangout.server.social.notification.service.PushNotifier
 import com.campushangout.server.social.room.entity.ChatRoom
 import com.campushangout.server.social.room.entity.RoomMember
 import com.campushangout.server.social.room.entity.RoomStatus
@@ -39,6 +42,8 @@ class ChatService(
     private val assembler: RoomViewAssembler,
     private val hub: ChatSocketHub,
     private val clock: Clock,
+    private val blocks: Blocks,
+    private val push: PushNotifier,
 ) {
 
     /** Newest first. The first page (no [before]) also marks the newest message as read. */
@@ -54,8 +59,16 @@ class ChatService(
             messageRepository.findByRoomIdAndMessageIdLessThanOrderByMessageIdDesc(roomId, before, pageable)
         }
         val page = rows.take(pageSize)
+        val previousMarker = if (before == null) (me.lastReadMessageId ?: 0L) else null
         if (before == null) page.firstOrNull()?.let { markRead(me, it.messageId!!) }
-        return MessagePageResponse(items = views(room, page, userId), hasNext = rows.size > pageSize)
+        // What people I blocked wrote is left out (the page can be shorter; paging still follows the ids).
+        val hidden = hiddenWriters(roomId, userId)
+        val shown = if (hidden.isEmpty()) page else page.filter { it.memberId !in hidden }
+        return MessagePageResponse(
+            items = views(room, shown, userId),
+            hasNext = rows.size > pageSize,
+            lastReadMessageId = previousMarker,
+        )
     }
 
     fun send(roomId: Long, userId: Long, content: String): MessageResponse {
@@ -88,12 +101,13 @@ class ChatService(
     fun chats(userId: Long): List<ChatSummaryResponse> =
         (groupChats(userId) + directChats(userId)).sortedByDescending { it.lastMessage?.createdAt ?: it.startsAt }
 
-    private fun groupChats(userId: Long): List<ChatSummaryResponse> =
-        roomService.myRooms(userId, null, 0, ChatRules.MAX_PAGE_SIZE).items.map { summary ->
+    private fun groupChats(userId: Long): List<ChatSummaryResponse> {
+        val blocked = blocks.blockedBy(userId)
+        return roomService.myRooms(userId, null, 0, ChatRules.MAX_PAGE_SIZE).items.map { summary ->
             val room = roomLoader.groupRoom(summary.id)
             val me = roomLoader.activeMember(summary.id, userId)
             val last = messageRepository.findFirstByRoomIdOrderByMessageIdDesc(summary.id)
-            val unread = me?.let { messageRepository.countByRoomIdAndMessageIdGreaterThan(summary.id, it.lastReadMessageId ?: 0L) } ?: 0L
+            val unread = unreadFor(summary.id, me, hiddenWriters(summary.id, userId, blocked))
             ChatSummaryResponse(
                 roomId = summary.id,
                 type = RoomType.GROUP,
@@ -103,9 +117,10 @@ class ChatService(
                 startsAt = summary.startsAt,
                 status = summary.status,
                 lastMessage = last?.let { views(room, listOf(it), userId).first() },
-                unreadCount = unread.toInt(),
+                unreadCount = unread,
             )
         }
+    }
 
     /** 1:1 chats show the other person's name and color. One query for the members and one for the people. */
     private fun directChats(userId: Long): List<ChatSummaryResponse> {
@@ -119,18 +134,19 @@ class ChatService(
             val roomId = room.roomId!!
             val other = others[roomId]?.let { people[it.userId] }
             val last = messageRepository.findFirstByRoomIdOrderByMessageIdDesc(roomId)
-            val unread = mine[roomId]?.let { messageRepository.countByRoomIdAndMessageIdGreaterThan(roomId, it.lastReadMessageId ?: 0L) } ?: 0L
+            val unread = unreadFor(roomId, mine[roomId], emptySet())
             ChatSummaryResponse(
                 roomId = roomId,
                 type = RoomType.DIRECT,
-                title = other?.displayName ?: UNKNOWN_NAME,
+                title = other?.publicName() ?: UNKNOWN_NAME,
                 avatarColor = other?.avatarColor ?: 1,
                 categoryCode = null,
                 startsAt = null,
                 // A 1:1 chat has no meetup time or capacity, so it is always open.
                 status = RoomStatus.OPEN,
                 lastMessage = last?.let { views(room, listOf(it), userId).first() },
-                unreadCount = unread.toInt(),
+                unreadCount = unread,
+                photoUrl = other?.photoUrl,
             )
         }
     }
@@ -151,12 +167,50 @@ class ChatService(
      */
     private fun publish(room: ChatRoom, message: ChatMessage, senderUserId: Long?, forSender: MessageResponse?) {
         val roomId = room.roomId!!
-        val recipients = memberRepository.findAllByRoomIdAndLeftAtIsNullOrderByMemberIdAsc(roomId).map { it.userId }
-        val forOthers = SocketEvent(SocketEvent.MESSAGE_CREATED, roomId, views(room, listOf(message), NOBODY).first())
+        val members = memberRepository.findAllByRoomIdAndLeftAtIsNullOrderByMemberIdAsc(roomId).map { it.userId }
+        // People who blocked the writer get nothing from them, live or as a push.
+        val blockers = senderUserId?.let(blocks::blockersOf).orEmpty()
+        val recipients = members.filter { it !in blockers }
+        val othersView = views(room, listOf(message), NOBODY).first()
+        val forOthers = SocketEvent(SocketEvent.MESSAGE_CREATED, roomId, othersView)
         val senderEvent = forSender?.let { SocketEvent(SocketEvent.MESSAGE_CREATED, roomId, it) }
         hub.publishAfterCommit(recipients) { receiver ->
             if (senderEvent != null && receiver == senderUserId) senderEvent else forOthers
         }
+        if (senderUserId != null && message.type == ChatMessageType.TEXT) {
+            val direct = room.type == RoomType.DIRECT
+            push.notifyAfterCommit(
+                recipients.filter { it != senderUserId },
+                PushMessage.chatMessage(
+                    roomId = roomId,
+                    // A 1:1 chat is titled with the friend's name; a meetup room with its title.
+                    title = if (direct) othersView.sender?.displayName.orEmpty() else room.title.orEmpty(),
+                    sender = if (direct) null else othersView.sender?.displayName,
+                    text = message.body,
+                ),
+            )
+        }
+    }
+
+    /** Member ids in [roomId] of people [userId] blocked (their messages are hidden from [userId]). */
+    private fun hiddenWriters(roomId: Long, userId: Long, blocked: Set<Long> = blocks.blockedBy(userId)): Set<Long> {
+        if (blocked.isEmpty()) return emptySet()
+        return memberRepository.findAllByRoomIdAndUserIdIn(roomId, blocked).mapNotNull { it.memberId }.toSet()
+    }
+
+    /**
+     * Messages from other people after my read marker. Join, leave and plan-change lines are not
+     * messages, my own messages (also from another device) were never unread for me, and messages
+     * of people I blocked are hidden, so they are not counted either.
+     */
+    private fun unreadFor(roomId: Long, member: RoomMember?, hiddenWriters: Set<Long>): Int {
+        if (member == null) return 0
+        return messageRepository.countByRoomIdAndTypeAndMessageIdGreaterThanAndMemberIdNotIn(
+            roomId,
+            ChatMessageType.TEXT,
+            member.lastReadMessageId ?: 0L,
+            hiddenWriters + member.memberId!!,
+        ).toInt()
     }
 
     private fun markRead(member: RoomMember, messageId: Long) {

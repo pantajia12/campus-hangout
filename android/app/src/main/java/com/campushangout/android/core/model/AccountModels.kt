@@ -24,7 +24,14 @@ data class Profile(
     val color: Int = 1,
     val languageIds: List<Long> = emptyList(),
     val interestIds: List<Long> = emptyList(),
-)
+    /** Shown instead of [name] everywhere except real-name rooms; null when not set. */
+    val nickname: String? = null,
+    /** Server-relative photo address (loaded with the token), or null. */
+    val photoUrl: String? = null,
+) {
+    /** What other people see outside real-name rooms. */
+    val publicName: String get() = nickname?.takeIf { it.isNotBlank() } ?: name
+}
 
 @Serializable
 data class Option(
@@ -44,6 +51,23 @@ data class Credentials(
     val email: String,
     val password: String,
 )
+
+/** Sign-up: the three agreements are required by the server (terms, privacy, 14 or older). */
+@Serializable
+data class SignupBody(
+    val email: String,
+    val password: String,
+    val termsAgreed: Boolean,
+    val privacyAgreed: Boolean,
+    val ageConfirmed: Boolean,
+)
+
+@Serializable
+data class DeleteAccountBody(val password: String)
+
+/** A phone's push token (Firebase), registered while signed in. */
+@Serializable
+data class DeviceTokenBody(val token: String)
 
 @Serializable
 data class LoginResult(val accessToken: String)
@@ -65,4 +89,16 @@ data class PatchProfileBody(
     val bio: String? = null,
     val color: Int? = null,
     val interestIds: List<Long>? = null,
+    /** An empty string removes the nickname. */
+    val nickname: String? = null,
 )
+
+object ProfileValues {
+    const val NICKNAME_MIN = 2
+    const val NICKNAME_MAX = 20
+
+    const val ERROR_INVALID_NICKNAME = "PROFILE_INVALID_NICKNAME"
+    const val ERROR_PHOTO_INVALID = "PROFILE_PHOTO_INVALID"
+    const val ERROR_PHOTO_TOO_LARGE = "PROFILE_PHOTO_TOO_LARGE"
+    const val ERROR_PASSWORD_MISMATCH = "ACCOUNT_PASSWORD_MISMATCH"
+}

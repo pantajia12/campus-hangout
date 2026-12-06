@@ -1,9 +1,11 @@
 package com.campushangout.server.social.friend.service
 
 import com.campushangout.server.contract.user.MatchProfileDirectory
+import com.campushangout.server.social.block.service.Blocks
 import com.campushangout.server.contract.user.UserDirectory
 import com.campushangout.server.social.friend.FriendRules
 import com.campushangout.server.social.friend.dto.FriendResponse
+import com.campushangout.server.social.friend.dto.PersonResponse
 import com.campushangout.server.social.friend.dto.RecommendationResponse
 import com.campushangout.server.social.friend.entity.KnockStatus
 import com.campushangout.server.social.friend.repository.FriendshipRepository
@@ -20,6 +22,7 @@ class FriendService(
     private val knockRepository: KnockRepository,
     private val userDirectory: UserDirectory,
     private val matchProfiles: MatchProfileDirectory,
+    private val blocks: Blocks,
 ) {
 
     /** My friends, newest friendship first. Friends who are no longer visible are left out. */
@@ -27,7 +30,9 @@ class FriendService(
         val rows = friendshipRepository.findAllOf(userId, PageRequest.of(0, FriendRules.MAX_LIST_SIZE))
         val users = userDirectory.getSummaries(rows.map { it.otherThan(userId) })
         return rows.mapNotNull { friendship ->
-            users[friendship.otherThan(userId)]?.let { FriendResponse(user = it, roomId = friendship.roomId, since = friendship.createdAt) }
+            users[friendship.otherThan(userId)]?.let {
+                FriendResponse(user = PersonResponse.from(it), roomId = friendship.roomId, since = friendship.createdAt)
+            }
         }
     }
 
@@ -43,12 +48,13 @@ class FriendService(
             friendshipRepository.findAllOf(userId, all).forEach { add(it.otherThan(userId)) }
             knockRepository.findAllByFromUserIdAndStatusOrderByKnockIdDesc(userId, KnockStatus.PENDING, all).forEach { add(it.toUserId) }
             knockRepository.findAllByToUserIdAndStatusOrderByKnockIdDesc(userId, KnockStatus.PENDING, all).forEach { add(it.fromUserId) }
+            addAll(blocks.eitherWay(userId))
         }
         val candidates = matchProfiles.findCandidates(excluded, FriendRules.RECOMMENDATION_POOL)
         val limit = size.coerceIn(1, FriendRules.RECOMMENDATION_MAX_SIZE)
         return FriendRecommender.rank(me, candidates, limit).map {
             RecommendationResponse(
-                user = it.profile.summary,
+                user = PersonResponse.from(it.profile.summary),
                 sharedInterestIds = it.sharedInterestIds,
                 sharedLanguageIds = it.sharedLanguageIds,
                 score = it.score,

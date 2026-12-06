@@ -48,6 +48,7 @@ import com.campushangout.android.designsystem.component.ChIconBadge
 import com.campushangout.android.designsystem.component.ChIcons
 import com.campushangout.android.designsystem.component.ChSignupStepper
 import com.campushangout.android.designsystem.component.ChStatusPage
+import com.campushangout.android.designsystem.component.StackPerson
 import com.campushangout.android.designsystem.component.ChTopAppBar
 import com.campushangout.android.designsystem.theme.ChTheme
 import com.campushangout.android.designsystem.theme.Spacing
@@ -215,7 +216,12 @@ private fun MeetupIllustration() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                ChAvatarStack(people = listOf("J L" to 1, "P" to 1, "H" to 1), size = 28.dp, ring = false, extra = 3)
+                ChAvatarStack(
+                    people = listOf(StackPerson("J L", 1), StackPerson("P", 1), StackPerson("H", 1)),
+                    size = 28.dp,
+                    ring = false,
+                    extra = 3,
+                )
             }
         }
         Text(

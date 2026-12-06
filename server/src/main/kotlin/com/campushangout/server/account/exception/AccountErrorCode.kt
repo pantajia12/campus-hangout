@@ -16,6 +16,11 @@ enum class AccountErrorCode(
         HttpStatus.UNAUTHORIZED,
         "이메일 또는 비밀번호가 올바르지 않습니다."
     ),
+    // 401이 아닌 400: 앱이 401을 받으면 로그아웃하므로, 탈퇴 화면에서 다시 입력할 수 있게 한다
+    ACCOUNT_PASSWORD_MISMATCH(
+        HttpStatus.BAD_REQUEST,
+        "비밀번호가 올바르지 않습니다."
+    ),
     VERIFY_INVALID_IMAGE(
         HttpStatus.BAD_REQUEST,
         "JPG 또는 PNG 학생증 이미지만 제출할 수 있습니다."

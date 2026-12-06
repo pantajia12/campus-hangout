@@ -44,6 +44,7 @@ import com.campushangout.android.core.ui.label
 import com.campushangout.android.core.ui.meetupDateTime
 import com.campushangout.android.designsystem.component.ChAvatar
 import com.campushangout.android.designsystem.component.ChAvatarStack
+import com.campushangout.android.designsystem.component.StackPerson
 import com.campushangout.android.designsystem.component.ChBadge
 import com.campushangout.android.designsystem.component.ChButton
 import com.campushangout.android.designsystem.component.ChButtonStyle
@@ -229,7 +230,7 @@ private fun RoomBody(room: RoomDetail, onParticipants: () -> Unit, modifier: Mod
         Text(text = room.title, style = MaterialTheme.typography.headlineSmall)
         room.host?.let { host ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ChAvatar(name = host.displayName, colorIndex = host.avatarColor, anonymous = anonymous)
+                ChAvatar(name = host.displayName, colorIndex = host.avatarColor, anonymous = anonymous, photoUrl = host.photoUrl)
                 Spacer(Modifier.width(Spacing.md))
                 // Everyone here is a verified student, so no "verified" line (team decision in Figma).
                 Text(stringResource(R.string.room_host_line, host.displayName), style = MaterialTheme.typography.titleSmall)
@@ -259,7 +260,7 @@ private fun RoomBody(room: RoomDetail, onParticipants: () -> Unit, modifier: Mod
         ) {
             Text(stringResource(R.string.room_participants_count, room.memberCount), style = MaterialTheme.typography.titleSmall)
             ChAvatarStack(
-                people = room.memberPreview.take(3).map { it.displayName to it.avatarColor },
+                people = room.memberPreview.take(3).map { StackPerson(it.displayName, it.avatarColor, it.photoUrl) },
                 anonymous = anonymous,
                 size = 36.dp,
                 ring = false,

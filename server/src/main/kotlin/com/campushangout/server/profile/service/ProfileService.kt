@@ -49,7 +49,9 @@ class ProfileService(
                     interestIds = userInterestRepository
                         .findAllByIdUserId(userId)
                         .map { relation -> relation.id.interestId }
-                        .sorted()
+                        .sorted(),
+                    nickname = it.nickname,
+                    photoUrl = ProfilePhotoUrls.of(userId, it.photoKey)
                 )
             }
         )
@@ -148,7 +150,8 @@ class ProfileService(
         val allowedFields = setOf(
             "bio",
             "color",
-            "interestIds"
+            "interestIds",
+            "nickname"
         )
 
         val fieldNames = request.properties()
@@ -175,6 +178,28 @@ class ProfileService(
                 null
             } else {
                 bioNode.asText()
+            }
+        }
+
+        // 닉네임: 생략하면 유지, null 또는 빈 문자열이면 삭제(실명이 보임), 2~20자
+        if (request.has("nickname")) {
+            val nicknameNode = request.get("nickname")
+
+            if (!nicknameNode.isNull && !nicknameNode.isTextual) {
+                throw BusinessException(
+                    ProfileErrorCode.PROFILE_INVALID_NICKNAME
+                )
+            }
+
+            val nickname = if (nicknameNode.isNull) null else nicknameNode.asText().trim()
+
+            profile.nickname = when {
+                nickname.isNullOrEmpty() -> null
+                nickname.length !in NICKNAME_MIN_LENGTH..NICKNAME_MAX_LENGTH ||
+                    nickname.any { it.isISOControl() } -> throw BusinessException(
+                    ProfileErrorCode.PROFILE_INVALID_NICKNAME
+                )
+                else -> nickname
             }
         }
 
@@ -270,4 +295,9 @@ class ProfileService(
                     name = it.interestName
                 )
             }
+
+    private companion object {
+        const val NICKNAME_MIN_LENGTH = 2
+        const val NICKNAME_MAX_LENGTH = 20
+    }
 }

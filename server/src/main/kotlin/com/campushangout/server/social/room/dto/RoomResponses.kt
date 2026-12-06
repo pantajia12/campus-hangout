@@ -28,12 +28,14 @@ data class CategoryResponse(
     }
 }
 
+/** A person in a real-name room (join requests): the verified real name. */
 data class UserSummaryResponse(
     val userId: Long,
     val displayName: String,
     val nationality: String?,
     val major: String?,
     val avatarColor: Int,
+    val photoUrl: String? = null,
 ) {
     companion object {
         fun from(summary: UserSummary) = UserSummaryResponse(
@@ -42,11 +44,15 @@ data class UserSummaryResponse(
             nationality = summary.nationality,
             major = summary.major,
             avatarColor = summary.avatarColor,
+            photoUrl = summary.photoUrl,
         )
     }
 }
 
-/** A member as others see them. In anonymous rooms only the nickname is revealed. */
+/**
+ * A member as others see them. Real-name rooms: the verified name and photo. 1:1 chats: the nickname
+ * (else the name) and photo. Anonymous rooms: only the room nickname, never a photo.
+ */
 data class MemberView(
     val memberId: Long,
     val userId: Long?,
@@ -55,6 +61,7 @@ data class MemberView(
     val role: MemberRole,
     @get:JsonProperty("isMe")
     val isMe: Boolean,
+    val photoUrl: String? = null,
 )
 
 data class RoomSummaryResponse(

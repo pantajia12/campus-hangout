@@ -30,6 +30,7 @@ import com.campushangout.android.core.ui.formatMeetupTime
 import com.campushangout.android.core.ui.label
 import com.campushangout.android.designsystem.component.ChAvatar
 import com.campushangout.android.designsystem.component.ChAvatarStack
+import com.campushangout.android.designsystem.component.StackPerson
 import com.campushangout.android.designsystem.component.ChBadge
 import com.campushangout.android.designsystem.component.ChButton
 import com.campushangout.android.designsystem.component.ChButtonSize
@@ -117,7 +118,7 @@ internal fun HostRow(host: MemberView?, anonymous: Boolean, preview: List<Member
             ChBadge(text = stringResource(R.string.room_tag_anonymous), icon = ChIcons.Mask)
         }
         if (host != null) {
-            ChAvatar(name = host.displayName, colorIndex = host.avatarColor, size = 24.dp, anonymous = anonymous)
+            ChAvatar(name = host.displayName, colorIndex = host.avatarColor, size = 24.dp, anonymous = anonymous, photoUrl = host.photoUrl)
             Text(
                 text = stringResource(R.string.room_host_name, host.displayName),
                 style = MaterialTheme.typography.labelMedium,
@@ -129,7 +130,7 @@ internal fun HostRow(host: MemberView?, anonymous: Boolean, preview: List<Member
         }
         Spacer(Modifier.weight(1f))
         ChAvatarStack(
-            people = preview.take(3).map { it.displayName to it.avatarColor },
+            people = preview.take(3).map { StackPerson(it.displayName, it.avatarColor, it.photoUrl) },
             anonymous = anonymous,
             size = 24.dp,
         )

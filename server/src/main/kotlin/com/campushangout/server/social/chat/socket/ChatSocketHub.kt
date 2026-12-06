@@ -28,6 +28,9 @@ class ChatSocketHub(private val jsonMapper: JsonMapper) {
         sessionsByUser[userId]?.removeIf { it.id == sessionId }
     }
 
+    /** The app is open on at least one device (it closes the socket in the background). Online users get no push. */
+    fun isOnline(userId: Long): Boolean = sessionsByUser[userId]?.any { it.isOpen } == true
+
     /**
      * Sends after the current transaction commits, so nobody sees a message that was rolled back.
      * [eventFor] builds the event for one receiver (isMe differs per receiver).

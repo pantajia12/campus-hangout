@@ -15,8 +15,18 @@ data class ReportBody(
 @Serializable
 data class ReportResult(val reportId: Long)
 
-/** What is being reported, with a short label for the sheet ("Message from Mina"). */
-data class ReportTarget(val type: String, val id: Long, val label: String)
+/**
+ * What is being reported, with a short label for the sheet ("Message from Mina").
+ * [userId] and [personName] are set when the person behind it is known (not in anonymous rooms),
+ * so the sheet can offer to block them too.
+ */
+data class ReportTarget(
+    val type: String,
+    val id: Long,
+    val label: String,
+    val userId: Long? = null,
+    val personName: String? = null,
+)
 
 object ReportValues {
     const val TARGET_ROOM = "ROOM"

@@ -5,6 +5,7 @@ import com.campushangout.android.core.network.ApiResult
 import com.campushangout.android.core.network.ServerConfig
 import com.campushangout.android.core.network.normalizeServerUrl
 import com.campushangout.android.data.auth.AuthRepository
+import com.campushangout.android.data.push.PushManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +43,7 @@ class SessionManager(
     private val serverConfig: ServerConfig,
     private val tokenHolder: TokenHolder,
     private val authRepository: AuthRepository,
+    private val pushManager: PushManager,
     private val scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
@@ -76,6 +78,13 @@ class SessionManager(
         }
     }
 
+    /** The in-app guide (three pages) was already shown on this phone. */
+    suspend fun guideDone(): Boolean = store.guideDone()
+
+    fun markGuideDone() {
+        scope.launch { store.saveGuideDone() }
+    }
+
     /** Asks the server again where the user is (after login, profile, student ID, or "Refresh"). */
     suspend fun reload() {
         _state.value = resolve()
@@ -93,6 +102,17 @@ class SessionManager(
 
     fun signOut() {
         scope.launch {
+            // While the token still works: this phone stops getting pushes for the account.
+            pushManager.unregister()
+            clearLocalSession()
+            _state.value = SessionState.SignedOut
+        }
+    }
+
+    /** The account was deleted on the server (with its push tokens): only local data is left to clear. */
+    fun onAccountDeleted() {
+        scope.launch {
+            pushManager.forgetInBackground()
             clearLocalSession()
             _state.value = SessionState.SignedOut
         }
@@ -102,6 +122,7 @@ class SessionManager(
     fun onUnauthorized() {
         if (tokenHolder.token == null) return
         scope.launch {
+            pushManager.forgetInBackground()
             clearLocalSession()
             _state.value = SessionState.Expired
         }

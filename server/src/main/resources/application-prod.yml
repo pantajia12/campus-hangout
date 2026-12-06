@@ -30,6 +30,14 @@ student-verification:
   auto-approve: ${STUDENT_VERIFICATION_AUTO_APPROVE:false}
   storage-directory: ${STUDENT_ID_STORAGE:uploads/student-ids}
 
+profile:
+  photo-directory: ${PROFILE_PHOTO_STORAGE:uploads/profile-photos}
+
+push:
+  fcm:
+    # Firebase service account key file on the VM (secrets/firebase.json, mounted read-only). Empty: pushes are off.
+    credentials: ${FIREBASE_CREDENTIALS:}
+
 logging:
   level:
     root: INFO

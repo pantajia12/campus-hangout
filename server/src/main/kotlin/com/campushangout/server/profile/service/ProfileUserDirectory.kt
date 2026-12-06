@@ -36,6 +36,8 @@ class ProfileUserDirectory(
                 nationality = profile.nationality,
                 major = profile.major,
                 avatarColor = profile.color.toInt(),
+                nickname = profile.nickname,
+                photoUrl = ProfilePhotoUrls.of(profile.userId, profile.photoKey),
             )
         }
     }

@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 // Knocks, friends and recommendations (docs/api/social.md, section 6).
 
-/** A real-name person (knocks and friends never use nicknames). */
+/** A person in Knocks, friends, recommendations and blocks: the nickname if they set one, else the real name. */
 @Serializable
 data class Person(
     val userId: Long,
@@ -12,7 +12,18 @@ data class Person(
     val nationality: String? = null,
     val major: String? = null,
     val avatarColor: Int = 1,
+    val photoUrl: String? = null,
 )
+
+/** Someone I blocked (docs/api/social.md, section 8). */
+@Serializable
+data class BlockedUser(
+    val user: Person,
+    val blockedAt: String? = null,
+)
+
+@Serializable
+data class BlockBody(val userId: Long)
 
 @Serializable
 data class Knock(
@@ -61,4 +72,5 @@ object FriendValues {
     const val ERROR_ALREADY_FRIENDS = "KNOCK_ALREADY_FRIENDS"
     const val ERROR_NOT_FOUND = "KNOCK_NOT_FOUND"
     const val ERROR_TARGET_NOT_FOUND = "KNOCK_TARGET_NOT_FOUND"
+    const val ERROR_BLOCK_SELF = "BLOCK_SELF"
 }

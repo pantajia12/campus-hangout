@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +48,8 @@ import com.campushangout.android.core.model.FriendValues
 import com.campushangout.android.core.model.Knock
 import com.campushangout.android.core.model.Person
 import com.campushangout.android.core.model.Recommendation
+import com.campushangout.android.core.model.ReportTarget
+import com.campushangout.android.core.model.ReportValues
 import com.campushangout.android.core.ui.asString
 import com.campushangout.android.core.ui.chatLocalDateTime
 import com.campushangout.android.core.ui.countryName
@@ -69,6 +72,7 @@ import com.campushangout.android.designsystem.component.ChTopAppBar
 import com.campushangout.android.designsystem.component.clearFocusOnTap
 import com.campushangout.android.designsystem.theme.ChTheme
 import com.campushangout.android.designsystem.theme.Spacing
+import com.campushangout.android.feature.report.ReportSheet
 import com.campushangout.android.ui.LocalAppContainer
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -88,8 +92,17 @@ fun FriendsScreen(
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var reportTarget by remember { mutableStateOf<ReportTarget?>(null) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
+    // A Knock notification was tapped: show the Knocks tab.
+    val knocksRequested by container.deepLinks.knocksTab.collectAsStateWithLifecycle()
+    LaunchedEffect(knocksRequested) {
+        if (knocksRequested) {
+            viewModel.selectTab(FriendsTab.KNOCKS)
+            container.deepLinks.knocksTabShown()
+        }
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -127,10 +140,36 @@ fun FriendsScreen(
                 when (state.tab) {
                     FriendsTab.RECOMMENDED -> recommendedTab(state, onKnock = viewModel::openKnock, onExplore = onExplore)
                     FriendsTab.FRIENDS -> friendsTab(state.friends, onOpenChat = onOpenChat, onFind = { viewModel.selectTab(FriendsTab.RECOMMENDED) })
-                    FriendsTab.KNOCKS -> knocksTab(state, onAccept = viewModel::accept, onDecline = viewModel::decline, onCancel = viewModel::cancel)
+                    FriendsTab.KNOCKS -> knocksTab(
+                        state,
+                        onAccept = viewModel::accept,
+                        onDecline = viewModel::decline,
+                        onCancel = viewModel::cancel,
+                        onReport = { person ->
+                            reportTarget = ReportTarget(
+                                type = ReportValues.TARGET_USER,
+                                id = person.userId,
+                                label = person.displayName,
+                                userId = person.userId,
+                                personName = person.displayName,
+                            )
+                        },
+                    )
                 }
             }
         }
+    }
+
+    reportTarget?.let { target ->
+        ReportSheet(
+            target = target,
+            onDone = { text ->
+                reportTarget = null
+                showMessage(text)
+            },
+            onDismiss = { reportTarget = null },
+            onBlocked = { viewModel.load() },
+        )
     }
 
     val target = state.knockTarget
@@ -207,6 +246,7 @@ private fun LazyListScope.knocksTab(
     onAccept: (Knock) -> Unit,
     onDecline: (Knock) -> Unit,
     onCancel: (Knock) -> Unit,
+    onReport: (Person) -> Unit,
 ) {
     if (state.received.isEmpty() && state.sent.isEmpty()) {
         item {
@@ -239,6 +279,15 @@ private fun LazyListScope.knocksTab(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                // A Knock from someone unwanted: report it, and block them from the same sheet.
+                ChButton(
+                    text = stringResource(R.string.knock_report),
+                    onClick = { onReport(knock.from) },
+                    style = ChButtonStyle.Text,
+                    size = ChButtonSize.Small,
+                    enabled = knock.id !in state.busy,
+                    fillWidth = false,
+                )
             }
         }
     }
@@ -332,7 +381,7 @@ private fun KnockCard(
 @Composable
 private fun PersonLine(person: Person, modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        ChAvatar(name = person.displayName, colorIndex = person.avatarColor, size = 44.dp)
+        ChAvatar(name = person.displayName, colorIndex = person.avatarColor, size = 44.dp, photoUrl = person.photoUrl)
         Spacer(Modifier.width(Spacing.md))
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
             Text(text = person.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -25,6 +25,22 @@ else
   echo "STUDENT_VERIFICATION_AUTO_APPROVE=$AUTO_APPROVE" >> .env
 fi
 
+# Push notifications: a Firebase service account key uploaded next to this script moves into secrets/.
+# The server runs as a non-root user inside the container, so the file must be readable (one-user VM).
+mkdir -p secrets
+chmod 755 secrets
+if [ -f firebase.json ]; then
+  mv -f firebase.json secrets/firebase.json
+fi
+sed -i '/^FIREBASE_CREDENTIALS=/d' .env
+if [ -f secrets/firebase.json ]; then
+  chmod 644 secrets/firebase.json
+  echo "FIREBASE_CREDENTIALS=/app/secrets/firebase.json" >> .env
+  echo "Push notifications: on"
+else
+  echo "Push notifications: off (no Firebase key)"
+fi
+
 sudo docker compose up -d --build --remove-orphans
 
 echo "Waiting for the server to start (Flyway migrations run on the first start)..."

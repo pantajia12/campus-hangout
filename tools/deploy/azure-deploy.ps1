@@ -33,6 +33,8 @@ param(
     [ValidateSet("true", "false")]
     [string]$AutoApprove = "true",
     [string]$AdminEmail = "",
+    # Firebase service account key for push notifications (kept outside the project, never committed).
+    [string]$FirebaseKey = "",
     [switch]$SkipBuild
 )
 
@@ -538,6 +540,14 @@ function Send-Release([string]$Fqdn, [string]$Jar) {
         [System.IO.File]::WriteAllText((Join-Path $stage $name), $text, (New-Object System.Text.UTF8Encoding $false))
     }
     Copy-Item -LiteralPath $Jar -Destination (Join-Path $stage "app.jar")
+    # Push notifications: the key goes to the VM only (deploy.sh moves it into secrets/).
+    $key = if ($FirebaseKey) { $FirebaseKey } else { Join-Path $StateDir "firebase-service-account.json" }
+    if (Test-Path -LiteralPath $key) {
+        Copy-Item -LiteralPath $key -Destination (Join-Path $stage "firebase.json")
+        Write-Info "Firebase key found: push notifications will be on ($key)"
+    } else {
+        Write-Info "No Firebase key at $key : push notifications stay off (everything else works)."
+    }
     $files = @(Get-ChildItem $stage | ForEach-Object { $_.FullName })
     $sshArgs = Get-SshArgs $Fqdn
     $target = $sshArgs[-1] + ":$RemoteDir/"

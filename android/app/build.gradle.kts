@@ -9,6 +9,14 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Push notifications need the Firebase project file (not committed: each developer downloads it from the
+// Firebase console into android/app/). Without it the app builds and runs the same, just without pushes.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+} else {
+    logger.lifecycle("google-services.json not found in android/app: building without push notifications.")
+}
+
 // Server address used when the app starts for the first time (it can be changed inside the app).
 // Default: the PC that runs the emulator. Override in android/local.properties, e.g.
 //   campus.apiBaseUrl=http://192.168.0.12:8080/
@@ -94,6 +102,10 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.androidx.datastore.preferences)
+
+    // Push notifications (always compiled in; only active when google-services.json was present at build time)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
 

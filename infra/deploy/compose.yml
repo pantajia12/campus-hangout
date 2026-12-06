@@ -35,10 +35,13 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?run deploy.sh to create .env}
       STUDENT_VERIFICATION_AUTO_APPROVE: ${STUDENT_VERIFICATION_AUTO_APPROVE:-true}
+      # Firebase key for push notifications (deploy.sh sets it when secrets/firebase.json exists).
+      FIREBASE_CREDENTIALS: ${FIREBASE_CREDENTIALS:-}
       TZ: UTC
       JAVA_TOOL_OPTIONS: "-Xmx320m -Xss512k -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
     volumes:
       - uploads:/app/uploads
+      - ./secrets:/app/secrets:ro
     # Only on the VM itself (for deploy.sh checks); the outside world comes in through Caddy.
     ports:
       - "127.0.0.1:8080:8080"

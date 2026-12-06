@@ -17,3 +17,6 @@ jwt:
 student-verification:
   auto-approve: true
   storage-directory: build/test-uploads/student-ids
+
+profile:
+  photo-directory: build/test-uploads/profile-photos

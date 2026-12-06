@@ -59,5 +59,7 @@ class ProfileMatchDirectory(
         nationality = nationality,
         major = major,
         avatarColor = color.toInt(),
+        nickname = nickname,
+        photoUrl = ProfilePhotoUrls.of(userId, photoKey),
     )
 }

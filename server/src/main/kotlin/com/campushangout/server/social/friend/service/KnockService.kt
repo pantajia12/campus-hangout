@@ -3,24 +3,28 @@ package com.campushangout.server.social.friend.service
 import com.campushangout.server.common.error.BusinessException
 import com.campushangout.server.contract.user.UserDirectory
 import com.campushangout.server.contract.user.UserSummary
+import com.campushangout.server.social.block.service.Blocks
 import com.campushangout.server.social.chat.dto.SocketEvent
 import com.campushangout.server.social.chat.socket.ChatSocketHub
 import com.campushangout.server.social.common.SocialErrorCode
 import com.campushangout.server.social.friend.FriendRules
 import com.campushangout.server.social.friend.dto.AcceptKnockResponse
 import com.campushangout.server.social.friend.dto.KnockResponse
+import com.campushangout.server.social.friend.dto.PersonResponse
 import com.campushangout.server.social.friend.entity.Friendship
 import com.campushangout.server.social.friend.entity.Knock
 import com.campushangout.server.social.friend.entity.KnockStatus
 import com.campushangout.server.social.friend.repository.FriendshipRepository
 import com.campushangout.server.social.friend.repository.KnockRepository
+import com.campushangout.server.social.notification.service.PushMessage
+import com.campushangout.server.social.notification.service.PushNotifier
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 
-/** Knocks: send, list, accept (friends + 1:1 chat), decline, cancel. Knocks always use real names. */
+/** Knocks: send, list, accept (friends + 1:1 chat), decline, cancel. People show their nickname (else the real name). */
 @Service
 @Transactional
 class KnockService(
@@ -30,12 +34,17 @@ class KnockService(
     private val userDirectory: UserDirectory,
     private val hub: ChatSocketHub,
     private val clock: Clock,
+    private val blocks: Blocks,
+    private val push: PushNotifier,
 ) {
 
     fun send(userId: Long, toUserId: Long, message: String): KnockResponse {
         if (toUserId == userId) throw BusinessException(SocialErrorCode.KNOCK_SELF)
         val users = userDirectory.getSummaries(listOf(userId, toUserId))
-        if (users[toUserId] == null) throw BusinessException(SocialErrorCode.KNOCK_TARGET_NOT_FOUND)
+        // Blocked either way looks like "no such user", so a block is never revealed.
+        if (users[toUserId] == null || blocks.between(userId, toUserId)) {
+            throw BusinessException(SocialErrorCode.KNOCK_TARGET_NOT_FOUND)
+        }
         if (friendshipOf(userId, toUserId) != null) throw BusinessException(SocialErrorCode.KNOCK_ALREADY_FRIENDS)
         if (knockRepository.existsByPendingPair(Knock.pairKey(userId, toUserId))) {
             throw BusinessException(SocialErrorCode.KNOCK_ALREADY_PENDING)
@@ -50,6 +59,10 @@ class KnockService(
         }
         val knockId = knock.knockId!!
         hub.publishAfterCommit(listOf(toUserId)) { SocketEvent(SocketEvent.KNOCK_RECEIVED, knockId = knockId) }
+        push.notifyAfterCommit(
+            listOf(toUserId),
+            PushMessage.knockReceived(knockId = knockId, from = users[userId]?.publicName().orEmpty(), text = knock.message),
+        )
         return view(knock, users)
     }
 
@@ -62,8 +75,10 @@ class KnockService(
         } else {
             knockRepository.findAllByToUserIdAndStatusOrderByKnockIdDesc(userId, KnockStatus.PENDING, page)
         }
-        val users = userDirectory.getSummaries(knocks.flatMap { listOf(it.fromUserId, it.toUserId) })
-        return knocks.map { view(it, users) }
+        val hidden = blocks.eitherWay(userId)
+        val visible = knocks.filter { it.fromUserId !in hidden && it.toUserId !in hidden }
+        val users = userDirectory.getSummaries(visible.flatMap { listOf(it.fromUserId, it.toUserId) })
+        return visible.map { view(it, users) }
     }
 
     /** Receiver only. Both become friends and get a 1:1 chat that starts with the knock message. */
@@ -81,6 +96,8 @@ class KnockService(
         hub.publishAfterCommit(listOf(knock.fromUserId)) {
             SocketEvent(SocketEvent.KNOCK_ACCEPTED, roomId = roomId, knockId = knockId)
         }
+        val accepter = userDirectory.getSummary(userId)?.publicName().orEmpty()
+        push.notifyAfterCommit(listOf(knock.fromUserId), PushMessage.knockAccepted(roomId = roomId, by = accepter))
         return AcceptKnockResponse(roomId)
     }
 
@@ -109,19 +126,15 @@ class KnockService(
 
     private fun view(knock: Knock, users: Map<Long, UserSummary>) = KnockResponse(
         id = knock.knockId!!,
-        from = users[knock.fromUserId] ?: unknown(knock.fromUserId),
-        to = users[knock.toUserId] ?: unknown(knock.toUserId),
+        from = users[knock.fromUserId]?.let(PersonResponse::from) ?: PersonResponse.unknown(knock.fromUserId),
+        to = users[knock.toUserId]?.let(PersonResponse::from) ?: PersonResponse.unknown(knock.toUserId),
         message = knock.message,
         status = knock.status,
         roomId = knock.roomId,
         createdAt = knock.createdAt,
     )
 
-    /** A user who is no longer visible (not approved, no profile) still gets a row instead of breaking the list. */
-    private fun unknown(userId: Long) = UserSummary(userId = userId, displayName = UNKNOWN_NAME, nationality = null, major = null, avatarColor = 1)
-
     private companion object {
         const val BOX_SENT = "sent"
-        const val UNKNOWN_NAME = "Unknown"
     }
 }

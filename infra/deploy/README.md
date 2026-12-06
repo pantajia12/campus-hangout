@@ -24,6 +24,7 @@ It checks first and is safe to run again:
 2. Signs in to Azure (browser), picks the Azure for Students subscription, creates the resource group `campus-hangout-rg` and the VM `campus-hangout-vm` with a DNS name such as `campus-hangout-1a2b3c.koreacentral.cloudapp.azure.com`. Student subscriptions allow only some regions, so it tries Korea Central first and then others.
 3. Builds `server` with `gradlew bootJar`, uploads the jar and the files in this folder to `/opt/campus-hangout`.
 4. Runs `deploy.sh` on the VM. On the first run it writes `.env` with random secrets (database password, JWT secret). They exist only on the VM.
+   If `%LOCALAPPDATA%\CampusHangout\firebase-service-account.json` exists (or `-FirebaseKey <path>` is given), it is uploaded too and push notifications are turned on; see [push notifications](../../docs/guides/push-notifications.md). Without it everything else works.
 5. Checks `https://<name>/api/v1/ping` from the PC.
 
 What was created is saved in `%LOCALAPPDATA%\CampusHangout\azure.json`.
@@ -37,6 +38,7 @@ What was created is saved in `%LOCALAPPDATA%\CampusHangout\azure.json`.
 | Stop the VM to save credit (data stays) | `-Action stop`, later `-Action start` |
 | Make an account admin (after the admin feature is merged) | `-Action make-admin -AdminEmail someone@cau.ac.kr` |
 | Review student IDs by an admin instead of approving them right away | `-AutoApprove false` |
+| Use a Firebase key from another place (push notifications) | `-FirebaseKey C:\path\to\key.json` |
 | Delete everything (asks first, cannot be undone) | `-Action remove` |
 
 ## After deploying

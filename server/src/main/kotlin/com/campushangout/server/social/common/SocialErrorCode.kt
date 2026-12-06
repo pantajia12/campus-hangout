@@ -34,6 +34,8 @@ enum class SocialErrorCode(
     REPORT_TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "Nothing to report here, or you cannot see it."),
     REPORT_DUPLICATE(HttpStatus.CONFLICT, "You already reported this."),
     REPORT_SELF(HttpStatus.BAD_REQUEST, "You cannot report yourself."),
+    BLOCK_SELF(HttpStatus.BAD_REQUEST, "You cannot block yourself."),
+    BLOCK_TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "No such user."),
     ;
 
     override val code: String get() = name

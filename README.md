@@ -31,19 +31,22 @@ Deadline: December 10, 2026. Dates and owners are in the [Team Guide](docs/team/
 | 5 | Friend recommendations | Done | Done |
 | 6 | Reports | Done | Done |
 | 7 | Deployment (Azure VM, HTTPS), demo data, `v1.0.0` | Done | Done |
+| 8 | Store readiness: terms and privacy consent at sign-up, account deletion, blocking, nickname and profile photo, push notifications | Done | Done |
 
-Cut for this deadline (unless everything else is done): push notifications, room tags, photo messages, blocking, email verification, password reset.
+Cut for this deadline (unless everything else is done): room tags, photo messages, email verification, password reset.
 
 ## Features
 
-- Sign-up with a student ID photo, reviewed before the account can be used
-- Profile with nationality, major, languages and interests
+- Sign-up with a student ID photo, reviewed before the account can be used; the password is typed twice and the terms, privacy policy and age (14 or older) are agreed to first
+- Profile with nationality, major, languages and interests, plus an optional nickname and photo (real-name rooms always show the verified name; anonymous rooms never show photos)
 - Meetup rooms by category with date, time, place and capacity; real-name or anonymous (nickname) rooms; join right away or after host approval
 - Real-time group chat with unread counts, day dividers and older messages on scroll
 - Korean and English, following the phone's language
 - Knocks: a friend request with a short message; accepting it makes you friends and opens a 1:1 chat that starts with that message
 - Friend recommendations scored by shared interests, shared languages and a different nationality
-- Reports of a hangout, a chat message or a user
+- Reports of a hangout, a chat message or a user, and blocking (no more Knocks or messages from that person)
+- Push notifications for new messages and Knocks while the app is closed (Firebase, optional)
+- Account deletion in the app and on the web
 - Runs in the cloud: one Azure VM with Docker Compose (PostgreSQL, server, Caddy for HTTPS)
 
 ## Tech stack
@@ -111,6 +114,7 @@ App: open `android/` in Android Studio and press Run. The emulator reaches the s
 - [Local testing before a push](docs/guides/local-testing.md) (Korean)
 - [Azure for Students setup](docs/guides/azure-for-students-setup.md) (Korean)
 - [Cloud deployment](infra/deploy/README.md)
+- [Push notifications setup (Firebase)](docs/guides/push-notifications.md)
 - [Demo script](docs/guides/demo.md) (Korean)
 
 ---
@@ -137,8 +141,9 @@ App: open `android/` in Android Studio and press Run. The emulator reaches the s
 | 5 | 친구 추천 | 완료 | 완료 |
 | 6 | 신고 | 완료 | 완료 |
 | 7 | 배포 (Azure VM, HTTPS), 시연 데이터, `v1.0.0` | 완료 | 완료 |
+| 8 | 스토어 준비: 가입 시 약관, 개인정보 동의, 회원 탈퇴, 차단, 닉네임과 프로필 사진, 푸시 알림 | 완료 | 완료 |
 
-이번 마감에서 빼는 것(다른 것이 모두 끝나면 다시 검토): 푸시 알림, 방 태그, 사진 메시지, 차단, 이메일 인증, 비밀번호 찾기.
+이번 마감에서 빼는 것(다른 것이 모두 끝나면 다시 검토): 방 태그, 사진 메시지, 이메일 인증, 비밀번호 찾기.
 
 ### 로컬에서 실행
 

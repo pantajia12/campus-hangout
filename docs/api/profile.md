@@ -18,6 +18,9 @@ Campus Hangout 백엔드의 사용자 프로필 및 언어·관심사 관련 기
 | PATCH | `/api/v1/users/me/profile` | 프로필 수정 | JWT + 학생증 승인 |
 | GET | `/api/v1/languages` | 언어 목록 조회 | 불필요 |
 | GET | `/api/v1/interests` | 관심사 목록 조회 | 불필요 |
+| POST | `/api/v1/users/me/profile/photo` | Upload profile photo (multipart `file`) | JWT + 학생증 승인 |
+| DELETE | `/api/v1/users/me/profile/photo` | Remove profile photo | JWT + 학생증 승인 |
+| GET | `/api/v1/users/{userId}/photo` | Someone's photo (the `photoUrl` in responses) | JWT + 학생증 승인 |
 
 ## 2. 주요 구현 사항
 
@@ -31,13 +34,21 @@ Campus Hangout 백엔드의 사용자 프로필 및 언어·관심사 관련 기
 
 ### 2.2 프로필 수정
 
-- 수정 가능 항목: `bio`, `color`, `interestIds`
+- 수정 가능 항목: `bio`, `color`, `interestIds`, `nickname`
 - 학생증 승인 사용자(`verified = true`)만 수정 가능
 - PATCH 방식으로 전달된 필드만 수정
 - `bio: null` → 자기소개 삭제
 - `interestIds: []` → 관심사 전체 해제
 - 이름·국적·전공·언어 수정 불가
 - 색상 범위(1~4) 및 관심사 ID 검증
+
+### 2.2.1 Nickname and photo (added in release/v1.0)
+
+- `nickname`: 2-20 characters after trimming, no control characters; `null` or `""` removes it (`PROFILE_INVALID_NICKNAME` otherwise). The verified `name` never changes.
+- Where each name is shown: docs/api/social.md, "Which name is shown where" (real-name rooms always use `name`; Knocks, friends and 1:1 chats use the nickname when set; anonymous rooms use only room nicknames).
+- Photo: JPEG or PNG (checked by the file's first bytes), up to 5 MB (`PROFILE_PHOTO_INVALID`, `PROFILE_PHOTO_TOO_LARGE`). The app shrinks photos to 720 px JPEG first. Stored under `profile.photo-directory` (prod: `uploads/profile-photos`, in the `uploads` volume) with a random key; the old file is deleted after the commit.
+- Responses (`GET /users/me`, `PATCH`, photo upload/remove) carry `profile.nickname` and `profile.photoUrl` (`/api/v1/users/{id}/photo?v=<first 8 characters of the key>`).
+- `GET /api/v1/users/{userId}/photo` answers `PROFILE_PHOTO_NOT_FOUND` (404) when there is no photo or the user is not approved. `Cache-Control: private, max-age=30 days`; the `?v=` part changes with each new photo.
 
 ### 2.3 언어 및 관심사
 
@@ -68,6 +79,10 @@ Campus Hangout 백엔드의 사용자 프로필 및 언어·관심사 관련 기
 | `PROFILE_INVALID_COLOR` | 400 | 잘못된 색상 값 |
 | `PROFILE_INVALID_INTEREST_IDS` | 400 | 잘못된 관심사 ID 배열 형식 |
 | `PROFILE_INVALID_INTEREST` | 400 | 존재하지 않는 관심사 ID |
+| `PROFILE_INVALID_NICKNAME` | 400 | Nickname too short/long or with control characters |
+| `PROFILE_PHOTO_INVALID` | 400 | Not a JPEG or PNG |
+| `PROFILE_PHOTO_TOO_LARGE` | 400 | Photo over 5 MB |
+| `PROFILE_PHOTO_NOT_FOUND` | 404 | No photo, or the user is not approved |
 | `VERIFY_NOT_APPROVED` | 403 | 학생증 미승인 |
 | `UNAUTHORIZED` | 401 | JWT 누락 또는 인증 실패 |
 | `INVALID_INPUT` | 400 | 요청 데이터 유효성 검사 실패 |

@@ -36,7 +36,7 @@ function Get-Ids($Table, [string[]]$Names) {
 
 # Signs up (or logs in again), creates the profile and gets the student ID approved.
 function Initialize-DemoUser($Spec) {
-    $signup = Invoke-Api -Method POST -Path $paths.Signup -Body @{ email = $Spec.Email; password = $Password } -Expect 201 -Title "Sign up $($Spec.Name)"
+    $signup = Invoke-Api -Method POST -Path $paths.Signup -Body (New-SignupBody $Spec.Email $Password) -Expect 201 -Title "Sign up $($Spec.Name)"
     $login = Invoke-Api -Method POST -Path $paths.Login -Body @{ email = $Spec.Email; password = $Password } -Expect 200 -Title "Log in $($Spec.Name)"
     if (-not $login -or -not $login.data.accessToken) {
         Stop-Dev "Could not log in $($Spec.Email). If this account was made earlier with another password, run with -Password."

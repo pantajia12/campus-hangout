@@ -23,6 +23,8 @@ data class ChatMessage(
 data class MessagePage(
     val items: List<ChatMessage>,
     val hasNext: Boolean = false,
+    /** First page only: my read marker before this page was loaded (the server then moves it). */
+    val lastReadMessageId: Long? = null,
 )
 
 /** One row of My chats. */
@@ -37,6 +39,8 @@ data class ChatSummary(
     val status: String = RoomValues.STATUS_OPEN,
     val lastMessage: ChatMessage? = null,
     val unreadCount: Int = 0,
+    /** The friend's photo in a 1:1 chat. */
+    val photoUrl: String? = null,
 )
 
 @Serializable

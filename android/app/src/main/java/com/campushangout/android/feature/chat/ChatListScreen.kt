@@ -161,7 +161,7 @@ private fun ChatRow(chat: ChatSummary, today: LocalDate, onClick: () -> Unit) {
             .padding(horizontal = Spacing.screen, vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ChAvatar(name = chat.title, colorIndex = chat.avatarColor, size = 48.dp)
+        ChAvatar(name = chat.title, colorIndex = chat.avatarColor, size = 48.dp, photoUrl = chat.photoUrl)
         Spacer(Modifier.width(Spacing.md))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

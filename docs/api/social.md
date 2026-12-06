@@ -1,4 +1,4 @@
-# Social API: rooms, chat, knocks, friends, reports
+# Social API: rooms, chat, knocks, friends, reports, blocks, push
 
 Owner: Yechan (@pantajia12). Read [`conventions.md`](conventions.md) first (envelope, errors, auth, time, paging).
 
@@ -13,6 +13,8 @@ Status of each part: **spec** = agreed shape, not implemented yet / **done** = i
 | 5. Real-time events (WebSocket) | spec |
 | 6. Knocks & friends | spec |
 | 7. Reports | spec |
+| 8. Blocks | done (release/v1.0) |
+| 9. Push notifications | done (release/v1.0) |
 
 All endpoints require `Authorization: Bearer <token>` of an **approved** user.
 
@@ -32,11 +34,25 @@ data class Category(
 @Serializable
 data class UserSummary(
     val userId: Long,
-    val displayName: String,   // verified real name
+    val displayName: String,   // verified real name in real-name rooms; elsewhere the nickname if set (see below)
     val nationality: String?,  // ISO 3166-1 alpha-2, e.g. "KR"
     val major: String?,
     val avatarColor: Int,      // 1..4, mapped to a theme color in the app
+    val photoUrl: String?,     // server-relative, e.g. "/api/v1/users/7/photo?v=1a2b3c4d"; null without a photo
 )
+```
+
+**Which name is shown where** (nickname: profile.md, `PATCH /users/me/profile`):
+
+| Place | Name | Photo |
+|---|---|---|
+| Real-name meetup rooms (members, host, messages) | verified real name | yes |
+| Anonymous meetup rooms | the room nickname only | never |
+| Knocks, friends, recommendations, blocks, 1:1 chats | nickname if set, else real name | yes |
+
+`photoUrl` is fetched with the token like any API call (`GET`, `Cache-Control: private`). The `?v=` part changes when the photo changes, so apps can cache by URL.
+
+```kotlin
 
 @Serializable
 data class RoomSummary(
@@ -207,10 +223,11 @@ data class MemberView(
     val avatarColor: Int,     // anonymous rooms: derived from memberId
     val role: String,         // "HOST" | "MEMBER"
     val isMe: Boolean,
+    val photoUrl: String?,    // real-name rooms and 1:1 chats only; always null in anonymous rooms
 )
 ```
 
-**Privacy rule for anonymous rooms:** responses never contain another person's `userId`, real name or profile. Only `memberId` + nickname.
+**Privacy rule for anonymous rooms:** responses never contain another person's `userId`, real name, photo or profile. Only `memberId` + nickname.
 
 ### `POST /api/v1/rooms/{roomId}/join`
 
@@ -283,7 +300,11 @@ System messages carry an event code instead of a sentence so the app can show it
 
 ### `GET /api/v1/rooms/{roomId}/messages?before=&size=`: History (members only)
 
-Newest first, before-ID paging (see conventions). Response: `{ "items": [Message], "hasNext": true }`.
+Newest first, before-ID paging (see conventions). Response: `{ "items": [Message], "hasNext": true, "lastReadMessageId": 1200 }`.
+
+`lastReadMessageId` is only on the first page (no `before`): my read marker **before** this request, so the app can draw a "Read up to here" line above the first unread message. `null` when I had read nothing yet. Loading the first page moves my marker to the newest message.
+
+Messages written by people I blocked (section 8) are left out.
 
 ### `POST /api/v1/rooms/{roomId}/messages`: Send -> `201`
 
@@ -291,7 +312,7 @@ Body: `{ "content": "See you at 6!" }` (1-1000 characters after trimming). Respo
 
 ### `POST /api/v1/rooms/{roomId}/read`: Mark as read -> `200`
 
-Body: `{ "lastReadMessageId": 1234 }`. Call when the chat screen shows the newest message.
+Body: `{ "lastReadMessageId": 1234 }`. Call when the chat screen shows the newest message. The marker never moves backwards.
 
 ### `GET /api/v1/me/chats`: My chats
 
@@ -309,8 +330,11 @@ data class ChatSummary(
     val status: String,              // room status (OPEN / FULL / ENDED / CANCELED)
     val lastMessage: Message?,
     val unreadCount: Int,
+    val photoUrl: String?,           // DIRECT only: the friend's photo
 )
 ```
+
+`unreadCount` counts only `TEXT` messages written by **other** people after my read marker: my own messages, system lines ("Mina joined") and messages from people I blocked are never unread. The app shows the total on the Chats tab.
 
 ### Errors
 
@@ -357,7 +381,7 @@ Sent today: `MESSAGE_CREATED`, `ROOM_UPDATED`, `JOIN_REQUEST_CREATED` (to the ho
 
 ## 6. Knocks & friends
 
-A **knock** is a friend request with a short message (Figma "Send a friendly Knock"). Accepting it makes both users friends and opens a 1:1 chat. Knocks always use real names.
+A **knock** is a friend request with a short message (Figma "Send a friendly Knock"). Accepting it makes both users friends and opens a 1:1 chat. Knocks, friends and recommendations show the nickname when one is set (see "Which name is shown where").
 
 ```kotlin
 @Serializable
@@ -374,7 +398,7 @@ data class Knock(
 
 ### `POST /api/v1/knocks` -> `201`
 
-Body: `{ "toUserId": 42, "message": "Hi! I saw you like hiking too" }` (1-200 characters). Response: `Knock`. The receiver gets a `KNOCK_RECEIVED` event.
+Body: `{ "toUserId": 42, "message": "Hi! I saw you like hiking too" }` (1-200 characters). Response: `Knock`. The receiver gets a `KNOCK_RECEIVED` event (or a push, section 9). A block in either direction answers `KNOCK_TARGET_NOT_FOUND`, so a block is never revealed.
 
 ### `GET /api/v1/knocks?box=received|sent`
 
@@ -403,7 +427,7 @@ Lists (knocks, friends) return at most 100 rows for now.
 
 ### `GET /api/v1/friends/recommendations?size=20`: Find friends -> Recommended
 
-People I am not friends with and have no pending knock with, best match first. `size` is 1..50 (default 20). Empty if I have no profile yet.
+People I am not friends with, have no pending knock with and have no block with (either direction), best match first. `size` is 1..50 (default 20). Empty if I have no profile yet.
 
 The profile area gives the languages and interests of approved users through `contract/user/MatchProfileDirectory`; the social area scores them with our own algorithm (`FriendRecommender`), a number from 0 to 1:
 
@@ -459,3 +483,65 @@ The server also stores who the report is about (`reported_user_id`: the message 
 In the app: tap a person's name or avatar next to their message, use the room menu of a hangout, or the menu of a 1:1 chat.
 
 Admin review of reports is out of scope for the deadline (see Team Guide section 3).
+
+---
+
+## 8. Blocks
+
+Blocking someone (Google Play asks for this in apps with chat):
+
+- ends the friendship and closes the 1:1 chat for both (both leave it),
+- closes a pending Knock between the two,
+- stops Knocks in both directions (`KNOCK_TARGET_NOT_FOUND`, the same answer as for a missing user),
+- removes each other from recommendations,
+- hides the blocked person's messages from me in group rooms (history, live events and pushes) and keeps them out of my unread count.
+
+The blocked person is not told. Meetup rooms are not changed: both can still be members of the same hangout.
+
+### `GET /api/v1/blocks`
+
+People I blocked, newest first: `[ { "user": UserSummary, "blockedAt": "2026-12-06T10:00:00Z" } ]`.
+
+### `POST /api/v1/blocks` -> `201`
+
+Body: `{ "userId": 42 }`. Response: the blocked `UserSummary`. Blocking someone twice is fine (same answer).
+
+### `DELETE /api/v1/blocks/{userId}` -> `200`
+
+Unblock. Friendship and the old 1:1 chat do not come back; either side can Knock again.
+
+| Code | HTTP | When |
+|---|---|---|
+| `BLOCK_SELF` | 400 | blocking yourself |
+| `BLOCK_TARGET_NOT_FOUND` | 404 | no such approved user |
+
+In the app: the 1:1 chat menu ("Block"), the report sheet ("Also block", for messages in real-name rooms, 1:1 chats and received Knocks), and My campus -> Blocked people (unblock).
+
+---
+
+## 9. Push notifications
+
+Firebase Cloud Messaging, only while the app is not open: a user with an open WebSocket (section 5) gets no push, since the app already shows the event.
+
+### `PUT /api/v1/me/devices` -> `200`
+
+Body: `{ "token": "<FCM registration token>" }`. Called after login (and whenever Firebase gives the phone a new token). The same token moves to the account that registers it last.
+
+### `DELETE /api/v1/me/devices` -> `200`
+
+Body: `{ "token": "..." }`. Called on logout, before the access token is dropped. Deleting the account removes all of its tokens.
+
+### What a push contains
+
+Data-only messages (no `notification` block), so the app builds the text in the phone's language and skips a chat that is on screen:
+
+| `type` | Other keys | App shows |
+|---|---|---|
+| `MESSAGE` | `roomId`, `title` (room title, or the friend's name in a 1:1 chat), `sender` (group rooms only), `text` (up to 120 characters) | the chat; tap opens it |
+| `KNOCK_RECEIVED` | `knockId`, `name`, `text` | "Mina knocked on you"; tap opens Friends -> Knocks |
+| `KNOCK_ACCEPTED` | `roomId`, `name` | "Mina accepted your Knock"; tap opens the new chat |
+
+Names follow the same rules as everywhere else: real names in real-name rooms, room nicknames in anonymous rooms, the nickname (if set) for Knocks and 1:1 chats.
+
+Server setup: a Firebase service account key file, path in `push.fcm.credentials` (env `FIREBASE_CREDENTIALS`). Without it pushes are off and everything else works. Tokens that Firebase reports as no longer registered are deleted.
+

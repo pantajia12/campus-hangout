@@ -28,6 +28,10 @@ captures/
 # Secrets / environment
 .env
 
+# Firebase (push notifications): the app config and the server key stay on each PC / the VM
+google-services.json
+firebase-service-account*.json
+
 # Local runtime data
 infra/data/
 server/uploads/

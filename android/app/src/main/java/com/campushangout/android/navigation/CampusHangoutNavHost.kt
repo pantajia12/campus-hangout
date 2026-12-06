@@ -16,6 +16,10 @@ import com.campushangout.android.feature.friends.FriendsScreen
 import com.campushangout.android.feature.home.HomeActions
 import com.campushangout.android.feature.home.HomeScreen
 import com.campushangout.android.feature.home.SearchScreen
+import com.campushangout.android.feature.legal.LegalDocument
+import com.campushangout.android.feature.legal.LegalDocumentScreen
+import com.campushangout.android.feature.my.BlockedUsersScreen
+import com.campushangout.android.feature.my.DeleteAccountScreen
 import com.campushangout.android.feature.my.EditProfileScreen
 import com.campushangout.android.feature.my.HelpScreen
 import com.campushangout.android.feature.my.MyActions
@@ -67,6 +71,9 @@ fun CampusHangoutNavHost(
                     editProfile = { navController.navigate(EditProfileRoute) },
                     myRooms = { navController.navigate(MyRoomsRoute) },
                     help = { navController.navigate(HelpRoute) },
+                    blockedUsers = { navController.navigate(BlockedUsersRoute) },
+                    document = { navController.navigate(LegalRoute(it.name)) },
+                    deleteAccount = { navController.navigate(DeleteAccountRoute) },
                 ),
             )
         }
@@ -156,6 +163,11 @@ fun CampusHangoutNavHost(
             )
         }
         composable<HelpRoute> { HelpScreen(onBack = back) }
+        composable<BlockedUsersRoute> { BlockedUsersScreen(onBack = back, showMessage = showMessage) }
+        composable<DeleteAccountRoute> { DeleteAccountScreen(onBack = back) }
+        composable<LegalRoute> { entry ->
+            LegalDocumentScreen(document = LegalDocument.valueOf(entry.toRoute<LegalRoute>().document), onBack = back)
+        }
         composable<EditProfileRoute> {
             EditProfileScreen(
                 me = me,

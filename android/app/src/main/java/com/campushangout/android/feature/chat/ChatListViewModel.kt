@@ -50,6 +50,8 @@ class ChatListViewModel(
         viewModelScope.launch {
             socket.connected.collect { connected -> if (connected && !_state.value.loading) loadSoon() }
         }
+        // A chat closed right before this list came back sends its read marker a moment later.
+        viewModelScope.launch { chats.reads.collect { loadSoon() } }
     }
 
     /** [pull]: the user pulled to refresh, so show the spinner. */
