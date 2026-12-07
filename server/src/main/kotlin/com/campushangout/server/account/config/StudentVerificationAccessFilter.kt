@@ -53,6 +53,20 @@ class StudentVerificationAccessFilter(
         val authentication =
             SecurityContextHolder.getContext().authentication
 
+        // 관리자는 학생증 승인 여부와 관계없이 관리자 API 이용 가능
+        val isAdmin = authentication?.authorities?.any {
+            it.authority == "ROLE_ADMIN"
+        } == true
+
+        if (
+            isAdmin &&
+            (path == "/api/v1/admin" ||
+                path.startsWith("/api/v1/admin/"))
+        ) {
+            filterChain.doFilter(request, response)
+            return
+        }
+
         val userId = authentication
             ?.principal
             ?.toString()

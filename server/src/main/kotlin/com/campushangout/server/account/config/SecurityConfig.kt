@@ -1,19 +1,24 @@
 package com.campushangout.server.account.config
 
+import com.campushangout.server.common.error.ErrorCode
+import com.campushangout.server.common.response.ApiResponse
 import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import tools.jackson.databind.ObjectMapper
 
 @Configuration
 class SecurityConfig(
     private val jwtAuthenticationFilter: JwtAuthenticationFilter,
     private val jwtAuthenticationEntryPoint: JwtAuthenticationEntryPoint,
-    private val studentVerificationAccessFilter: StudentVerificationAccessFilter
+    private val studentVerificationAccessFilter: StudentVerificationAccessFilter,
+    private val objectMapper: ObjectMapper
 ) {
 
     @Bean
@@ -35,12 +40,26 @@ class SecurityConfig(
                         "/api/v1/languages",
                         "/api/v1/interests",
                         "/api/v1/ping",
-                        "/actuator/health"
+                        "/actuator/health",
+                        "/admin/**"
                     ).permitAll()
+                    .requestMatchers(
+                        "/api/v1/admin/**"
+                    ).hasRole("ADMIN")
                     .anyRequest().authenticated()
             }
             .exceptionHandling {
                 it.authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                it.accessDeniedHandler { _, response, _ ->
+                    response.status = 403
+                    response.contentType = MediaType.APPLICATION_JSON_VALUE
+                    response.characterEncoding = "UTF-8"
+
+                    objectMapper.writeValue(
+                        response.outputStream,
+                        ApiResponse.fail(ErrorCode.FORBIDDEN)
+                    )
+                }
             }
             .addFilterBefore(
                 jwtAuthenticationFilter,

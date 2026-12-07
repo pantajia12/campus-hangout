@@ -11,6 +11,8 @@ Campus Hangout 백엔드의 회원가입, 로그인 및 학생증 인증 기능�
 - 학생증 이미지 업로드 및 검증
 - 학생증 인증 상태 조회
 - 중복 제출 방지 및 예외 처리
+- 관리자 권한 관리 및 학생증 수동 심사
+- 반려 후 학생증 재제출 및 심사 이력 관리
 
 ### API 목록
 
@@ -20,7 +22,11 @@ Campus Hangout 백엔드의 회원가입, 로그인 및 학생증 인증 기능�
 | POST | `/api/v1/auth/login` | 로그인 | 불필요 |
 | POST | `/api/v1/student-verifications` | 학생증 인증 신청 | 필요 |
 | GET | `/api/v1/student-verifications/me` | 내 학생증 인증 상태 조회 | 필요 |
-| DELETE | `/api/v1/users/me` | Delete account (section 2.5) | 필요 (승인 전에도 가능) |
+| DELETE | `/api/v1/users/me` | 계정 삭제 (2.5절) | 필요 (승인 전에도 가능) |
+| GET | `/api/v1/admin/student-verifications` | 학생증 인증 신청 목록 조회 | ADMIN |
+| GET | `/api/v1/admin/student-verifications/{verificationId}/image` | 학생증 이미지 조회 | ADMIN |
+| POST | `/api/v1/admin/student-verifications/{verificationId}/approve` | 학생증 인증 승인 | ADMIN |
+| POST | `/api/v1/admin/student-verifications/{verificationId}/reject` | 학생증 인증 반려 | ADMIN |
 
 **기본 URL:** `http://localhost:8080`
 
@@ -90,7 +96,7 @@ The three agreements are required (terms of service, collection and use of perso
 | 400 | 이메일 형식 오류, 필수값 누락, 비밀번호 길이 미달 | `INVALID_INPUT` |
 | 409 | 이미 등록된 이메일 | `AUTH_DUPLICATE_EMAIL` |
 
-회원가입 시 `verified` 값은 `false`로 초기화됩니다.
+회원가입 시 `verified` 값은 `false`, `role`은 `USER`로 초기화됩니다.
 
 ### 2.2 로그인
 
@@ -216,10 +222,11 @@ curl -X POST http://localhost:8080/api/v1/student-verifications \
 
 **구현 시 주의사항**
 
-- 사용자당 학생증 제출은 1회만 허용합니다.
-- 승인 또는 반려 이후에도 재제출은 허용하지 않습니다.
+- 최신 인증 상태가 `PENDING` 또는 `APPROVED`이면 재제출할 수 없습니다.
+- 최신 인증 상태가 `REJECTED`이면 재제출할 수 있습니다.
+- 재제출 시 새로운 인증 신청을 생성하며 기존 심사 이력은 보존합니다.
 - 학생증 이미지 경로는 API 응답에 포함하지 않습니다.
-- 현재 관리자 수동 승인 API는 구현하지 않았습니다.
+- 관리자는 전용 웹페이지에서 학생증을 승인하거나 반려할 수 있습니다.
 
 ### 2.4 학생증 인증 상태 조회
 
@@ -290,7 +297,11 @@ Spring Security 기반의 JWT 인증을 사용합니다.
 - `GET /api/v1/ping`, `GET /actuator/health`는 공개 API입니다.
 - 그 외 API는 기본적으로 인증이 필요합니다.
 - JWT는 사용자 ID를 기반으로 생성합니다.
-- JWT 필터에서 토큰 유효성과 사용자 존재 여부를 확인합니다.
+- JWT 필터에서 토큰 유효성, 사용자 존재 여부 및 현재 사용자 권한을 확인합니다.
+- 사용자 권한은 `USER`와 `ADMIN`으로 구분합니다.
+- 관리자 API는 `ADMIN` 권한을 가진 사용자만 접근할 수 있습니다.
+- 관리자는 학생증 승인 여부와 관계없이 관리자 API를 이용할 수 있습니다.
+- 관리자 웹페이지는 공개되지만 학생증 조회 및 심사 API는 관리자 권한으로 보호됩니다.
 - 서버는 세션을 사용하지 않는 Stateless 방식으로 동작합니다.
 - 학생증 미승인 사용자는 초기 프로필 등록, 내 정보 조회, 학생증 제출 및 상태 조회, 공개 API만 이용할 수 있습니다.
 - 그 외 보호된 API 접근 시 HTTP 403과 `VERIFY_NOT_APPROVED`를 반환합니다.
@@ -346,7 +357,9 @@ Spring Security 기반의 JWT 인증을 사용합니다.
 | `VERIFY_USER_NOT_FOUND` | 404 | 사용자 조회 실패 |
 | `VERIFY_PROFILE_REQUIRED` | 409 | 초기 프로필 미등록 |
 | `VERIFY_NOT_APPROVED` | 403 | 학생증 미승인 |
-| `ACCOUNT_PASSWORD_MISMATCH` | 400 | Wrong password when deleting the account |
+| `VERIFY_NOT_FOUND` | 404 | 학생증 인증 신청 없음 |
+| `VERIFY_ALREADY_REVIEWED` | 409 | 이미 심사가 완료된 인증 신청 |
+| `ACCOUNT_PASSWORD_MISMATCH` | 400 | 계정 삭제 시 비밀번호 불일치 |
 
 프론트엔드는 서버 메시지가 아닌 오류 코드를 기준으로 처리합니다.
 
@@ -358,7 +371,7 @@ Spring Security 기반의 JWT 인증을 사용합니다.
 
 | 환경 | 자동 승인 | 제출 시 상태 |
 |---|---|---|
-| local | 활성화 | `APPROVED` |
+| local | 기본 활성화 (환경변수로 변경 가능) | `APPROVED` 또는 `PENDING` |
 | test | 활성화 | `APPROVED` |
 | prod | 기본 비활성화 | `PENDING` |
 
@@ -366,7 +379,20 @@ Spring Security 기반의 JWT 인증을 사용합니다.
 
 자동 승인 비활성화 시 인증 정보는 `PENDING` 상태로 저장됩니다.
 
-현재 관리자 승인 기능이 없으므로 운영 환경에서의 승인 절차는 추후 구현이 필요합니다.
+로컬 환경에서 수동 승인 기능을 테스트하려면 `STUDENT_VERIFICATION_AUTO_APPROVE=false`를 설정한 후 서버를 실행합니다.
+
+### 관리자 학생증 심사
+
+- 접속 주소: `http://localhost:8080/admin/index.html`
+- 관리자 계정으로 로그인하여 인증 신청 목록과 학생증 이미지를 조회할 수 있습니다.
+- 인증 상태별 필터링을 지원합니다.
+- `PENDING` 상태의 신청만 승인하거나 반려할 수 있습니다.
+- 반려 시 사유 입력이 필수이며 최대 255자까지 허용합니다.
+- 승인 시 사용자의 `verified` 값이 `true`로 변경됩니다.
+- 반려된 사용자는 학생증을 다시 제출할 수 있습니다.
+- 학생증 이미지는 관리자 인증 API를 통해서만 제공하며 캐싱을 제한합니다.
+
+관리자 계정 설정 방법은 프로젝트 README를 참고합니다.
 
 ---
 
@@ -385,10 +411,15 @@ Spring Boot Test, MockMvc, JUnit 5를 사용하여 API 동작을 검증합니다
 | 공개 API | JWT 없이 또는 학생증 미승인 상태에서 Ping·Health 접근 가능 |
 | 학생증 제출 | 정상 제출 시 201 반환 |
 | 인증 상태 조회 | 미제출 시 `NOT_SUBMITTED` 반환 |
-| 중복 제출 | 두 번째 제출 시 409 반환 |
+| 중복 제출 | 승인 또는 심사 대기 상태에서 재제출 시 409 반환 |
 | 이미지 검증 | 지원하지 않는 형식 및 위조된 PNG 거부 |
 | 파일 크기 | 10MB 초과 시 413 반환 |
 | 개인정보 보호 | 응답에 이미지 경로가 포함되지 않는지 확인 |
+| 관리자 접근 제어 | 비인증 사용자 및 일반 사용자의 관리자 API 접근 차단 |
+| 관리자 권한 회수 | 기존 JWT를 사용하더라도 관리자 권한 제거 후 접근 차단 |
+| 관리자 심사 | 학생증 목록 및 이미지 조회, 승인 및 반려 |
+| 중복 심사 | 심사가 완료된 신청의 재심사 시 409 반환 |
+| 반려 후 재제출 | 새로운 인증 신청 생성 및 기존 심사 이력 보존 |
 
 학생증 업로드 크기 테스트는 MockMvc를 통해 파일 저장소의 크기 검증 및 예외 처리 경로를 확인합니다. 실제 HTTP 서버의 multipart 제한 동작은 별도 검증 대상입니다.
 
@@ -405,8 +436,6 @@ cd server
 
 현재 Account 기능 중 다음 항목은 추후 구현 예정입니다.
 
-- 관리자 학생증 승인 및 반려
-- 반려된 학생증 재제출
 - 다른 사용자의 공개 프로필 조회
 - 친구 추천에 필요한 사용자 데이터 제공
 
