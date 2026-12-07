@@ -1,8 +1,44 @@
-# 운영 설정 (Azure VM, Nginx 뒤에서 실행)
-# 비밀값은 모두 환경 변수로 주입한다.
+# Production profile (cloud VM, behind Caddy). See infra/deploy/README.md.
+# Every secret comes from environment variables written on the server (/opt/campus-hangout/.env), never from Git.
+
 server:
   forward-headers-strategy: framework
+
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # A 1 GB VM: a small pool is plenty for a campus demo.
+      maximum-pool-size: 8
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+jwt:
+  secret: ${JWT_SECRET}
+
+student-verification:
+  # true: student IDs are approved right away (demo without an admin). false: an admin reviews them.
+  auto-approve: ${STUDENT_VERIFICATION_AUTO_APPROVE:false}
+  storage-directory: ${STUDENT_ID_STORAGE:uploads/student-ids}
+
+profile:
+  photo-directory: ${PROFILE_PHOTO_STORAGE:uploads/profile-photos}
+
+push:
+  fcm:
+    # Firebase service account key file on the VM (secrets/firebase.json, mounted read-only). Empty: pushes are off.
+    credentials: ${FIREBASE_CREDENTIALS:}
 
 logging:
   level:
     root: INFO
+    com.campushangout: INFO

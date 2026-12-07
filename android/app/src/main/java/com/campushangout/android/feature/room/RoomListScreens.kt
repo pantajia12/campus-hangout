@@ -308,7 +308,7 @@ fun ParticipantsScreen(roomId: Long, onBack: () -> Unit) {
 private fun MemberRow(member: MemberView) {
     val anonymous = member.userId == null && !member.isMe
     Row(verticalAlignment = Alignment.CenterVertically) {
-        ChAvatar(name = member.displayName, colorIndex = member.avatarColor, size = 44.dp, anonymous = anonymous)
+        ChAvatar(name = member.displayName, colorIndex = member.avatarColor, size = 44.dp, anonymous = anonymous, photoUrl = member.photoUrl)
         Spacer(Modifier.width(Spacing.md))
         Column {
             Text(member.displayName, style = MaterialTheme.typography.titleSmall)

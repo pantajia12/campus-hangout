@@ -43,6 +43,11 @@ private fun knownErrorText(code: String): Int? = when (code) {
     "ROOM_NICKNAME_TAKEN" -> R.string.error_nickname_taken
     "ROOM_CAPACITY_TOO_SMALL" -> R.string.error_capacity_too_small
     "ROOM_HOST_CANNOT_LEAVE" -> R.string.error_host_cannot_leave
+    "PROFILE_INVALID_NICKNAME" -> R.string.edit_profile_nickname_invalid
+    "PROFILE_PHOTO_INVALID" -> R.string.edit_profile_photo_invalid
+    "PROFILE_PHOTO_TOO_LARGE" -> R.string.edit_profile_photo_too_large
+    "ACCOUNT_PASSWORD_MISMATCH" -> R.string.delete_account_wrong_password
+    "BLOCK_SELF" -> R.string.error_block_self
     else -> null
 }
 

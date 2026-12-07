@@ -57,6 +57,7 @@ import com.campushangout.android.designsystem.component.ChErrorText
 import com.campushangout.android.designsystem.component.ChLoading
 import com.campushangout.android.designsystem.component.ChStatusPage
 import com.campushangout.android.designsystem.component.ChTopAppBar
+import com.campushangout.android.designsystem.theme.ChTheme
 import com.campushangout.android.designsystem.theme.Spacing
 import com.campushangout.android.ui.LocalAppContainer
 import java.time.LocalDate
@@ -143,7 +144,8 @@ private fun ChatList(state: ChatListUiState, onOpenChat: (Long) -> Unit) {
 
 @Composable
 private fun ChatRow(chat: ChatSummary, today: LocalDate, onClick: () -> Unit) {
-    val preview = chat.lastMessage?.let { previewText(it) } ?: stringResource(R.string.chats_no_messages)
+    val preview = chat.lastMessage?.let { previewText(it, direct = chat.type == ChatValues.ROOM_DIRECT) }
+        ?: stringResource(R.string.chats_no_messages)
     val time = chat.lastMessage?.let { listTime(it, today) }.orEmpty()
     // Several rooms can share a title, so open rooms show their meetup day next to it ("Dec 1").
     val sideLabel = when (chat.status) {
@@ -159,7 +161,7 @@ private fun ChatRow(chat: ChatSummary, today: LocalDate, onClick: () -> Unit) {
             .padding(horizontal = Spacing.screen, vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ChAvatar(name = chat.title, colorIndex = chat.avatarColor, size = 48.dp)
+        ChAvatar(name = chat.title, colorIndex = chat.avatarColor, size = 48.dp, photoUrl = chat.photoUrl)
         Spacer(Modifier.width(Spacing.md))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -199,14 +201,14 @@ private fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
         modifier = modifier
             .clearAndSetSemantics { contentDescription = label }
             .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
-            .background(MaterialTheme.colorScheme.primary, CircleShape)
+            .background(ChTheme.colors.badge, CircleShape)
             .padding(horizontal = 6.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = if (count > MAX_BADGE) "$MAX_BADGE+" else count.toString(),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = ChTheme.colors.onBadge,
             textAlign = TextAlign.Center,
         )
     }
@@ -214,9 +216,11 @@ private fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
 
 /** "Mina: See you at 6", "You: On my way", or a room event in the phone's language. */
 @Composable
-private fun previewText(message: ChatMessage): String = when {
+private fun previewText(message: ChatMessage, direct: Boolean): String = when {
     message.isSystem -> systemText(message)
     message.isMine -> stringResource(R.string.chats_preview, stringResource(R.string.chat_you), message.content)
+    // In a 1:1 chat the row already shows the friend's name.
+    direct -> message.content
     else -> stringResource(R.string.chats_preview, message.sender?.displayName.orEmpty(), message.content)
 }
 

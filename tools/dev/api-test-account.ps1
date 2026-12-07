@@ -21,8 +21,9 @@ $email = New-TestEmail
 $password = "password123"
 Write-Info "Test account: $email / $password"
 
-$null = Invoke-Api -Method POST -Path $p.Signup -Body @{ email = $email; password = $password } -Expect 201 -Title "1. Sign up"
-$null = Invoke-Api -Method POST -Path $p.Signup -Body @{ email = $email; password = $password } -Expect 409 -Title "2. Sign up again with the same e-mail"
+$null = Invoke-Api -Method POST -Path $p.Signup -Body @{ email = $email; password = $password } -Expect 400 -Title "1a. Sign up without the agreements (refused)"
+$null = Invoke-Api -Method POST -Path $p.Signup -Body (New-SignupBody $email $password) -Expect 201 -Title "1. Sign up"
+$null = Invoke-Api -Method POST -Path $p.Signup -Body (New-SignupBody $email $password) -Expect 409 -Title "2. Sign up again with the same e-mail"
 $null = Invoke-Api -Method POST -Path $p.Login -Body @{ email = $email; password = "wrong-password" } -Expect 401 -Title "3. Log in with a wrong password"
 
 $login = Invoke-Api -Method POST -Path $p.Login -Body @{ email = $email; password = $password } -Expect 200 -Title "4. Log in"
@@ -41,6 +42,6 @@ $null = Send-ApiFile -Path $p.StudentId -FilePath $image -ContentType "image/png
 $null = Invoke-Api -Method PATCH -Path $p.Profile -Token $token -Body @{ bio = "hello"; color = 2; interestIds = @(1, 5) } -Expect 200 -Title "13. Edit profile"
 $null = Invoke-Api -Method GET -Path $p.Me -Token $token -Expect 200 -Title "14. My account"
 $null = Invoke-Api -Method GET -Path $p.Me -Expect 401 -Title "15. Without a token"
-$null = Invoke-Api -Method GET -Path "/api/v1/ping" -Expect 401 -Title "16. Ping (401 until the account issue #1 is done)"
+$null = Invoke-Api -Method GET -Path "/api/v1/ping" -Expect 200 -Title "16. Ping without a token (public, used by health checks)"
 
 Show-ApiSummary

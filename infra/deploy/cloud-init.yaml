@@ -1,0 +1,12 @@
+#cloud-config
+# First boot of the VM: Docker, 2 GB of swap (the VM has 1 GB of memory) and the app folder.
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - curl
+  - openssl
+runcmd:
+  - [bash, -c, "if [ ! -f /swapfile ]; then fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab; fi"]
+  - [systemctl, enable, --now, docker]
+  - [bash, -c, "mkdir -p /opt/campus-hangout && chown campus:campus /opt/campus-hangout"]

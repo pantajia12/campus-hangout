@@ -88,6 +88,7 @@ server/src/main/kotlin/com/campushangout/server/
 ```
 
 - `social` never imports `account` or `profile`, and the other way round. Cross-area needs go through an interface in `contract` (for example, social asks `UserDirectory` for display names instead of reading the `user_profiles` table).
+- Contracts today: `UserDirectory` (names, nationality, major, avatar color) and `MatchProfileDirectory` (languages and interests for friend recommendations). Both are implemented in `profile/service` and only show approved users with a profile.
 - **Tables have one owner.** Never query or join another area's tables. Columns that point into another area (e.g. `room_members.user_id`) have **no foreign key**, just an index.
 - **Migrations:** new files are named with a timestamp so two people never pick the same number: `V202611281530__social_create_rooms.sql` (year-month-day-hour-minute). Never edit a migration that is already on `main`; add a new one.
 - **Errors:** each area has its own error-code enum implementing `ApiErrorCode`, with a prefix (`AUTH_`, `VERIFY_`, `PROFILE_`, `ADMIN_` / `ROOM_`, `CHAT_`, `KNOCK_`, `FRIEND_`, `REPORT_`). The app switches on `error.code`, never on the message.

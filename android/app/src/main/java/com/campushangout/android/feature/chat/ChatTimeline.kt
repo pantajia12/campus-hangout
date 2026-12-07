@@ -35,6 +35,11 @@ sealed interface ChatRow {
     data class Pending(val pending: PendingMessage) : ChatRow {
         override val key: String get() = "p-${pending.localId}"
     }
+
+    /** "Read up to here": above the first message that was unread when the chat opened. */
+    data object Unread : ChatRow {
+        override val key: String get() = "unread"
+    }
 }
 
 /** Messages from one person within this time read as one run. */
@@ -43,11 +48,13 @@ private val RUN_GAP: Duration = Duration.ofMinutes(5)
 /**
  * Turns messages (oldest first) into rows: a divider at each new day, and runs of messages from the
  * same person so the name is shown once and the time once. Pending messages go last.
+ * [firstUnreadId]: the "read up to here" line goes right above this message (and its runs start fresh).
  */
 fun buildChatRows(
     messages: List<ChatMessage>,
     pending: List<PendingMessage>,
     zone: ZoneId = ZoneId.systemDefault(),
+    firstUnreadId: Long? = null,
 ): List<ChatRow> {
     val rows = ArrayList<ChatRow>(messages.size + pending.size + 8)
     val times = messages.map { chatLocalDateTime(it.createdAt, zone) }
@@ -59,13 +66,15 @@ fun buildChatRows(
             rows += ChatRow.Day(day)
             lastDay = day
         }
+        val unreadStartsHere = message.id == firstUnreadId
+        if (unreadStartsHere) rows += ChatRow.Unread
         val previous = messages.getOrNull(index - 1)
         val next = messages.getOrNull(index + 1)
         rows += ChatRow.Message(
             message = message,
             time = time,
-            first = !sameRun(previous, times.getOrNull(index - 1), message, time),
-            last = !sameRun(message, time, next, times.getOrNull(index + 1)),
+            first = unreadStartsHere || !sameRun(previous, times.getOrNull(index - 1), message, time),
+            last = next?.id == firstUnreadId || !sameRun(message, time, next, times.getOrNull(index + 1)),
         )
     }
     pending.forEach { rows += ChatRow.Pending(it) }

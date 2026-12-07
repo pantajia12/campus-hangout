@@ -22,14 +22,10 @@ docker compose down -v    # 종료 + 데이터 삭제
 
 ## 운영 환경
 
-Azure for Students에 배포합니다.
+Azure for Students의 VM 1대(B1s)에 Docker Compose로 올립니다. 자세한 내용과 배포 명령은 [deploy/README.md](deploy/README.md)에 있습니다.
 
-| 로컬 | 운영 (Azure) |
+| 로컬 | 운영 (Azure VM) |
 |---|---|
-| PostgreSQL 컨테이너 | Azure Database for PostgreSQL (관리형) |
-| Redis 컨테이너 | VM 안의 Redis 컨테이너 |
-| 서버 로컬 실행 | VM 안의 서버 컨테이너 + Nginx |
-| 로컬 디스크 | Azure Blob Storage |
-
-Phase 1에서 배포 스크립트와 운영용 Compose 파일을 추가합니다.
-계정 만들기는 [docs/guides/azure-for-students-setup.md](../docs/guides/azure-for-students-setup.md)를 보세요.
+| PostgreSQL 컨테이너 (`docker-compose.yml`) | PostgreSQL 컨테이너 (`deploy/compose.yml`, 데이터는 VM 디스크의 볼륨) |
+| Redis 컨테이너 | 쓰지 않음 (서버가 아직 Redis를 쓰지 않음) |
+| `http://localhost:8080` | Caddy가 HTTPS 인증서를 자동으로 받는 `https://<VM 이름>.<지역>.cloudapp.azure.com` |

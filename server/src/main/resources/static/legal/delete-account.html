@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Hangout 계정 삭제</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a href="terms.html">이용약관</a><a href="privacy.html">개인정보 처리방침</a><a href="delete-account.html">계정 삭제</a></nav>
+<h1>Campus Hangout 계정 삭제</h1>
+<p>앱에서는 <b>내 정보 &gt; 계정 삭제</b>에서 탈퇴할 수 있습니다. 앱을 쓸 수 없다면 아래에 가입한 이메일과 비밀번호를 넣어 바로 삭제할 수 있습니다.</p>
+
+<div class="box">
+<h2 style="margin-top:0">삭제되는 정보</h2>
+<ul>
+<li>계정(이메일, 비밀번호), 약관 동의 기록</li>
+<li>프로필(이름, 닉네임, 사진, 자기소개, 국적, 전공, 언어, 관심사)</li>
+<li>학생증 사진과 인증 기록</li>
+<li>모임방 참여(내가 만든 예정된 모임은 취소됨), 노크, 친구 관계, 차단과 신고 기록, 알림용 기기 토큰</li>
+</ul>
+<p>내가 보낸 채팅 메시지는 다른 참여자의 대화 기록에 남지만 작성자는 "Unknown"(알 수 없음)으로 바뀝니다. 삭제는 바로 처리되며 되돌릴 수 없습니다.</p>
+</div>
+
+<div class="box">
+<form id="form">
+<label for="email">이메일</label>
+<input id="email" type="email" autocomplete="username" required>
+<label for="password">비밀번호</label>
+<input id="password" type="password" autocomplete="current-password" required>
+<button id="submit" type="submit">계정을 영구 삭제</button>
+</form>
+<p id="result"></p>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById("form");
+  var result = document.getElementById("result");
+  var button = document.getElementById("submit");
+  function show(text, ok) { result.textContent = text; result.className = ok ? "ok" : "err"; }
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var email = document.getElementById("email").value.trim();
+    var password = document.getElementById("password").value;
+    if (!window.confirm("계정과 모든 정보를 영구 삭제합니다. 계속할까요?")) return;
+    button.disabled = true;
+    show("처리 중입니다...", true);
+    fetch("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: password })
+    }).then(function (response) { return response.json(); }).then(function (login) {
+      if (!login.success) throw new Error("이메일 또는 비밀번호가 올바르지 않습니다.");
+      return fetch("/api/v1/users/me", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + login.data.accessToken },
+        body: JSON.stringify({ password: password })
+      });
+    }).then(function (response) { return response.json(); }).then(function (deleted) {
+      if (!deleted.success) throw new Error((deleted.error && deleted.error.message) || "삭제하지 못했습니다.");
+      form.reset();
+      show("계정과 개인정보를 삭제했습니다. 이용해 주셔서 감사합니다.", true);
+    }).catch(function (error) {
+      show(error.message || "삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", false);
+    }).then(function () { button.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

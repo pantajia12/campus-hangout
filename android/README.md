@@ -66,7 +66,7 @@ Loading -> SignedOut (login / create account)
 ### Design
 
 - Screens follow the Figma file (account flow A01-A27, service screens 01-39). Use `MaterialTheme` roles and `ChTheme.colors`; never hard-code colors.
-- Colors come from the team palette (coolors.co/2155a4-8ba5cd-c0cde1-f5f5f5-bebebe-878787-191919-d72638), see `designsystem/theme/Color.kt`. Supporting text uses `#5E5E5E`, a darker step of `#878787`, because `#878787` is too light to read as small text.
+- Colors come from the team palette (coolors.co/2155a4-8ba5cd-c0cde1-f5f5f5-bebebe-878787-191919-d72638), see `designsystem/theme/Color.kt` and `docs/design/tokens.md`. CAU Blue is for the main action of a screen; selections are Ink and quiet surfaces gray, so the app does not feel cold; red marks what is new (badges, received Knocks). Supporting text uses `#5E5E5E`, a darker step of `#878787`, because `#878787` is too light to read as small text.
 - Build screens from `designsystem/component`: `ChButton` (Primary, Secondary, Tonal, Text, Danger), `ChTextField` (label above), `ChChip`, `ChBadge`, `ChAvatar`, `ChDialog`, `ChStatusPage`, `ChEmptyState`, `ChTopAppBar`.
 - Screens with text input put `Modifier.clearFocusOnTap()` on their scrolling container, so tapping empty space closes the keyboard (chat, forms, search). Submitting a form also clears focus.
 - Text in the app uses keyboard characters only: no emoji, middle dots or curly quotes (team decision).
@@ -79,7 +79,12 @@ Loading -> SignedOut (login / create account)
 - `data/chat/ChatSocket` keeps one WebSocket to `/ws` (docs/api/social.md, section 5) while an approved user has the app on screen. It is closed in the background and reopened when the server address changes (`ui/CampusHangoutApp.kt`).
 - It uses the app's OkHttp client, so the server address and the token are added like on every REST call, and a rejected token signs the user out the same way. Lost connections are retried with a growing pause (1 s up to 30 s).
 - The server only sends. Messages are sent with `ChatRepository.send` (REST). Screens collect `ChatSocket.events` and reload what they show after a reconnect, because missed events are not replayed.
-- The Chats tab badge is `ChatRepository.unreadTotal`.
+- The Chats tab badge is `ChatRepository.unreadTotal`; the Friends tab badge is `FriendRepository.newKnocks` (Knocks waiting for an answer, refreshed on `KNOCK_RECEIVED`).
+
+### Friends and Knocks
+
+- `feature/friends`: Recommended (scored by the server), Friends and Knocks (received and sent) on one screen, and the Knock sheet. Accepting a Knock opens the new 1:1 chat.
+- A 1:1 chat is a room of type `DIRECT`. It uses the same chat screen; it has no room details, so the title and color come from My chats and the room menu is hidden.
 
 ### Rules
 

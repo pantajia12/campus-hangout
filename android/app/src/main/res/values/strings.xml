@@ -88,9 +88,7 @@
     <string name="signup_error_taken">This email is already registered.</string>
     <string name="signup_header">Your campus starts here</string>
     <string name="signup_password_placeholder">Create a password</string>
-    <string name="signup_password_rule">Use at least 8 characters, including a number.</string>
     <string name="signup_subtitle">A few details, then a whole new community.</string>
-    <string name="signup_terms">By continuing, you agree to our Terms of Service and Privacy Policy.</string>
     <string name="signup_title">Create account</string>
     <string name="signup_to_login">Already have an account? Log in</string>
 
@@ -277,6 +275,11 @@
     <string name="chat_header_people">%1$d people</string>
     <string name="chat_input_placeholder">Write a message</string>
     <string name="chat_latest">Latest</string>
+    <string name="chat_read_up_to_here">Read up to here</string>
+    <plurals name="chat_new_below">
+        <item quantity="one">%d new message</item>
+        <item quantity="other">%d new messages</item>
+    </plurals>
     <string name="chat_load_error">Couldn\'t open the chat</string>
     <string name="chat_menu_details">Room details</string>
     <string name="chat_not_member_body">You left this hangout or haven\'t joined it yet. Open the room to join.</string>
@@ -346,15 +349,13 @@
     <string name="participants_title">Participants (%1$d)</string>
     <string name="participants_you">You</string>
 
-    <string name="friends_empty_body">Students who share your interests and languages, and their Knocks, will show up here in the next update.</string>
-    <string name="friends_empty_title">Your next campus connection</string>
     <string name="friends_title">Meet people</string>
 
     <string name="help_back">Back to profile</string>
     <string name="help_intro">Meet in a public place, respect boundaries and keep personal information private.</string>
     <string name="help_leave_body">Open the room menu and choose Leave. You can rejoin if a place is still available.</string>
     <string name="help_leave_title">Leave whenever you need to</string>
-    <string name="help_report_body">Leave the room right away and tell campus staff. A Report button is planned for a later update.</string>
+    <string name="help_report_body">Tap a name in a chat to report the message, or open the chat menu to report a hangout or a person. You can also block someone: they can no longer Knock on you or message you. If you feel unsafe, leave right away and tell campus staff.</string>
     <string name="help_report_title">If something feels wrong</string>
     <string name="help_title">Help &amp; Safety</string>
 
@@ -372,4 +373,144 @@
         <item quantity="one">%d chat with new messages</item>
         <item quantity="other">%d chats with new messages</item>
     </plurals>
+    <string name="nav_friends_new">%1$s, %2$d new Knocks</string>
+    <string name="friends_tab_recommended">Recommended</string>
+    <string name="friends_tab_friends">Friends</string>
+    <string name="friends_tab_knocks">Knocks</string>
+    <string name="friends_tab_knocks_count">Knocks %1$d</string>
+    <string name="friends_recommended_hint">Students who share your interests and languages come first.</string>
+    <string name="friends_recommended_empty_title">No one to recommend yet</string>
+    <string name="friends_recommended_empty_body">Add interests and languages to your profile, or meet people in a room first.</string>
+    <string name="friends_mine_empty_title">No friends yet</string>
+    <string name="friends_mine_empty_body">Send a Knock to someone you would like to meet. When they accept, you become friends.</string>
+    <string name="friends_find">Find friends</string>
+    <string name="friends_open_chat">Chat</string>
+    <string name="friends_knocks_empty_title">No Knocks right now</string>
+    <string name="friends_knocks_empty_body">Knocks you receive and the ones you sent will show up here.</string>
+    <string name="friends_knocks_received">Received</string>
+    <string name="friends_knocks_sent">Sent, waiting for an answer</string>
+    <string name="friends_match">%1$d%% match</string>
+    <string name="friends_shared_languages">You both speak %1$s</string>
+    <string name="knock_action">Knock</string>
+    <string name="knock_accept">Accept</string>
+    <string name="knock_decline">Decline</string>
+    <string name="knock_cancel">Take back</string>
+    <string name="knock_send">Send Knock</string>
+    <string name="knock_sheet_title">Knock on %1$s</string>
+    <string name="knock_sheet_body">Say hi and why you would like to meet. If they accept, you become friends and a 1:1 chat starts with your message.</string>
+    <string name="knock_sheet_placeholder">Hi! I saw we both like hiking. Coffee after class this week?</string>
+    <string name="knock_sent">Knock sent to %1$s</string>
+    <string name="knock_error_pending">There is already a Knock between you two waiting for an answer.</string>
+    <string name="knock_error_friends">You are already friends. Find the chat in My chats.</string>
+    <string name="knock_error_gone">This person is not available anymore.</string>
+    <string name="knock_error_answered">That Knock was already answered or taken back.</string>
+    <string name="report_title">Report</string>
+    <string name="report_body">Tell us what is wrong with %1$s. Reports are private: the other person is not told who reported them.</string>
+    <string name="report_reason_spam">Spam or advertising</string>
+    <string name="report_reason_harassment">Harassment or hate</string>
+    <string name="report_reason_inappropriate">Inappropriate content</string>
+    <string name="report_reason_other">Something else</string>
+    <string name="report_detail_label">More details (optional)</string>
+    <string name="report_detail_placeholder">What happened?</string>
+    <string name="report_send">Send report</string>
+    <string name="report_sent">Thanks. Your report was sent.</string>
+    <string name="report_already">You already reported this.</string>
+    <string name="report_error_gone">This is not available anymore.</string>
+    <string name="report_error_self">You cannot report yourself.</string>
+    <string name="report_target_message">this message from %1$s</string>
+    <string name="report_target_room">the hangout \"%1$s\"</string>
+    <string name="report_room_action">Report this hangout</string>
+    <string name="report_message_action">Report this message</string>
+    <string name="report_user_action">Report %1$s</string>
+
+    <!-- Sign-up: password typed twice, rules while typing, required agreements -->
+    <string name="field_password_confirm">Confirm password</string>
+    <string name="signup_confirm_placeholder">Type the password again</string>
+    <string name="signup_confirm_match">Passwords match</string>
+    <string name="signup_error_confirm">The passwords do not match.</string>
+    <string name="signup_rule_length">At least 8 characters</string>
+    <string name="signup_rule_digit">At least one number</string>
+    <string name="signup_rule_met">Done</string>
+    <string name="signup_agree_all">Agree to all</string>
+    <string name="signup_agree_age">(Required) I am 14 or older</string>
+    <string name="signup_agree_terms">(Required) Terms of Service</string>
+    <string name="signup_agree_privacy">(Required) Collection and use of personal information</string>
+    <string name="signup_agree_view">View</string>
+    <string name="signup_error_agreements">Please agree to the required items to create an account.</string>
+
+    <!-- Terms and privacy policy (pages served by the server) -->
+    <string name="legal_terms">Terms of Service</string>
+    <string name="legal_privacy">Privacy Policy</string>
+    <string name="legal_load_error_title">Could not open the document</string>
+    <string name="legal_load_error_body">Check the connection to the server and try again.</string>
+
+    <!-- Profile photo and nickname -->
+    <string name="edit_profile_photo">Profile photo</string>
+    <string name="edit_profile_photo_add">Add photo</string>
+    <string name="edit_profile_photo_change">Change photo</string>
+    <string name="edit_profile_photo_remove">Remove photo</string>
+    <string name="edit_profile_photo_help">Shown to friends, in Knocks and in real-name rooms. Never shown in anonymous rooms.</string>
+    <string name="edit_profile_photo_invalid">Use a JPEG or PNG photo.</string>
+    <string name="edit_profile_photo_too_large">This photo is too large. Try another one.</string>
+    <string name="edit_profile_nickname">Nickname</string>
+    <string name="edit_profile_nickname_placeholder">What friends call you</string>
+    <string name="edit_profile_nickname_help">Shown to friends, in Knocks and in 1:1 chats. Real-name rooms always show your verified name (%1$s).</string>
+    <string name="edit_profile_nickname_short">Use at least %1$d characters, or leave it empty.</string>
+    <string name="edit_profile_nickname_invalid">This nickname cannot be used. Try another one.</string>
+    <string name="edit_profile_color_help">Shown when there is no photo.</string>
+    <string name="my_real_name">Verified name: %1$s</string>
+
+    <!-- Notifications setting -->
+    <string name="my_notifications">Notifications</string>
+    <string name="my_notifications_on">On</string>
+    <string name="my_notifications_off">Off. Tap to turn on in settings.</string>
+
+    <!-- Blocking -->
+    <string name="blocked_title">Blocked people</string>
+    <string name="blocked_explain">Blocked people cannot Knock on you or message you in a 1:1 chat, and their messages are hidden from you. They are not told.</string>
+    <string name="blocked_empty_title">Nobody is blocked</string>
+    <string name="blocked_empty_body">You can block someone from a 1:1 chat, a message or a Knock.</string>
+    <string name="blocked_unblock">Unblock</string>
+    <string name="blocked_unblocked">%1$s is unblocked</string>
+    <string name="block_action">Block %1$s</string>
+    <string name="block_title">Block %1$s?</string>
+    <string name="block_body">You stop being friends and this chat closes. They cannot Knock on you again, and their messages are hidden from you. You can unblock them in My campus.</string>
+    <string name="block_confirm">Block</string>
+    <string name="block_done">%1$s is blocked</string>
+    <string name="report_also_block">Also block %1$s</string>
+    <string name="report_also_block_help">They can no longer Knock on you or message you.</string>
+    <string name="report_sent_blocked">Report sent and %1$s is blocked.</string>
+    <string name="knock_report">Report or block</string>
+    <string name="error_block_self">You cannot block yourself.</string>
+
+    <!-- Delete account -->
+    <string name="delete_account_title">Delete account</string>
+    <string name="delete_account_header">Delete your account and data</string>
+    <string name="delete_account_removed">Deleted right away: your account, profile, photo, interests, friends, Knocks, blocks and the student ID photo. You leave every chat, and hangouts you host that have not happened yet are canceled.</string>
+    <string name="delete_account_kept">Messages you sent in group chats stay there for the other members, shown as written by \"Unknown\".</string>
+    <string name="delete_account_understood">I understand this cannot be undone.</string>
+    <string name="delete_account_action">Delete my account</string>
+    <string name="delete_account_confirm_title">Delete your account?</string>
+    <string name="delete_account_confirm_body">This cannot be undone. You will need to sign up and verify your student ID again to come back.</string>
+    <string name="delete_account_wrong_password">The password is not correct.</string>
+
+    <!-- In-app guide, once after approval -->
+    <string name="guide_step">%1$d of %2$d</string>
+    <string name="guide_rooms_title">Join a hangout</string>
+    <string name="guide_rooms_body">Find coffee, study or sports meetups on Home, or open your own. Real-name rooms show verified names; anonymous rooms show only room nicknames.</string>
+    <string name="guide_knock_title">Make friends with a Knock</string>
+    <string name="guide_knock_body">Friends suggests people who share your interests or languages. Send a short Knock; if they accept, a 1:1 chat starts. Add a nickname and photo in My campus.</string>
+    <string name="guide_safety_title">Stay safe and in the loop</string>
+    <string name="guide_safety_body">Tap a name in a chat to report a message, and block anyone you do not want to hear from. Turn on notifications to hear about new messages and Knocks while the app is closed.</string>
+    <string name="guide_notifications_on">Turn on notifications</string>
+    <string name="guide_notifications_later">Maybe later</string>
+    <string name="guide_start">Start</string>
+
+    <!-- Push notifications -->
+    <string name="push_channel_messages">Chat messages</string>
+    <string name="push_channel_friends">Knocks and friends</string>
+    <string name="push_message_line">%1$s: %2$s</string>
+    <string name="push_knock_received">%1$s knocked on you</string>
+    <string name="push_knock_accepted">%1$s accepted your Knock</string>
+    <string name="push_knock_accepted_body">Say hello in your new chat.</string>
 </resources>

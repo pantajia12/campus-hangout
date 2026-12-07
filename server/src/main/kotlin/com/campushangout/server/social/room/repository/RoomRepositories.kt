@@ -69,6 +69,12 @@ interface RoomMemberRepository : JpaRepository<RoomMember, Long> {
     fun findFirstByRoomIdAndRoleAndLeftAtIsNull(roomId: Long, role: MemberRole): RoomMember?
 
     fun existsByRoomIdAndNicknameIgnoreCaseAndLeftAtIsNull(roomId: Long, nickname: String): Boolean
+
+    /** Members (past and present) of a room who are these users, to hide what blocked people wrote. */
+    fun findAllByRoomIdAndUserIdIn(roomId: Long, userIds: Collection<Long>): List<RoomMember>
+
+    /** Account deletion: every room the user is still in. */
+    fun findAllByUserIdAndLeftAtIsNull(userId: Long): List<RoomMember>
 }
 
 interface RoomJoinRequestRepository : JpaRepository<RoomJoinRequest, Long> {
@@ -84,4 +90,7 @@ interface RoomJoinRequestRepository : JpaRepository<RoomJoinRequest, Long> {
     ): List<RoomJoinRequest>
 
     fun countByRoomIdAndStatus(roomId: Long, status: JoinRequestStatus): Long
+
+    /** Account deletion. */
+    fun deleteAllByUserId(userId: Long)
 }

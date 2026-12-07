@@ -24,16 +24,15 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.campushangout.android.designsystem.theme.CauBlue
+import com.campushangout.android.designsystem.theme.Background
 import com.campushangout.android.designsystem.theme.Gray300
 import com.campushangout.android.designsystem.theme.Gray500
 import com.campushangout.android.designsystem.theme.Gray700
 import com.campushangout.android.designsystem.theme.Ink
-import com.campushangout.android.designsystem.theme.LightBlue
 import com.campushangout.android.designsystem.theme.White
 
 /**
- * Filter or choice chip. Selected is filled CAU Blue with a check, so the choice is clear
+ * Filter or choice chip. Selected is filled Ink with a check, so the choice is clear
  * even in grayscale; unselected is white with a gray border.
  */
 @Composable
@@ -51,7 +50,7 @@ fun ChChip(
             .semantics { this.selected = selected },
         enabled = enabled,
         shape = CircleShape,
-        color = if (selected) CauBlue else White,
+        color = if (selected) Ink else White,
         contentColor = when {
             selected -> White
             enabled -> Ink
@@ -70,7 +69,7 @@ fun ChChip(
     }
 }
 
-/** Full-width choice row ("Languages you use"): selected is CAU Blue with a check, others outlined. */
+/** Full-width choice row ("Languages you use"): selected is filled Ink with a check, others outlined. */
 @Composable
 fun ChChoiceRow(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
@@ -80,7 +79,7 @@ fun ChChoiceRow(text: String, selected: Boolean, onClick: () -> Unit, modifier: 
             .heightIn(min = 48.dp)
             .semantics { this.selected = selected },
         shape = CircleShape,
-        color = if (selected) CauBlue else White,
+        color = if (selected) Ink else White,
         contentColor = if (selected) White else Ink,
         border = if (selected) null else BorderStroke(1.dp, Gray500),
     ) {
@@ -98,7 +97,7 @@ fun ChChoiceRow(text: String, selected: Boolean, onClick: () -> Unit, modifier: 
 fun ChBadge(
     text: String,
     modifier: Modifier = Modifier,
-    container: Color = LightBlue,
+    container: Color = Background,
     content: Color = Ink,
     @DrawableRes icon: Int? = null,
 ) {
@@ -143,7 +142,7 @@ fun ChSegmented(
                             role = Role.Tab
                         },
                     shape = CircleShape,
-                    color = if (selected) CauBlue else Color.Transparent,
+                    color = if (selected) Ink else Color.Transparent,
                     contentColor = when {
                         selected -> White
                         enabled -> Gray700

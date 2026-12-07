@@ -14,6 +14,7 @@ import com.campushangout.server.social.room.entity.MemberRole
 import com.campushangout.server.social.room.entity.RoomCategory
 import com.campushangout.server.social.room.entity.RoomMember
 import com.campushangout.server.social.room.entity.RoomMode
+import com.campushangout.server.social.room.entity.RoomType
 import com.campushangout.server.social.room.repository.RoomCategoryRepository
 import com.campushangout.server.social.room.repository.RoomJoinRequestRepository
 import com.campushangout.server.social.room.repository.RoomMemberRepository
@@ -136,7 +137,12 @@ class RoomViewAssembler(
                 )
             } else {
                 val user = users[member.userId]
-                val name = user?.displayName ?: UNKNOWN_NAME
+                // Real-name meetup rooms show the verified name; a 1:1 chat is between friends, who see nicknames.
+                val name = when {
+                    user == null -> UNKNOWN_NAME
+                    room.type == RoomType.DIRECT -> user.publicName()
+                    else -> user.displayName
+                }
                 val visible = revealNames || isMember(member, viewerId) || member.role == MemberRole.HOST
                 MemberView(
                     memberId = memberId,
@@ -145,6 +151,7 @@ class RoomViewAssembler(
                     avatarColor = user?.avatarColor ?: 1,
                     role = member.role,
                     isMe = isMe,
+                    photoUrl = if (visible) user?.photoUrl else null,
                 )
             }
         }

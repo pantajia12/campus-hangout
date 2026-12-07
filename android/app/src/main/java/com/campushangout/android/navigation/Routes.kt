@@ -50,3 +50,13 @@ data object EditProfileRoute
 
 @Serializable
 data class ChatRoomRoute(val roomId: Long)
+
+@Serializable
+data object BlockedUsersRoute
+
+@Serializable
+data object DeleteAccountRoute
+
+/** [document] is a LegalDocument name (terms or privacy). */
+@Serializable
+data class LegalRoute(val document: String)

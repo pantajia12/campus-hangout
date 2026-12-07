@@ -8,5 +8,8 @@ interface UserLanguageRepository : JpaRepository<UserLanguage, UserLanguageId> {
 
     fun findAllByIdUserId(userId: Long): List<UserLanguage>
 
+    /** Batch lookup for friend recommendations. */
+    fun findAllByIdUserIdIn(userIds: Collection<Long>): List<UserLanguage>
+
     fun deleteAllByIdUserId(userId: Long)
 }

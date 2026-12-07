@@ -1,5 +1,6 @@
 package com.campushangout.server.account
 
+import com.campushangout.server.account.repository.UserConsentRepository
 import com.campushangout.server.account.repository.UserRepository
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -24,12 +25,18 @@ class SignupControllerTest {
     @Autowired
     lateinit var userRepository: UserRepository
 
+    @Autowired
+    lateinit var userConsentRepository: UserConsentRepository
+
     @Test
     fun `회원가입 API 요청이 성공한다`() {
         val requestJson = """
             {
                 "email": "api-test@cau.ac.kr",
-                "password": "example1234"
+                "password": "example1234",
+                "termsAgreed": true,
+                "privacyAgreed": true,
+                "ageConfirmed": true
             }
         """.trimIndent()
 
@@ -46,6 +53,33 @@ class SignupControllerTest {
 
         assertNotNull(savedUser)
         assertFalse(savedUser!!.verified)
+
+        // 동의한 문서 버전과 만 14세 이상 확인이 남는다
+        val consent = userConsentRepository.findById(savedUser.userId!!).orElse(null)
+        assertNotNull(consent)
+        assertTrue(consent!!.ageConfirmed)
+    }
+
+    @Test
+    fun `필수 동의가 없으면 400을 반환한다`() {
+        val requestJson = """
+            {
+                "email": "no-consent@cau.ac.kr",
+                "password": "example1234",
+                "termsAgreed": true,
+                "privacyAgreed": false
+            }
+        """.trimIndent()
+
+        mockMvc.post("/api/v1/auth/signup") {
+            contentType = MediaType.APPLICATION_JSON
+            content = requestJson
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.error.code") { value("INVALID_INPUT") }
+        }
+
+        assertNull(userRepository.findByEmail("no-consent@cau.ac.kr"))
     }
 
     @Test
@@ -91,7 +125,10 @@ class SignupControllerTest {
         val requestJson = """
             {
                 "email": "duplicate-api@cau.ac.kr",
-                "password": "example1234"
+                "password": "example1234",
+                "termsAgreed": true,
+                "privacyAgreed": true,
+                "ageConfirmed": true
             }
         """.trimIndent()
 

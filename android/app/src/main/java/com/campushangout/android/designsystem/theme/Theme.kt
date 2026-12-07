@@ -16,14 +16,16 @@ private val LightColors = lightColorScheme(
     onPrimary = White,
     primaryContainer = LightBlue,
     onPrimaryContainer = Ink,
-    secondary = BlueGray,
-    onSecondary = Ink,
-    secondaryContainer = LightBlue,
+    // Selections and quiet containers are neutral; blue is kept for the main action.
+    secondary = Ink,
+    onSecondary = White,
+    secondaryContainer = Background,
     onSecondaryContainer = Ink,
-    tertiary = CauBlue,
+    // The warm accent: unread badges, new Knocks.
+    tertiary = Red,
     onTertiary = White,
-    tertiaryContainer = LightBlue,
-    onTertiaryContainer = Ink,
+    tertiaryContainer = RedLight,
+    onTertiaryContainer = Red,
     background = Background,
     onBackground = Ink,
     surface = White,
@@ -59,6 +61,15 @@ data class ChColors(
     val textAccent: Color = CauBlue,
     val quiet: Color = Background,
     val success: Color = CauBlue,
+    /** Selected chips, tabs and options: neutral, so blue stays for actions. */
+    val selected: Color = Ink,
+    val onSelected: Color = White,
+    /** Counters for new things (unread messages, new Knocks). */
+    val badge: Color = Red,
+    val onBadge: Color = White,
+    /** A soft warm wash behind people-related highlights (a new Knock). */
+    val warmContainer: Color = RedLight,
+    val warm: Color = Red,
 )
 
 val LocalChColors = staticCompositionLocalOf { ChColors() }

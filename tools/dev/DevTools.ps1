@@ -14,6 +14,11 @@ $script:AccountPaths = @{
     StudentIdStatus = "/api/v1/student-verifications/me"
 }
 
+# Sign-up body: the server requires the terms, privacy and age (14 or older) agreements.
+function New-SignupBody([string]$Email, [string]$Password) {
+    return @{ email = $Email; password = $Password; termsAgreed = $true; privacyAgreed = $true; ageConfirmed = $true }
+}
+
 # A tiny valid PNG used as a test "student ID" (no image library needed).
 $script:TestPngBase64 = "iVBORw0KGgoAAAANSUhEUgAAADAAAAAeCAIAAADlxgqWAAAAMklEQVR42u3OMQ0AAAgDsPlXgwh0oAUTHBxNKqCpnlciJCQkJCQkJCQkJCQkJCQkdGkBIKUOBPcwkrQAAAAASUVORK5CYII="
 
@@ -318,7 +323,7 @@ function New-ApprovedTestUser([string]$Name, [string]$ImagePath) {
     $email = New-TestEmail
     $password = "password123"
     $paths = $script:AccountPaths
-    $null = Invoke-Api -Method POST -Path $paths.Signup -Body @{ email = $email; password = $password } -Expect 201 -Title "Setup: sign up $Name"
+    $null = Invoke-Api -Method POST -Path $paths.Signup -Body (New-SignupBody $email $password) -Expect 201 -Title "Setup: sign up $Name"
     $login = Invoke-Api -Method POST -Path $paths.Login -Body @{ email = $email; password = $password } -Expect 200 -Title "Setup: log in $Name"
     if (-not $login -or -not $login.data.accessToken) { Stop-Dev "Could not log in the test user $Name." }
     $token = $login.data.accessToken

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.campushangout.android.core.model.ChatMessage
 import com.campushangout.android.core.model.ChatValues
+import com.campushangout.android.core.model.MessagePage
 import com.campushangout.android.core.model.RoomDetail
 import com.campushangout.android.core.model.RoomValues
 import com.campushangout.android.core.model.SocketEvent
@@ -12,8 +13,10 @@ import com.campushangout.android.core.model.isSystem
 import com.campushangout.android.core.network.ApiResult
 import com.campushangout.android.core.ui.UiText
 import com.campushangout.android.core.ui.toUiText
+import com.campushangout.android.data.block.BlockRepository
 import com.campushangout.android.data.chat.ChatRepository
 import com.campushangout.android.data.chat.ChatSocket
+import com.campushangout.android.data.friend.FriendRepository
 import com.campushangout.android.data.room.RoomRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -29,8 +32,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** The other person of a 1:1 chat (a room of type DIRECT has no room details). */
+data class ChatPeer(val name: String, val avatarColor: Int, val userId: Long? = null)
+
 data class ChatRoomUiState(
     val room: RoomDetail? = null,
+    val peer: ChatPeer? = null,
     /** Oldest first, no duplicates. */
     val messages: List<ChatMessage> = emptyList(),
     val pending: List<PendingMessage> = emptyList(),
@@ -45,18 +52,26 @@ data class ChatRoomUiState(
     val connected: Boolean = true,
     val working: Boolean = false,
     val actionError: UiText? = null,
+    /** First message that was unread when the chat opened: the "read up to here" line goes above it. */
+    val firstUnreadId: Long? = null,
 ) {
     val canceled: Boolean get() = room?.status == RoomValues.STATUS_CANCELED
     val isHost: Boolean get() = room?.myStatus == RoomValues.MY_HOST
-    val canSend: Boolean get() = room != null && !notMember && !canceled
+    /** Room details (meetup room) or the other person (1:1 chat) are known. */
+    val ready: Boolean get() = room != null || peer != null
+    val isDirect: Boolean get() = peer != null
+    val canSend: Boolean get() = ready && !notMember && !canceled
 }
 
 sealed interface ChatRoomEvent {
     data object Left : ChatRoomEvent
+
+    /** I blocked [name]: a 1:1 chat closes, a meetup chat hides their messages. */
+    data class Blocked(val name: String) : ChatRoomEvent
 }
 
 /**
- * Group chat of one room. History comes over REST (newest page first, older pages on scroll);
+ * Chat of one meetup room or one 1:1 chat. History comes over REST (newest page first, older pages on scroll);
  * new messages arrive on the WebSocket. Sending goes through REST, one message at a time so the
  * order is kept, and a message that fails stays on screen with Retry.
  */
@@ -65,6 +80,8 @@ class ChatRoomViewModel(
     private val chats: ChatRepository,
     private val rooms: RoomRepository,
     private val socket: ChatSocket,
+    private val friends: FriendRepository,
+    private val blocks: BlockRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ChatRoomUiState(connected = socket.connected.value))
@@ -77,6 +94,8 @@ class ChatRoomViewModel(
     private var nextLocalId = -1L
     private var readJob: Job? = null
     private var lastReadSent = 0L
+    // Messages count as read only while the chat is on screen.
+    private var visible = false
 
     init {
         load()
@@ -93,11 +112,28 @@ class ChatRoomViewModel(
 
     /** Room and newest messages together. The server marks the newest message read. */
     fun load() {
-        _state.update { it.copy(loading = it.room == null, loadError = null) }
+        _state.update { it.copy(loading = !it.ready, loadError = null) }
         viewModelScope.launch {
             val roomCall = async { rooms.detail(roomId) }
             val page = chats.messages(roomId)
             val room = roomCall.await()
+            // A 1:1 chat has messages but no room details; its name and color come from My chats.
+            if (room is ApiResult.Failure && room.code == ROOM_NOT_FOUND && page is ApiResult.Success) {
+                val peer = findPeer() ?: ChatPeer(name = "", avatarColor = 1)
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        peer = peer,
+                        notMember = false,
+                        messages = page.data.items.reversed(),
+                        hasOlder = page.data.hasNext,
+                        olderFailed = false,
+                        firstUnreadId = it.firstUnreadId ?: firstUnread(page.data),
+                    )
+                }
+                lastReadSent = page.data.items.firstOrNull()?.id ?: lastReadSent
+                return@launch
+            }
             when {
                 page.isNotMember() || (room is ApiResult.Success && !room.data.isMember()) ->
                     _state.update { it.copy(loading = false, notMember = true, room = (room as? ApiResult.Success)?.data) }
@@ -112,6 +148,7 @@ class ChatRoomViewModel(
                             messages = page.data.items.reversed(),
                             hasOlder = page.data.hasNext,
                             olderFailed = false,
+                            firstUnreadId = it.firstUnreadId ?: firstUnread(page.data),
                         )
                     }
                     lastReadSent = page.data.items.firstOrNull()?.id ?: lastReadSent
@@ -123,9 +160,24 @@ class ChatRoomViewModel(
 
     /** Back on screen (from room details, or the app was in the background). */
     fun onResumed() {
+        visible = true
+        chats.openChat(roomId)
         if (_state.value.loading) return
         reloadRoom()
         markReadSoon()
+    }
+
+    /** Off screen: new messages stay unread until the chat is seen again. */
+    fun onPaused() {
+        visible = false
+        chats.closeChat(roomId)
+        flushReadDetached()
+    }
+
+    override fun onCleared() {
+        chats.closeChat(roomId)
+        flushReadDetached()
+        super.onCleared()
     }
 
     fun loadOlder() {
@@ -174,6 +226,31 @@ class ChatRoomViewModel(
             null
         } else {
             result.toUiText()
+        }
+    }
+
+    /** Blocks the friend of this 1:1 chat; the server closes the chat for both. */
+    fun block(userId: Long, name: String) = act {
+        val result = blocks.block(userId)
+        if (result is ApiResult.Success) {
+            onBlocked(name)
+            null
+        } else {
+            result.toUiText()
+        }
+    }
+
+    /** After a block (here or from the report sheet). */
+    fun onBlocked(name: String) {
+        viewModelScope.launch {
+            chats.refreshUnread()
+            if (_state.value.isDirect) {
+                _events.send(ChatRoomEvent.Blocked(name))
+            } else {
+                // Their messages disappear from this chat on the next load.
+                load()
+                _events.send(ChatRoomEvent.Blocked(name))
+            }
         }
     }
 
@@ -234,7 +311,7 @@ class ChatRoomViewModel(
         }
         // Joins, leaves and plan changes alter the member count and the header.
         if (message.isSystem) reloadRoom()
-        if (!message.isMine) markReadSoon()
+        if (!message.isMine && visible) markReadSoon()
     }
 
     /** After a reconnect: newest page, merged. If more than a page was missed, start over from it. */
@@ -256,7 +333,16 @@ class ChatRoomViewModel(
         }
     }
 
+    private suspend fun findPeer(): ChatPeer? {
+        val list = chats.chats() as? ApiResult.Success ?: return null
+        val summary = list.data.firstOrNull { it.roomId == roomId && it.type == ChatValues.ROOM_DIRECT } ?: return null
+        // The friend's user id, for reporting; the chat works without it.
+        val friendId = (friends.friends() as? ApiResult.Success)?.data?.firstOrNull { it.roomId == roomId }?.user?.userId
+        return ChatPeer(name = summary.title, avatarColor = summary.avatarColor, userId = friendId)
+    }
+
     private fun reloadRoom() {
+        if (_state.value.isDirect) return
         viewModelScope.launch {
             when (val room = rooms.detail(roomId)) {
                 is ApiResult.Success -> _state.update { it.copy(room = room.data, notMember = !room.data.isMember()) }
@@ -270,13 +356,34 @@ class ChatRoomViewModel(
         readJob?.cancel()
         readJob = viewModelScope.launch {
             delay(READ_DELAY_MS)
-            val newest = _state.value.messages.lastOrNull()?.id ?: return@launch
-            if (newest <= lastReadSent || _state.value.notMember) return@launch
-            if (chats.markRead(roomId, newest) is ApiResult.Success) {
-                lastReadSent = newest
-                chats.refreshUnread()
-            }
+            val newest = unreadNewest() ?: return@launch
+            if (chats.markRead(roomId, newest) is ApiResult.Success) lastReadSent = newest
         }
+    }
+
+    /**
+     * Leaving the chat (or the app) right after a message came in: the delayed update above would be
+     * cancelled with this screen, so send it now in the app's scope. Only messages seen on screen count.
+     */
+    private fun flushReadDetached() {
+        val waiting = readJob?.isActive == true
+        readJob?.cancel()
+        if (!waiting) return
+        val newest = unreadNewest() ?: return
+        lastReadSent = newest
+        chats.markReadDetached(roomId, newest)
+    }
+
+    private fun unreadNewest(): Long? {
+        val newest = _state.value.messages.lastOrNull()?.id ?: return null
+        if (newest <= lastReadSent || _state.value.notMember) return null
+        return newest
+    }
+
+    /** The oldest message on [page] that someone else wrote after my read marker (the server's value before opening). */
+    private fun firstUnread(page: MessagePage): Long? {
+        val marker = page.lastReadMessageId ?: return null
+        return page.items.lastOrNull { it.id > marker && !it.isMine && !it.isSystem }?.id
     }
 
     private fun updatePending(localId: Long, change: (PendingMessage) -> PendingMessage) {
@@ -298,6 +405,7 @@ class ChatRoomViewModel(
 
     private companion object {
         const val NOT_MEMBER = "ROOM_NOT_MEMBER"
+        const val ROOM_NOT_FOUND = "ROOM_NOT_FOUND"
         const val READ_ONLY = "CHAT_ROOM_READ_ONLY"
         const val READ_DELAY_MS = 400L
     }

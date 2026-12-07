@@ -37,6 +37,11 @@ data class MessageResponse(
 data class MessagePageResponse(
     val items: List<MessageResponse>,
     val hasNext: Boolean,
+    /**
+     * First page only: my read marker before this request (null on older pages). The app draws
+     * "read up to here" above the first newer message from someone else; the marker then moves to the newest.
+     */
+    val lastReadMessageId: Long? = null,
 )
 
 data class ChatSummaryResponse(
@@ -51,6 +56,8 @@ data class ChatSummaryResponse(
     val status: RoomStatus,
     val lastMessage: MessageResponse?,
     val unreadCount: Int,
+    /** DIRECT: the other person's photo URL, or null. GROUP: null. */
+    val photoUrl: String? = null,
 )
 
 /**

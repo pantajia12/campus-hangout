@@ -32,4 +32,5 @@ object ChIcons {
     val Settings = R.drawable.ic_ch_settings
     val Knock = R.drawable.ic_ch_hand_knock
     val More = R.drawable.ic_ch_more
+    val Dot = R.drawable.ic_ch_dot
 }

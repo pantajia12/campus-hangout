@@ -4,4 +4,6 @@ plugins {
     alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.serialization) apply false
+    // Push notifications; applied in app/ only when app/google-services.json exists.
+    alias(libs.plugins.google.services) apply false
 }

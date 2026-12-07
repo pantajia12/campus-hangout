@@ -88,9 +88,7 @@
     <string name="signup_error_taken">이미 가입된 이메일이에요.</string>
     <string name="signup_header">캠퍼스 생활이 여기서 시작돼요</string>
     <string name="signup_password_placeholder">비밀번호 만들기</string>
-    <string name="signup_password_rule">숫자를 포함해 8자 이상으로 만들어 주세요.</string>
     <string name="signup_subtitle">몇 가지만 입력하면 새로운 커뮤니티가 열려요.</string>
-    <string name="signup_terms">계속하면 이용약관과 개인정보 처리방침에 동의하는 것으로 봐요.</string>
     <string name="signup_title">계정 만들기</string>
     <string name="signup_to_login">이미 계정이 있나요? 로그인</string>
 
@@ -277,6 +275,11 @@
     <string name="chat_header_people">%1$d명</string>
     <string name="chat_input_placeholder">메시지를 입력하세요</string>
     <string name="chat_latest">최신 메시지</string>
+    <string name="chat_read_up_to_here">여기까지 읽었어요</string>
+    <plurals name="chat_new_below">
+        <item quantity="one">새 메시지 %d개</item>
+        <item quantity="other">새 메시지 %d개</item>
+    </plurals>
     <string name="chat_load_error">채팅방을 열지 못했어요</string>
     <string name="chat_menu_details">모임 정보</string>
     <string name="chat_not_member_body">모임에서 나갔거나 아직 참여하지 않았어요. 모임 정보에서 참여할 수 있어요.</string>
@@ -346,15 +349,13 @@
     <string name="participants_title">참여자 (%1$d)</string>
     <string name="participants_you">나</string>
 
-    <string name="friends_empty_body">관심사와 언어가 맞는 학생 추천과 노크는 다음 업데이트에서 이곳에 보여요.</string>
-    <string name="friends_empty_title">다음 캠퍼스 친구</string>
     <string name="friends_title">친구 찾기</string>
 
     <string name="help_back">프로필로 돌아가기</string>
     <string name="help_intro">공개된 장소에서 만나고, 서로의 경계를 존중하고, 개인정보는 지켜 주세요.</string>
     <string name="help_leave_body">모임 메뉴에서 나가기를 고르세요. 자리가 남아 있으면 다시 참여할 수 있어요.</string>
     <string name="help_leave_title">언제든 나갈 수 있어요</string>
-    <string name="help_report_body">바로 모임에서 나가고 학교 담당자에게 알려 주세요. 앱 안의 신고 기능은 다음 업데이트에서 추가할 예정이에요.</string>
+    <string name="help_report_body">채팅에서 이름을 누르면 메시지를 신고할 수 있고, 채팅 메뉴에서 모임이나 사람을 신고할 수 있어요. 차단하면 그 사람은 더 이상 노크하거나 메시지를 보낼 수 없어요. 불안하다면 바로 나가고 학교 담당자에게 알려 주세요.</string>
     <string name="help_report_title">불편한 일이 생기면</string>
     <string name="help_title">도움말과 안전</string>
 
@@ -370,4 +371,144 @@
     <plurals name="chats_new_count">
         <item quantity="other">새 메시지가 있는 채팅 %d개</item>
     </plurals>
+    <string name="nav_friends_new">%1$s, 새 노크 %2$d개</string>
+    <string name="friends_tab_recommended">추천</string>
+    <string name="friends_tab_friends">친구</string>
+    <string name="friends_tab_knocks">노크</string>
+    <string name="friends_tab_knocks_count">노크 %1$d</string>
+    <string name="friends_recommended_hint">관심사와 언어가 많이 겹치는 학생부터 보여요.</string>
+    <string name="friends_recommended_empty_title">아직 추천할 학생이 없어요</string>
+    <string name="friends_recommended_empty_body">프로필에 관심사와 언어를 추가하거나, 먼저 모임에서 사람들을 만나 보세요.</string>
+    <string name="friends_mine_empty_title">아직 친구가 없어요</string>
+    <string name="friends_mine_empty_body">만나고 싶은 학생에게 노크를 보내 보세요. 상대가 수락하면 친구가 돼요.</string>
+    <string name="friends_find">친구 찾기</string>
+    <string name="friends_open_chat">대화</string>
+    <string name="friends_knocks_empty_title">지금은 노크가 없어요</string>
+    <string name="friends_knocks_empty_body">받은 노크와 보낸 노크가 여기에 보여요.</string>
+    <string name="friends_knocks_received">받은 노크</string>
+    <string name="friends_knocks_sent">보낸 노크, 답을 기다리는 중</string>
+    <string name="friends_match">%1$d%% 맞음</string>
+    <string name="friends_shared_languages">둘 다 %1$s 사용</string>
+    <string name="knock_action">노크</string>
+    <string name="knock_accept">수락</string>
+    <string name="knock_decline">거절</string>
+    <string name="knock_cancel">취소</string>
+    <string name="knock_send">노크 보내기</string>
+    <string name="knock_sheet_title">%1$s님에게 노크</string>
+    <string name="knock_sheet_body">인사와 함께 만나고 싶은 이유를 적어 보세요. 상대가 수락하면 친구가 되고, 이 메시지로 1:1 대화가 시작돼요.</string>
+    <string name="knock_sheet_placeholder">안녕하세요! 둘 다 등산을 좋아하네요. 이번 주 수업 끝나고 커피 어때요?</string>
+    <string name="knock_sent">%1$s님에게 노크를 보냈어요</string>
+    <string name="knock_error_pending">두 사람 사이에 답을 기다리는 노크가 이미 있어요.</string>
+    <string name="knock_error_friends">이미 친구예요. 내 채팅에서 대화를 찾아 보세요.</string>
+    <string name="knock_error_gone">지금은 노크할 수 없는 사용자예요.</string>
+    <string name="knock_error_answered">이미 답했거나 취소된 노크예요.</string>
+    <string name="report_title">신고하기</string>
+    <string name="report_body">%1$s에 어떤 문제가 있는지 알려 주세요. 신고는 비공개이고, 상대방에게 누가 신고했는지 알리지 않아요.</string>
+    <string name="report_reason_spam">스팸, 광고</string>
+    <string name="report_reason_harassment">괴롭힘, 혐오 표현</string>
+    <string name="report_reason_inappropriate">부적절한 내용</string>
+    <string name="report_reason_other">기타</string>
+    <string name="report_detail_label">자세한 내용 (선택)</string>
+    <string name="report_detail_placeholder">어떤 일이 있었나요?</string>
+    <string name="report_send">신고 보내기</string>
+    <string name="report_sent">신고가 접수되었어요. 알려 주셔서 고마워요.</string>
+    <string name="report_already">이미 신고한 내용이에요.</string>
+    <string name="report_error_gone">더 이상 볼 수 없는 내용이에요.</string>
+    <string name="report_error_self">자기 자신은 신고할 수 없어요.</string>
+    <string name="report_target_message">%1$s님의 이 메시지</string>
+    <string name="report_target_room">\"%1$s\" 모임</string>
+    <string name="report_room_action">이 모임 신고하기</string>
+    <string name="report_message_action">이 메시지 신고하기</string>
+    <string name="report_user_action">%1$s님 신고하기</string>
+
+    <!-- 회원가입: 비밀번호 확인, 입력 중 규칙 안내, 필수 동의 -->
+    <string name="field_password_confirm">비밀번호 확인</string>
+    <string name="signup_confirm_placeholder">비밀번호를 한 번 더 입력해 주세요</string>
+    <string name="signup_confirm_match">비밀번호가 일치해요</string>
+    <string name="signup_error_confirm">비밀번호가 일치하지 않아요.</string>
+    <string name="signup_rule_length">8자 이상</string>
+    <string name="signup_rule_digit">숫자 1개 이상</string>
+    <string name="signup_rule_met">완료</string>
+    <string name="signup_agree_all">전체 동의</string>
+    <string name="signup_agree_age">(필수) 만 14세 이상입니다</string>
+    <string name="signup_agree_terms">(필수) 이용약관</string>
+    <string name="signup_agree_privacy">(필수) 개인정보 수집 및 이용</string>
+    <string name="signup_agree_view">보기</string>
+    <string name="signup_error_agreements">가입하려면 필수 항목에 동의해 주세요.</string>
+
+    <!-- 이용약관과 개인정보 처리방침 (서버가 제공하는 페이지) -->
+    <string name="legal_terms">이용약관</string>
+    <string name="legal_privacy">개인정보 처리방침</string>
+    <string name="legal_load_error_title">문서를 열 수 없어요</string>
+    <string name="legal_load_error_body">서버 연결을 확인한 뒤 다시 시도해 주세요.</string>
+
+    <!-- 프로필 사진과 닉네임 -->
+    <string name="edit_profile_photo">프로필 사진</string>
+    <string name="edit_profile_photo_add">사진 추가</string>
+    <string name="edit_profile_photo_change">사진 바꾸기</string>
+    <string name="edit_profile_photo_remove">사진 삭제</string>
+    <string name="edit_profile_photo_help">친구, 노크, 실명 모임에서 보여요. 익명 모임에서는 절대 보이지 않아요.</string>
+    <string name="edit_profile_photo_invalid">JPEG 또는 PNG 사진을 사용해 주세요.</string>
+    <string name="edit_profile_photo_too_large">사진이 너무 커요. 다른 사진을 골라 주세요.</string>
+    <string name="edit_profile_nickname">닉네임</string>
+    <string name="edit_profile_nickname_placeholder">친구들이 부르는 이름</string>
+    <string name="edit_profile_nickname_help">친구, 노크, 1:1 채팅에서 보여요. 실명 모임에서는 항상 인증된 이름(%1$s)이 보여요.</string>
+    <string name="edit_profile_nickname_short">%1$d자 이상으로 쓰거나 비워 두세요.</string>
+    <string name="edit_profile_nickname_invalid">사용할 수 없는 닉네임이에요. 다른 닉네임을 써 주세요.</string>
+    <string name="edit_profile_color_help">사진이 없을 때 보여요.</string>
+    <string name="my_real_name">인증된 이름: %1$s</string>
+
+    <!-- 알림 설정 -->
+    <string name="my_notifications">알림</string>
+    <string name="my_notifications_on">켜짐</string>
+    <string name="my_notifications_off">꺼짐. 눌러서 설정에서 켤 수 있어요.</string>
+
+    <!-- 차단 -->
+    <string name="blocked_title">차단한 사람</string>
+    <string name="blocked_explain">차단한 사람은 나에게 노크하거나 1:1 채팅을 보낼 수 없고, 그 사람의 메시지는 나에게 보이지 않아요. 상대방에게는 알리지 않아요.</string>
+    <string name="blocked_empty_title">차단한 사람이 없어요</string>
+    <string name="blocked_empty_body">1:1 채팅, 메시지, 노크에서 차단할 수 있어요.</string>
+    <string name="blocked_unblock">차단 해제</string>
+    <string name="blocked_unblocked">%1$s님 차단을 해제했어요</string>
+    <string name="block_action">%1$s님 차단하기</string>
+    <string name="block_title">%1$s님을 차단할까요?</string>
+    <string name="block_body">친구 관계가 끝나고 이 채팅이 닫혀요. 상대방은 다시 노크할 수 없고, 그 사람의 메시지는 나에게 보이지 않아요. 내 캠퍼스에서 언제든 해제할 수 있어요.</string>
+    <string name="block_confirm">차단</string>
+    <string name="block_done">%1$s님을 차단했어요</string>
+    <string name="report_also_block">%1$s님도 차단하기</string>
+    <string name="report_also_block_help">더 이상 나에게 노크하거나 메시지를 보낼 수 없어요.</string>
+    <string name="report_sent_blocked">신고를 보냈고 %1$s님을 차단했어요.</string>
+    <string name="knock_report">신고 또는 차단</string>
+    <string name="error_block_self">자기 자신은 차단할 수 없어요.</string>
+
+    <!-- 회원 탈퇴 -->
+    <string name="delete_account_title">회원 탈퇴</string>
+    <string name="delete_account_header">계정과 데이터를 삭제해요</string>
+    <string name="delete_account_removed">바로 삭제되는 정보: 계정, 프로필, 사진, 관심사, 친구, 노크, 차단 목록, 학생증 사진. 모든 채팅에서 나가고, 내가 연 모임 중 아직 열리지 않은 모임은 취소돼요.</string>
+    <string name="delete_account_kept">그룹 채팅에 보낸 메시지는 다른 참여자를 위해 남고, 작성자는 \"Unknown\"으로 보여요.</string>
+    <string name="delete_account_understood">탈퇴하면 되돌릴 수 없다는 것을 이해했어요.</string>
+    <string name="delete_account_action">탈퇴하기</string>
+    <string name="delete_account_confirm_title">정말 탈퇴할까요?</string>
+    <string name="delete_account_confirm_body">되돌릴 수 없어요. 다시 이용하려면 새로 가입하고 학생증 인증을 다시 받아야 해요.</string>
+    <string name="delete_account_wrong_password">비밀번호가 맞지 않아요.</string>
+
+    <!-- 앱 안내 (승인 후 한 번) -->
+    <string name="guide_step">%1$d / %2$d</string>
+    <string name="guide_rooms_title">모임에 참여해 보세요</string>
+    <string name="guide_rooms_body">홈에서 커피, 스터디, 운동 모임을 찾거나 직접 열 수 있어요. 실명 모임은 인증된 이름이, 익명 모임은 모임 닉네임만 보여요.</string>
+    <string name="guide_knock_title">노크로 친구를 만들어요</string>
+    <string name="guide_knock_body">친구 탭에서 관심사나 언어가 비슷한 사람을 추천해 줘요. 짧은 노크를 보내고 상대가 수락하면 1:1 채팅이 시작돼요. 내 캠퍼스에서 닉네임과 사진을 추가할 수 있어요.</string>
+    <string name="guide_safety_title">안전하게, 놓치지 않게</string>
+    <string name="guide_safety_body">채팅에서 이름을 누르면 메시지를 신고할 수 있고, 원하지 않는 사람은 차단할 수 있어요. 알림을 켜면 앱이 꺼져 있어도 새 메시지와 노크를 알려 드려요.</string>
+    <string name="guide_notifications_on">알림 켜기</string>
+    <string name="guide_notifications_later">나중에</string>
+    <string name="guide_start">시작하기</string>
+
+    <!-- 푸시 알림 -->
+    <string name="push_channel_messages">채팅 메시지</string>
+    <string name="push_channel_friends">노크와 친구</string>
+    <string name="push_message_line">%1$s: %2$s</string>
+    <string name="push_knock_received">%1$s님이 노크했어요</string>
+    <string name="push_knock_accepted">%1$s님이 노크를 수락했어요</string>
+    <string name="push_knock_accepted_body">새 채팅에서 인사를 건네 보세요.</string>
 </resources>

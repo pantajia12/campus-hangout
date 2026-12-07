@@ -1,6 +1,7 @@
 package com.campushangout.server.social.chat.repository
 
 import com.campushangout.server.social.chat.entity.ChatMessage
+import com.campushangout.server.social.chat.entity.ChatMessageType
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 
@@ -14,5 +15,11 @@ interface ChatMessageRepository : JpaRepository<ChatMessage, Long> {
 
     fun findFirstByRoomIdOrderByMessageIdDesc(roomId: Long): ChatMessage?
 
-    fun countByRoomIdAndMessageIdGreaterThan(roomId: Long, messageId: Long): Long
+    /** Unread for one member: messages of [type] after [messageId] not written by [memberIds] (me, people I blocked). */
+    fun countByRoomIdAndTypeAndMessageIdGreaterThanAndMemberIdNotIn(
+        roomId: Long,
+        type: ChatMessageType,
+        messageId: Long,
+        memberIds: Collection<Long>,
+    ): Long
 }

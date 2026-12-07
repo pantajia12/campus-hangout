@@ -33,8 +33,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.campushangout.android.designsystem.theme.Background
 import com.campushangout.android.designsystem.theme.CauBlue
-import com.campushangout.android.designsystem.theme.LightBlue
+import com.campushangout.android.designsystem.theme.Gray300
 import com.campushangout.android.designsystem.theme.Gray700
 import com.campushangout.android.designsystem.theme.Ink
 import com.campushangout.android.designsystem.theme.Red
@@ -97,9 +98,9 @@ fun ChStatusPage(
     }
 }
 
-/** Light blue circle with an icon, used on empty states and status pages. */
+/** Soft circle with an icon, used on empty states and status pages. */
 @Composable
-fun ChIconBadge(@DrawableRes icon: Int, modifier: Modifier = Modifier, container: Color = LightBlue, tint: Color = CauBlue) {
+fun ChIconBadge(@DrawableRes icon: Int, modifier: Modifier = Modifier, container: Color = Background, tint: Color = CauBlue) {
     Box(
         modifier = modifier.size(52.dp).clip(CircleShape).background(container),
         contentAlignment = Alignment.Center,
@@ -150,7 +151,7 @@ fun ChInfoBox(
     @DrawableRes icon: Int? = null,
 ) {
     val (container, content, border) = when (tone) {
-        ChInfoTone.Info -> Triple(LightBlue, Ink, null)
+        ChInfoTone.Info -> Triple(Background, Ink, BorderStroke(1.dp, Gray300))
         ChInfoTone.Error -> Triple(White, Red, BorderStroke(1.dp, Red))
         ChInfoTone.White -> Triple(White, MaterialTheme.colorScheme.onSurface, null)
     }

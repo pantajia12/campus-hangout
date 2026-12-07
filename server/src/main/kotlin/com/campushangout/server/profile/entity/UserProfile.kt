@@ -23,5 +23,13 @@ class UserProfile(
     var bio: String? = null,
 
     @Column(name = "color", nullable = false)
-    var color: Short = 1
+    var color: Short = 1,
+
+    /** Shown instead of the real name outside real-name rooms. Null: not set. */
+    @Column(name = "nickname", length = 20)
+    var nickname: String? = null,
+
+    /** File name of the profile photo in the photo folder, or null. Changes on every upload. */
+    @Column(name = "photo_key", length = 64)
+    var photoKey: String? = null
 )

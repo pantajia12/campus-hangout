@@ -21,6 +21,8 @@ data class MemberView(
     val avatarColor: Int = 1,
     val role: String = RoomValues.ROLE_MEMBER,
     val isMe: Boolean = false,
+    /** Real-name rooms and 1:1 chats only; anonymous rooms never show photos. */
+    val photoUrl: String? = null,
 )
 
 @Serializable

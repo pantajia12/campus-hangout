@@ -72,6 +72,29 @@ class ChatTimelineTest {
     }
 
     @Test
+    fun `the read line sits above the first unread message and splits the run`() {
+        val rows = buildChatRows(
+            listOf(text(1, mina, "2026-11-20T05:00:00Z"), text(2, mina, "2026-11-20T05:01:00Z"), text(3, mina, "2026-11-20T05:02:00Z")),
+            emptyList(),
+            seoul,
+            firstUnreadId = 2,
+        )
+        val unreadAt = rows.indexOf(ChatRow.Unread)
+        assertEquals(2L, (rows[unreadAt + 1] as ChatRow.Message).message.id)
+        assertEquals(1, rows.count { it is ChatRow.Unread })
+        val messages = rows.filterIsInstance<ChatRow.Message>()
+        // Message 1 ends its run before the line, message 2 starts a new one with the name shown again.
+        assertTrue(messages[0].last)
+        assertTrue(messages[1].first)
+    }
+
+    @Test
+    fun `no read line without unread messages`() {
+        val rows = buildChatRows(listOf(text(1, mina, "2026-11-20T05:00:00Z")), emptyList(), seoul)
+        assertFalse(rows.any { it is ChatRow.Unread })
+    }
+
+    @Test
     fun `merging keeps one copy of each message in server order`() {
         val merged = mergeMessages(
             listOf(text(1, mina, "2026-11-20T05:00:00Z"), text(3, mina, "2026-11-20T05:02:00Z")),

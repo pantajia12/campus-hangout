@@ -23,6 +23,8 @@ data class ChatMessage(
 data class MessagePage(
     val items: List<ChatMessage>,
     val hasNext: Boolean = false,
+    /** First page only: my read marker before this page was loaded (the server then moves it). */
+    val lastReadMessageId: Long? = null,
 )
 
 /** One row of My chats. */
@@ -37,6 +39,8 @@ data class ChatSummary(
     val status: String = RoomValues.STATUS_OPEN,
     val lastMessage: ChatMessage? = null,
     val unreadCount: Int = 0,
+    /** The friend's photo in a 1:1 chat. */
+    val photoUrl: String? = null,
 )
 
 @Serializable
@@ -53,12 +57,16 @@ data class SocketEvent(
     val message: ChatMessage? = null,
     val requestId: Long? = null,
     val accepted: Boolean? = null,
+    /** KNOCK_RECEIVED and KNOCK_ACCEPTED. */
+    val knockId: Long? = null,
 )
 
 object ChatValues {
     const val TYPE_TEXT = "TEXT"
     const val TYPE_SYSTEM = "SYSTEM"
     const val ROOM_GROUP = "GROUP"
+    /** A 1:1 chat with a friend, opened by an accepted Knock. */
+    const val ROOM_DIRECT = "DIRECT"
 
     const val EVENT_MEMBER_JOINED = "MEMBER_JOINED"
     const val EVENT_MEMBER_LEFT = "MEMBER_LEFT"

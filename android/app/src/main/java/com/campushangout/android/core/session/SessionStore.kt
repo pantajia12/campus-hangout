@@ -19,6 +19,7 @@ class SessionStore(private val context: Context) {
     private val tokenKey = stringPreferencesKey("access_token")
     private val serverUrlKey = stringPreferencesKey("server_url")
     private val onboardingKey = booleanPreferencesKey("onboarding_done")
+    private val guideKey = booleanPreferencesKey("app_guide_done")
 
     private suspend fun read(): Preferences =
         context.sessionDataStore.data.catch { emit(emptyPreferences()) }.first()
@@ -40,6 +41,13 @@ class SessionStore(private val context: Context) {
 
     suspend fun saveOnboardingDone() {
         context.sessionDataStore.edit { it[onboardingKey] = true }
+    }
+
+    /** The three "how it works" pages, shown once after the first approval on this phone. */
+    suspend fun guideDone(): Boolean = read()[guideKey] ?: false
+
+    suspend fun saveGuideDone() {
+        context.sessionDataStore.edit { it[guideKey] = true }
     }
 
     suspend fun saveServerUrl(url: String?) {

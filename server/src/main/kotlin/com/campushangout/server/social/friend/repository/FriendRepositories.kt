@@ -19,6 +19,11 @@ interface KnockRepository : JpaRepository<Knock, Long> {
 
     fun existsByPendingPair(pendingPair: String): Boolean
 
+    fun findByPendingPair(pendingPair: String): Knock?
+
+    /** Account deletion: every knock the user sent or received. */
+    fun deleteAllByFromUserIdOrToUserId(fromUserId: Long, toUserId: Long)
+
     fun findAllByToUserIdAndStatusOrderByKnockIdDesc(toUserId: Long, status: KnockStatus, pageable: Pageable): List<Knock>
 
     fun findAllByFromUserIdAndStatusOrderByKnockIdDesc(fromUserId: Long, status: KnockStatus, pageable: Pageable): List<Knock>

@@ -3,6 +3,7 @@ package com.campushangout.android.feature.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,8 +55,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -66,6 +70,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.campushangout.android.R
 import com.campushangout.android.core.model.ChatMessage
 import com.campushangout.android.core.model.ChatValues
+import com.campushangout.android.core.model.ReportTarget
+import com.campushangout.android.core.model.ReportValues
 import com.campushangout.android.core.model.RoomDetail
 import com.campushangout.android.core.model.RoomValues
 import com.campushangout.android.core.model.isAnonymous
@@ -88,9 +94,12 @@ import com.campushangout.android.designsystem.component.ChStatusPage
 import com.campushangout.android.designsystem.component.ChTopAppBar
 import com.campushangout.android.designsystem.component.clearFocusOnTap
 import com.campushangout.android.designsystem.theme.Spacing
+import com.campushangout.android.feature.report.ReportSheet
+import com.campushangout.android.push.PushNotifications
 import com.campushangout.android.ui.LocalAppContainer
 import java.time.LocalDate
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Navigation out of a chat room. */
@@ -98,22 +107,34 @@ data class ChatRoomActions(
     val back: () -> Unit,
     val roomDetails: (Long) -> Unit,
     val participants: (Long) -> Unit,
+    /** Snackbar text, for example after a report was sent. */
+    val showMessage: (String) -> Unit = {},
 )
 
-private enum class ChatDialog { None, Leave, Cancel }
+private enum class ChatDialog { None, Leave, Cancel, Block }
 
-/** Figma "Chat room" (real-name and anonymous). */
+/** Figma "Chat room" (real-name and anonymous) and the 1:1 chat with a friend. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
     val container = LocalAppContainer.current
     val viewModel: ChatRoomViewModel = viewModel(key = "chat-$roomId") {
-        ChatRoomViewModel(roomId, container.chatRepository, container.roomRepository, container.chatSocket)
+        ChatRoomViewModel(
+            roomId,
+            container.chatRepository,
+            container.roomRepository,
+            container.chatSocket,
+            container.friendRepository,
+            container.blockRepository,
+        )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var draft by rememberSaveable { mutableStateOf("") }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var dialog by rememberSaveable { mutableStateOf(ChatDialog.None) }
+    var reportTarget by remember { mutableStateOf<ReportTarget?>(null) }
+    var peerMenuOpen by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
 
     // Short drops (opening the screen, switching networks) are not worth a banner.
@@ -127,12 +148,21 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
         }
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResumed() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onResumed()
+        // This chat is on screen: its notification has done its job.
+        PushNotifications.clearChat(context, roomId)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.onPaused() }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             dialog = ChatDialog.None
             when (event) {
                 ChatRoomEvent.Left -> actions.back()
+                is ChatRoomEvent.Blocked -> {
+                    actions.showMessage(context.getString(R.string.block_done, event.name))
+                    if (state.isDirect) actions.back()
+                }
             }
         }
     }
@@ -141,10 +171,11 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
     Scaffold(
         topBar = {
             ChTopAppBar(
-                title = room?.title.orEmpty(),
+                title = room?.title ?: state.peer?.name.orEmpty(),
                 subtitle = room?.let { headerLine(it) },
                 onBack = actions.back,
-                onTitleClick = { actions.roomDetails(roomId) },
+                // A 1:1 chat has no room details to open.
+                onTitleClick = if (room != null) ({ actions.roomDetails(roomId) }) else null,
                 actions = {
                     if (room != null && !state.notMember) {
                         ChIconButton(ChIcons.More, stringResource(R.string.chat_room_menu), onClick = {
@@ -152,11 +183,17 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
                             menuOpen = true
                         })
                     }
+                    if (state.peer?.userId != null) {
+                        ChIconButton(ChIcons.More, stringResource(R.string.chat_room_menu), onClick = {
+                            focusManager.clearFocus()
+                            peerMenuOpen = true
+                        })
+                    }
                 },
             )
         },
         bottomBar = {
-            if (room != null && !state.notMember && state.loadError == null) {
+            if (state.ready && !state.notMember && state.loadError == null) {
                 ChatInputBar(
                     draft = draft,
                     onDraftChange = { if (it.length <= ChatValues.BODY_MAX) draft = it },
@@ -205,6 +242,18 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
                     onLoadOlder = viewModel::loadOlder,
                     onRetry = viewModel::retry,
                     onDiscard = viewModel::discard,
+                    onReport = { message ->
+                        focusManager.clearFocus()
+                        val sender = message.sender
+                        reportTarget = ReportTarget(
+                            type = ReportValues.TARGET_MESSAGE,
+                            id = message.id,
+                            label = context.getString(R.string.report_target_message, sender?.displayName.orEmpty()),
+                            // Anonymous rooms hide who wrote it, so only the message can be reported there.
+                            userId = sender?.userId?.takeIf { !sender.isMe },
+                            personName = sender?.displayName,
+                        )
+                    },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -238,8 +287,47 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
                     viewModel.clearActionError()
                     dialog = ChatDialog.Cancel
                 },
+                onReport = {
+                    menuOpen = false
+                    reportTarget = ReportTarget(ReportValues.TARGET_ROOM, roomId, context.getString(R.string.report_target_room, room.title))
+                },
             )
         }
+    }
+
+    val peer = state.peer
+    if (peerMenuOpen && peer?.userId != null) {
+        ModalBottomSheet(
+            onDismissRequest = { peerMenuOpen = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            Column(modifier = Modifier.padding(bottom = Spacing.xl)) {
+                MenuItem(stringResource(R.string.report_user_action, peer.name), destructive = true, onClick = {
+                    peerMenuOpen = false
+                    reportTarget = ReportTarget(ReportValues.TARGET_USER, peer.userId, peer.name, userId = peer.userId, personName = peer.name)
+                })
+                MenuItem(stringResource(R.string.block_action, peer.name), destructive = true, onClick = {
+                    peerMenuOpen = false
+                    viewModel.clearActionError()
+                    dialog = ChatDialog.Block
+                })
+            }
+        }
+    }
+
+    reportTarget?.let { target ->
+        ReportSheet(
+            target = target,
+            onDone = { text ->
+                reportTarget = null
+                actions.showMessage(text)
+            },
+            onDismiss = { reportTarget = null },
+            onBlocked = {
+                if (state.isDirect) actions.back() else viewModel.load()
+            },
+        )
     }
 
     when (dialog) {
@@ -266,6 +354,20 @@ fun ChatRoomScreen(roomId: Long, actions: ChatRoomActions) {
             destructive = true,
             loading = state.working,
         )
+        ChatDialog.Block -> if (peer?.userId != null) ChDialog(
+            title = stringResource(R.string.block_title, peer.name),
+            body = stringResource(R.string.block_body),
+            confirmLabel = stringResource(R.string.block_confirm),
+            onConfirm = {
+                viewModel.block(peer.userId, peer.name)
+                dialog = ChatDialog.None
+            },
+            dismissLabel = stringResource(R.string.action_cancel),
+            onDismiss = { dialog = ChatDialog.None },
+            destructive = true,
+            loading = state.working,
+            icon = ChIcons.Lock,
+        )
         ChatDialog.None -> Unit
     }
 }
@@ -289,7 +391,7 @@ private fun Banner(text: String) {
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(MaterialTheme.colorScheme.secondaryContainer)
             .padding(horizontal = Spacing.screen, vertical = Spacing.sm),
     )
 }
@@ -302,9 +404,12 @@ private fun MessageList(
     onLoadOlder: () -> Unit,
     onRetry: (Long) -> Unit,
     onDiscard: (Long) -> Unit,
+    onReport: (ChatMessage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rows = remember(state.messages, state.pending) { buildChatRows(state.messages, state.pending).asReversed() }
+    val rows = remember(state.messages, state.pending, state.firstUnreadId) {
+        buildChatRows(state.messages, state.pending, firstUnreadId = state.firstUnreadId).asReversed()
+    }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now() }
@@ -322,9 +427,32 @@ private fun MessageList(
     // Follow new messages when already at the bottom, and always after sending.
     val newest = rows.firstOrNull()
     val newestMine = newest is ChatRow.Pending || (newest is ChatRow.Message && newest.message.isMine)
+    // Messages from others that arrived while scrolled up, for the "New messages" button.
+    var unseenBelow by remember { mutableIntStateOf(0) }
     LaunchedEffect(newest?.key) {
-        if (newest != null && (listState.firstVisibleItemIndex <= FOLLOW_THRESHOLD || newestMine)) {
+        if (newest == null) return@LaunchedEffect
+        if (listState.firstVisibleItemIndex <= FOLLOW_THRESHOLD || newestMine) {
             listState.animateScrollToItem(0)
+        } else if (newest is ChatRow.Message && !newest.message.isSystem) {
+            unseenBelow += 1
+        }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex }.collect { if (it == 0) unseenBelow = 0 }
+    }
+    // Opening with more unread messages than fit: start at the "read up to here" line instead of the newest.
+    var placedAtUnread by remember { mutableStateOf(false) }
+    LaunchedEffect(state.firstUnreadId, rows.size) {
+        if (placedAtUnread || state.firstUnreadId == null) return@LaunchedEffect
+        val lineIndex = rows.indexOf(ChatRow.Unread)
+        if (lineIndex < 0) return@LaunchedEffect
+        placedAtUnread = true
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.size }.first { it > 0 }
+        val farthestVisible = listState.layoutInfo.visibleItemsInfo.last().index
+        if (lineIndex > farthestVisible) {
+            // The list is upside down: put the line at the bottom edge, then scroll it up near the top.
+            listState.scrollToItem(lineIndex)
+            listState.scrollBy(-listState.layoutInfo.viewportSize.height * UNREAD_LINE_FROM_TOP)
         }
     }
     val showJump by remember { derivedStateOf { listState.firstVisibleItemIndex > JUMP_THRESHOLD } }
@@ -340,10 +468,11 @@ private fun MessageList(
             items(rows, key = { it.key }) { row ->
                 when (row) {
                     is ChatRow.Day -> DayDivider(formatChatDay(row.date, today))
+                    ChatRow.Unread -> UnreadLine()
                     is ChatRow.Message -> if (row.message.isSystem) {
                         SystemLine(row.message)
                     } else {
-                        MessageBubbleRow(row = row, anonymous = anonymous)
+                        MessageBubbleRow(row = row, anonymous = anonymous, onReport = onReport)
                     }
                     is ChatRow.Pending -> PendingRow(
                         pending = row.pending,
@@ -362,9 +491,13 @@ private fun MessageList(
                 )
             }
         }
-        if (showJump) {
+        if (showJump || unseenBelow > 0) {
             ChButton(
-                text = stringResource(R.string.chat_latest),
+                text = if (unseenBelow > 0) {
+                    pluralStringResource(R.plurals.chat_new_below, unseenBelow, unseenBelow)
+                } else {
+                    stringResource(R.string.chat_latest)
+                },
                 onClick = { scope.launch { listState.animateScrollToItem(0) } },
                 style = ChButtonStyle.Secondary,
                 size = ChButtonSize.Small,
@@ -417,6 +550,24 @@ private fun DayDivider(text: String) {
     }
 }
 
+/** Where reading stopped last time; the newer messages below it are the ones that were unread. */
+@Composable
+private fun UnreadLine() {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
+        Text(
+            text = stringResource(R.string.chat_read_up_to_here),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = Spacing.md),
+        )
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
+    }
+}
+
 /** "Mina joined" and other room events, centered and quiet. */
 @Composable
 private fun SystemLine(message: ChatMessage) {
@@ -437,7 +588,7 @@ private val BUBBLE_MAX_WIDTH = 280.dp
  * Mine: blue bubble on the right. The time shows under the last message of a run.
  */
 @Composable
-private fun MessageBubbleRow(row: ChatRow.Message, anonymous: Boolean) {
+private fun MessageBubbleRow(row: ChatRow.Message, anonymous: Boolean, onReport: (ChatMessage) -> Unit) {
     val message = row.message
     val mine = message.isMine
     val sender = message.sender
@@ -450,6 +601,8 @@ private fun MessageBubbleRow(row: ChatRow.Message, anonymous: Boolean) {
             Bubble(text = message.content, mine = true, first = row.first)
             if (row.last && time != null) TimeText(time)
         } else {
+            // Tapping someone's avatar or name opens the report sheet for that message (text stays selectable).
+            val reportLabel = stringResource(R.string.report_message_action)
             Row(verticalAlignment = Alignment.Top) {
                 if (row.first && sender != null) {
                     ChAvatar(
@@ -457,6 +610,8 @@ private fun MessageBubbleRow(row: ChatRow.Message, anonymous: Boolean) {
                         colorIndex = sender.avatarColor,
                         anonymous = anonymous,
                         size = AVATAR_SIZE,
+                        photoUrl = sender.photoUrl,
+                        modifier = Modifier.clickable(onClickLabel = reportLabel) { onReport(message) },
                     )
                 } else {
                     Spacer(Modifier.width(AVATAR_SIZE))
@@ -468,7 +623,9 @@ private fun MessageBubbleRow(row: ChatRow.Message, anonymous: Boolean) {
                             text = sender?.displayName.orEmpty(),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = Spacing.xs),
+                            modifier = Modifier
+                                .clickable(onClickLabel = reportLabel) { onReport(message) }
+                                .padding(bottom = Spacing.xs),
                         )
                     }
                     Bubble(text = message.content, mine = false, first = row.first)
@@ -641,6 +798,7 @@ private fun RoomMenu(
     onParticipants: () -> Unit,
     onLeave: () -> Unit,
     onCancel: () -> Unit,
+    onReport: () -> Unit,
 ) {
     Column(modifier = Modifier.padding(bottom = Spacing.xl)) {
         Row(
@@ -662,6 +820,9 @@ private fun RoomMenu(
                 MenuItem(stringResource(R.string.room_menu_cancel), onClick = onCancel, destructive = true)
             room.myStatus == RoomValues.MY_MEMBER ->
                 MenuItem(stringResource(R.string.room_menu_leave), onClick = onLeave, destructive = true)
+        }
+        if (room.myStatus != RoomValues.MY_HOST) {
+            MenuItem(stringResource(R.string.report_room_action), onClick = onReport, destructive = true)
         }
     }
 }
@@ -685,6 +846,8 @@ private fun MenuItem(text: String, onClick: () -> Unit, destructive: Boolean = f
 private const val OLDER_THRESHOLD = 5
 private const val FOLLOW_THRESHOLD = 2
 private const val JUMP_THRESHOLD = 6
+// Share of the screen height between the top and the "read up to here" line when a chat opens there.
+private const val UNREAD_LINE_FROM_TOP = 0.7f
 private const val INPUT_MAX_LINES = 5
 private const val COUNTER_FROM = 900
 private const val OFFLINE_BANNER_DELAY_MS = 2_000L

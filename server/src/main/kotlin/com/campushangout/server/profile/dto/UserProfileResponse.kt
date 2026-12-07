@@ -14,5 +14,9 @@ data class ProfileDetail(
     val bio: String?,
     val color: Int,
     val languageIds: List<Long>,
-    val interestIds: List<Long>
+    val interestIds: List<Long>,
+    /** Shown instead of [name] outside real-name rooms; null when not set. */
+    val nickname: String? = null,
+    /** Server-relative photo URL (GET with the token), or null. */
+    val photoUrl: String? = null
 )
