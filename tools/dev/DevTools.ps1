@@ -100,7 +100,10 @@ function Find-Jdk21 {
         "$env:ProgramFiles\OpenJDK",
         "$env:ProgramFiles\Semeru",
         "$env:LOCALAPPDATA\Programs\Eclipse Adoptium",
-        "$env:USERPROFILE\.jdks"
+        "$env:USERPROFILE\.jdks",
+        # Portable JDKs from tools\dev\android-sdk.ps1 and tools\loadtest\run-loadtest.ps1 (no installer)
+        "$env:LOCALAPPDATA\CampusHangout\jdk21",
+        "$env:LOCALAPPDATA\CampusHangout\loadtest\tools\jdk21"
     )
     foreach ($folder in $vendorFolders) {
         if (Test-Path $folder) {
