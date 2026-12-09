@@ -19,6 +19,7 @@
    ```
    다운로드 폴더의 `CampusHangout-demo.apk`를 다른 휴대폰에 보내서 설치해도 됩니다. 휴대폰은 인터넷(모바일 데이터나 아무 Wi-Fi)만 있으면 됩니다.
 4. 로그인: 휴대폰은 **Minji Kim** (`demo.minji@cau.ac.kr`), 에뮬레이터는 **Hakon Berg** (`demo.hakon@cau.ac.kr`).
+5. 청중용 QR: APK를 GitHub 릴리스에 올리고(`tools\dev\demo-apk-release.ps1`), 발표 화면에 Netlify 소개 페이지의 `/qr.html`을 띄웁니다. 자세한 내용과 부하 테스트는 [소개 페이지와 부하 테스트 가이드](demo-and-load-test.md)에 있습니다.
 
 ## 시연 순서 (약 7분)
 
