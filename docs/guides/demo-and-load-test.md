@@ -11,25 +11,29 @@ For the class presentation: people in the room scan a QR code on the slide, land
 
 ## 1. The APK on GitHub Releases
 
+The APK people download is a **release build**: signed with the team's release key, always connected to the cloud server (`campus.releaseApiBaseUrl` in `android/gradle.properties`), with no server setting, no request logging and not debuggable. Debug builds keep the server setting for testers.
+
 On a PC without Android Studio, install the SDK once (portable, no administrator rights; it asks before accepting the Android SDK licenses):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\dev\android-sdk.ps1
 ```
 
-Then build and publish (the cloud server must be running, because the build checks that it answers):
+For push notifications, put `google-services.json` from the Firebase console (Project settings > Your apps > `com.campushangout.android`) in `android/app/` (never committed; see [push notifications](push-notifications.md)). Then build and publish (the cloud server must be running):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\dev\demo-apk-release.ps1
 ```
 
-It builds the debug APK for the cloud server, signs in to GitHub through the browser the first time (portable GitHub CLI if none is installed), asks before publishing, and creates or updates the pre-release `demo-apk`. The download link never changes:
+It checks the server and the push file (`-NoPush` builds without notifications), creates the release key the first time after asking, builds `assembleRelease`, checks that the APK is signed and not debuggable, signs in to GitHub through the browser the first time (portable GitHub CLI if none is installed), asks before publishing, and creates or updates the pre-release `demo-apk`. The download link never changes:
 
 `https://github.com/pantajia12/campus-hangout/releases/download/demo-apk/CampusHangout.apk`
 
+The release key lives in `%LOCALAPPDATA%\CampusHangout\signing` (a PKCS12 file and `signing.properties` with its password). **Keep a copy outside the PC and never commit it**: an APK signed with another key cannot update the installed app, so people would have to remove it first. To build on another PC, copy that folder there first.
+
 Notes:
-- Push notifications are only in builds made with `android/app/google-services.json` (see [push notifications](push-notifications.md)). The release notes say `Push notifications: on` or `off`, and the demo page hides the notification feature when it is off.
-- Debug builds are signed with the building PC's debug key. A phone that has an APK from another PC must remove it before installing this one; the page says so.
+- The release notes say `Push notifications: on` or `off`, and the demo page hides the notification feature when it is off.
+- A phone with a debug APK (signed with a PC's debug key) must remove it before installing the release APK; the page says so.
 
 ## 2. The demo page on Netlify
 

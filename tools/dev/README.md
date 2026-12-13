@@ -14,7 +14,7 @@ by themselves, so they work on every team member's PC without editing paths.
 | `demo-data.ps1` | Demo students, hangouts, chats, friends and waiting Knocks for a class demo (`-BaseUrl` of the cloud server). Safe to run again. |
 | `android-apk.ps1` | Builds the app for a given server (default: the deployed one), copies `CampusHangout-demo.apk` to Downloads and installs it on connected devices. |
 | `android-sdk.ps1` | Installs JDK 21 and the Android SDK without Android Studio or administrator rights (portable, in `%LOCALAPPDATA%`), so `android-apk.ps1` works on a fresh PC. Asks before accepting the Android SDK licenses. |
-| `demo-apk-release.ps1` | Builds the demo APK and publishes it as `CampusHangout.apk` in the GitHub release `demo-apk`, where the demo page (`website/`) links. Gets a portable GitHub CLI if needed and asks before publishing. |
+| `demo-apk-release.ps1` | Builds the APK for users (release build, signed with the team key kept outside the repository, always the cloud server, push when `google-services.json` is there) and publishes it as `CampusHangout.apk` in the GitHub release `demo-apk`, where the demo page (`website/`) links. Creates the key once after asking, checks the signature, gets a portable GitHub CLI if needed and asks before publishing. |
 | `allow-phone-access.ps1` | Adds a Windows Firewall rule so phones on the same Wi-Fi can reach the dev server (asks for admin rights). `-Remove` deletes it. |
 
 ## Usage

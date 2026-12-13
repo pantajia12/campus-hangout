@@ -1,27 +1,30 @@
 ﻿<#
 .SYNOPSIS
-    Builds the demo APK for the cloud server and publishes it as the file of the GitHub release "demo-apk", where the
-    demo page (website/, on Netlify) and its QR code send people.
+    Builds the APK people download (a signed release build that always uses the cloud server) and publishes it
+    as the file of the GitHub release "demo-apk", where the demo page (website/, on Netlify) links.
 .DESCRIPTION
     Checks first and is safe to run again.
-      1. Builds the app with tools\dev\android-apk.ps1 -NoInstall for -BaseUrl (default: the server deployed from this
-         PC, else the class demo server). Run tools\dev\android-sdk.ps1 once before on a PC without Android Studio.
-      2. GitHub CLI: an installed gh, else a portable copy in %LOCALAPPDATA%\CampusHangout\tools\gh (checked against the
-         checksums of its release). Signs in through the browser the first time.
-      3. Asks before publishing, then creates the release "demo-apk" (a pre-release) or replaces its CampusHangout.apk.
-         The release notes carry the version, size, SHA-256, server, commit and whether push notifications are in
-         this build; the demo page reads them.
-      4. Checks that the download link works.
+      1. The cloud server (campus.releaseApiBaseUrl in android\gradle.properties) answers, and
+         android\app\google-services.json is there for push notifications (-NoPush builds without them).
+      2. The release signing key: %LOCALAPPDATA%\CampusHangout\signing (a PKCS12 key and signing.properties with
+         its password). Created once, after asking; never in the repository. Keep a copy: without the same key,
+         a new APK cannot update the installed app (people would have to remove it first).
+      3. gradlew assembleRelease, signed with that key. Release builds have no server setting, no request
+         logging and are not debuggable; the script checks the signature and that the APK is not debuggable.
+      4. GitHub CLI: an installed gh, else a portable copy in %LOCALAPPDATA%\CampusHangout\tools\gh (checked against
+         the checksums of its release). Signs in through the browser the first time.
+      5. Asks before publishing, then creates the release "demo-apk" (a pre-release) or replaces its
+         CampusHangout.apk, and downloads it again to compare the SHA-256.
+    Run tools\dev\android-sdk.ps1 once before on a PC without Android Studio.
     Download link: https://github.com/<repo>/releases/download/demo-apk/CampusHangout.apk
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File tools\dev\demo-apk-release.ps1
-.EXAMPLE
-    powershell -ExecutionPolicy Bypass -File tools\dev\demo-apk-release.ps1 -SkipBuild
 #>
 param(
-    [string]$BaseUrl = "",
     [string]$Repo = "pantajia12/campus-hangout",
     [string]$Tag = "demo-apk",
+    [string]$SigningDir = "",
+    [switch]$NoPush,
     [switch]$SkipBuild
 )
 
@@ -29,55 +32,190 @@ param(
 Initialize-DevConsole
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$android = Join-Path $root "android"
 $asset = "CampusHangout.apk"
 $downloadUrl = "https://github.com/$Repo/releases/download/$Tag/$asset"
-$DefaultServer = "https://campus-hangout-944f9f.koreacentral.cloudapp.azure.com/"
+$appId = "com.campushangout.android"
+$keyAlias = "campus-hangout"
+if (-not $SigningDir) { $SigningDir = Join-Path $env:LOCALAPPDATA "CampusHangout\signing" }
+$keyFile = Join-Path $SigningDir "campus-hangout-release.p12"
+$signingProps = Join-Path $SigningDir "signing.properties"
 
 # Runs a program in this console and waits for that program only (not for what it leaves running, such as
 # a browser). Nothing is piped, so prompts and progress bars work as in a normal window.
-function Invoke-InConsole([string]$Exe, [string]$ArgLine) {
-    $p = Start-Process -FilePath $Exe -ArgumentList $ArgLine -NoNewWindow -PassThru
+function Invoke-InConsole([string]$Exe, [string]$ArgLine, [string]$WorkingDirectory = "") {
+    if ($WorkingDirectory) {
+        $p = Start-Process -FilePath $Exe -ArgumentList $ArgLine -NoNewWindow -PassThru -WorkingDirectory $WorkingDirectory
+    } else {
+        $p = Start-Process -FilePath $Exe -ArgumentList $ArgLine -NoNewWindow -PassThru
+    }
     $null = $p.Handle
     $p.WaitForExit()
     return $p.ExitCode
 }
 
-if (-not $BaseUrl) {
-    $state = Join-Path $env:LOCALAPPDATA "CampusHangout\azure.json"
-    if (Test-Path $state) {
-        $fqdn = ([System.IO.File]::ReadAllText($state) | ConvertFrom-Json).Fqdn
-        if ($fqdn) { $BaseUrl = "https://$fqdn/" }
+# A .bat file through cmd /s /c, with the whole command in one more pair of quotes so quoted paths survive.
+function Invoke-Batch([string]$Bat, [string]$ArgText, [string]$WorkingDirectory = "") {
+    return (Invoke-InConsole $env:ComSpec ('/s /c ""{0}" {1}"' -f $Bat, $ArgText) $WorkingDirectory)
+}
+
+# Output of a short tool (apksigner, aapt2) as text.
+function Get-ToolOutput([string]$Exe, [string]$ArgLine) {
+    $out = [System.IO.Path]::GetTempFileName()
+    $err = [System.IO.Path]::GetTempFileName()
+    try {
+        $p = Start-Process -FilePath $Exe -ArgumentList $ArgLine -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+        $null = $p.Handle
+        $p.WaitForExit()
+        return [pscustomobject]@{ Code = $p.ExitCode; Text = ([System.IO.File]::ReadAllText($out) + [System.IO.File]::ReadAllText($err)) }
+    } finally {
+        Remove-Item -LiteralPath $out, $err -Force -ErrorAction SilentlyContinue
     }
 }
-if (-not $BaseUrl) { $BaseUrl = $DefaultServer }
-if (-not $BaseUrl.EndsWith("/")) { $BaseUrl = "$BaseUrl/" }
 
-# ---------------------------------------------------------------- 1. APK
-
-$apk = Join-Path $root "android\app\build\outputs\apk\debug\app-debug.apk"
-if ($SkipBuild) {
-    Write-Step "APK (not rebuilt)"
-    if (-not (Test-Path $apk)) { Stop-Dev "No APK at $apk. Run this once without -SkipBuild." }
-} else {
-    $shell = (Get-Process -Id $PID).Path
-    $code = Invoke-InConsole $shell ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -BaseUrl {1} -NoInstall' -f (Join-Path $PSScriptRoot "android-apk.ps1"), $BaseUrl)
-    if ($code -ne 0) { Stop-Dev "The APK was not built. The lines above say why." }
+function Read-Properties([string]$Path) {
+    $map = @{}
+    foreach ($line in [System.IO.File]::ReadAllLines($Path)) {
+        if ($line -match '^\s*([^#=\s][^=]*?)\s*=\s*(.*)$') { $map[$Matches[1]] = $Matches[2].Trim() }
+    }
+    return $map
 }
+
+# ---------------------------------------------------------------- 1. Server and push file
+
+Write-Step "Cloud server (fixed in android\gradle.properties)"
+$gradleProps = Read-Properties (Join-Path $android "gradle.properties")
+$server = $gradleProps["campus.releaseApiBaseUrl"]
+if (-not $server) { Stop-Dev "campus.releaseApiBaseUrl is missing in android\gradle.properties." }
+if (-not $server.EndsWith("/")) { $server = "$server/" }
+try {
+    $ping = Invoke-WebRequest -Uri ($server + "api/v1/ping") -UseBasicParsing -TimeoutSec 15
+    Write-Ok "$server answers ($([int]$ping.StatusCode))"
+} catch {
+    Stop-Dev "$server does not answer, so the APK would not work. Start the VM (Azure portal > Virtual machines > Start) and run this again."
+}
+
+Write-Step "Push notifications (android\app\google-services.json, not committed)"
+$services = Join-Path $android "app\google-services.json"
+$push = $false
+if (Test-Path -LiteralPath $services) {
+    $packages = @()
+    try { $packages = @(([System.IO.File]::ReadAllText($services) | ConvertFrom-Json).client | ForEach-Object { $_.client_info.android_client_info.package_name }) } catch { }
+    if ($packages -notcontains $appId) { Stop-Dev "$services has no app $appId. Download it again from the Firebase console (Project settings > Your apps)." }
+    $push = $true
+    Write-Ok "On ($services)"
+} elseif ($NoPush) {
+    Write-Info "Off (-NoPush): the APK works without push notifications."
+} else {
+    Stop-Dev "No $services. Download it from the Firebase console (Project settings > Your apps > $appId), put it there and run this again, or pass -NoPush."
+}
+
+# ---------------------------------------------------------------- 2. JDK, SDK and signing key
+
+$apk = Join-Path $android "app\build\outputs\apk\release\app-release.apk"
+if (-not $SkipBuild) {
+    Use-Jdk21
+    Write-Step "Android SDK"
+    $sdk = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, (Join-Path $env:LOCALAPPDATA "Android\Sdk")) |
+        Where-Object { $_ -and (Test-Path (Join-Path $_ "platform-tools")) } | Select-Object -First 1
+    if (-not $sdk) { Stop-Dev "Android SDK not found. Run tools\dev\android-sdk.ps1 first (no Android Studio needed)." }
+    Write-Ok $sdk
+    $localProps = Join-Path $android "local.properties"
+    if (-not (Test-Path $localProps) -or -not (Select-String -Path $localProps -Pattern '^sdk\.dir=' -Quiet)) {
+        Add-Content -Path $localProps -Value ("sdk.dir=" + ($sdk -replace '\\', '\\'))
+        Write-Ok "Wrote sdk.dir to android\local.properties (not committed)"
+    }
+
+    Write-Step "Release signing key ($SigningDir)"
+    if ((Test-Path -LiteralPath $keyFile) -and (Test-Path -LiteralPath $signingProps)) {
+        Write-Ok "Found: $keyFile"
+    } else {
+        if ((Test-Path -LiteralPath $keyFile) -or (Test-Path -LiteralPath $signingProps)) {
+            Stop-Dev "$SigningDir has only half of the key (the .p12 and signing.properties belong together). Restore both from your copy."
+        }
+        Write-Info "No release key on this PC. If you have a copy of the signing folder from another PC, put it at"
+        Write-Info "$SigningDir (or pass -SigningDir) and run this again: a new key cannot update an app signed with the old one."
+        $answer = Read-Host "    Create a new release key here? [y/N]"
+        if ($answer -notmatch '^(y|yes)$') { Stop-Dev "No release key." }
+        $keytool = Join-Path $env:JAVA_HOME "bin\keytool.exe"
+        if (-not (Test-Path $keytool)) { Stop-Dev "keytool not found in $env:JAVA_HOME\bin." }
+        $null = New-Item -ItemType Directory -Force -Path $SigningDir
+        $bytes = New-Object byte[] 24
+        [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+        $password = ([Convert]::ToBase64String($bytes) -replace '[+/=]', 'x')
+        # keytool reads the password from an environment variable, so it never appears on a command line.
+        $env:CAMPUS_SIGNING_PASSWORD = $password
+        try {
+            $code = Invoke-InConsole $keytool ('-genkeypair -noprompt -keystore "{0}" -storetype PKCS12 -alias {1} -keyalg RSA -keysize 3072 -validity 10950 -dname "CN=Campus Hangout, O=Campus Hangout, L=Seoul, C=KR" -storepass:env CAMPUS_SIGNING_PASSWORD -keypass:env CAMPUS_SIGNING_PASSWORD' -f $keyFile, $keyAlias)
+        } finally {
+            Remove-Item Env:CAMPUS_SIGNING_PASSWORD -ErrorAction SilentlyContinue
+        }
+        if ($code -ne 0 -or -not (Test-Path -LiteralPath $keyFile)) { Stop-Dev "keytool could not create the key." }
+        $text = "# Campus Hangout release signing key. Keep this folder private and keep a copy (never in Git).`r`nstorePassword=$password`r`nkeyAlias=$keyAlias`r`n"
+        [System.IO.File]::WriteAllText($signingProps, $text, (New-Object System.Text.UTF8Encoding($false)))
+        Write-Ok "Created: $keyFile"
+        Write-Host ""
+        Write-Host "    Keep a copy of $SigningDir (a USB stick or a private drive)." -ForegroundColor Yellow
+        Write-Host "    Without it a new APK cannot update the installed app; people would have to remove it first." -ForegroundColor Yellow
+    }
+    $signing = Read-Properties $signingProps
+    if (-not $signing["storePassword"] -or -not $signing["keyAlias"]) { Stop-Dev "$signingProps needs storePassword and keyAlias." }
+
+    # ---------------------------------------------------------------- 3. Build
+
+    Write-Step "Release build (the first build downloads Gradle and the libraries: several minutes)"
+    if (Test-Path -LiteralPath $apk) { Remove-Item -LiteralPath $apk -Force }
+    # Gradle reads ORG_GRADLE_PROJECT_<name> as the project property <name>: no password on the command line.
+    $signingEnv = @{
+        "ORG_GRADLE_PROJECT_campus.signing.storeFile"     = $keyFile
+        "ORG_GRADLE_PROJECT_campus.signing.storePassword" = $signing["storePassword"]
+        "ORG_GRADLE_PROJECT_campus.signing.keyAlias"      = $signing["keyAlias"]
+        "ORG_GRADLE_PROJECT_campus.signing.keyPassword"   = $signing["storePassword"]
+    }
+    foreach ($name in $signingEnv.Keys) { [Environment]::SetEnvironmentVariable($name, $signingEnv[$name], "Process") }
+    try {
+        # Kotlin compiles inside the build: a separate Kotlin daemon would outlive it.
+        $code = Invoke-Batch (Join-Path $android "gradlew.bat") "assembleRelease -Pkotlin.compiler.execution.strategy=in-process --no-daemon --console=plain" $android
+    } finally {
+        foreach ($name in $signingEnv.Keys) { [Environment]::SetEnvironmentVariable($name, $null, "Process") }
+    }
+    if ($code -ne 0) { Stop-Dev "The release build failed. The lines above say why." }
+    if (-not (Test-Path -LiteralPath $apk)) { Stop-Dev "No signed APK at $apk (an unsigned build is named app-release-unsigned.apk)." }
+
+    Write-Step "Check the APK"
+    $buildTools = Get-ChildItem -Path (Join-Path $sdk "build-tools") -Directory -ErrorAction SilentlyContinue |
+        Sort-Object { try { [version]$_.Name } catch { [version]"0.0" } } -Descending | Select-Object -First 1
+    if (-not $buildTools) { Stop-Dev "No build-tools in $sdk (the build should have installed them)." }
+    $badging = Get-ToolOutput (Join-Path $buildTools.FullName "aapt2.exe") ('dump badging "{0}"' -f $apk)
+    if ($badging.Code -ne 0) { Stop-Dev "aapt2 could not read the APK: $($badging.Text)" }
+    if ($badging.Text -match 'application-debuggable') { Stop-Dev "The APK is debuggable; a release build must not be." }
+    Write-Ok "Not debuggable"
+    $verify = Get-ToolOutput $env:ComSpec ('/s /c ""{0}" verify --print-certs "{1}""' -f (Join-Path $buildTools.FullName "apksigner.bat"), $apk)
+    if ($verify.Code -ne 0) { Stop-Dev "apksigner says the signature is not valid: $($verify.Text)" }
+    $certSha = $(if ($verify.Text -match 'certificate SHA-256 digest:\s*([0-9a-fA-F]+)') { $Matches[1].ToLowerInvariant() } else { "" })
+    Write-Ok "Signed with the release key (certificate SHA-256 $certSha)"
+} else {
+    Write-Step "APK (not rebuilt)"
+    if (-not (Test-Path -LiteralPath $apk)) { Stop-Dev "No APK at $apk. Run this once without -SkipBuild." }
+    $certSha = ""
+}
+
 $apkItem = Get-Item -LiteralPath $apk
 $sha256 = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLowerInvariant()
-$gradle = [System.IO.File]::ReadAllText((Join-Path $root "android\app\build.gradle.kts"))
+$gradle = [System.IO.File]::ReadAllText((Join-Path $android "app\build.gradle.kts"))
 $versionName = $(if ($gradle -match 'versionName\s*=\s*"([^"]+)"') { $Matches[1] } else { "0.0.0" })
 $versionCode = $(if ($gradle -match 'versionCode\s*=\s*(\d+)') { $Matches[1] } else { "" })
-$push = Test-Path (Join-Path $root "android\app\google-services.json")
 $commit = ""
 if (Get-Command git -ErrorAction SilentlyContinue) {
     $previous = $ErrorActionPreference; $ErrorActionPreference = "Continue"
     $commit = (& git -C $root log -1 --format="%h %s" 2>$null | Out-String).Trim()
     $ErrorActionPreference = $previous
 }
-Write-Ok ("{0} ({1} MB, version {2}, push notifications {3})" -f $apk, [math]::Round($apkItem.Length / 1MB, 1), $versionName, $(if ($push) { "on" } else { "off" }))
+$copy = Join-Path $env:USERPROFILE "Downloads\$asset"
+Copy-Item -LiteralPath $apk -Destination $copy -Force
+Write-Ok ("{0} ({1} MB, version {2}, push notifications {3}); copy: {4}" -f $apk, [math]::Round($apkItem.Length / 1MB, 1), $versionName, $(if ($push) { "on" } else { "off" }), $copy)
 
-# ---------------------------------------------------------------- 2. GitHub CLI
+# ---------------------------------------------------------------- 4. GitHub CLI
 
 Write-Step "GitHub CLI"
 $gh = $null
@@ -130,11 +268,11 @@ if (-not $signedIn) {
     $code = Invoke-InConsole $gh "auth login --hostname github.com --git-protocol https --web"
     if ($code -ne 0) { Stop-Dev "GitHub sign-in did not finish." }
 }
-# git push then uses the same sign-in (no second login for tools\..\campus-hangout-demo.ps1 -Step push).
+# git push then uses the same sign-in.
 & $gh auth setup-git --hostname github.com 2>&1 | Out-Null
 Write-Ok "Signed in to GitHub"
 
-# ---------------------------------------------------------------- 3. Release
+# ---------------------------------------------------------------- 5. Release
 
 Write-Step "GitHub release $Tag ($Repo)"
 $previous = $ErrorActionPreference; $ErrorActionPreference = "Continue"
@@ -142,25 +280,26 @@ $previous = $ErrorActionPreference; $ErrorActionPreference = "Continue"
 $exists = ($LASTEXITCODE -eq 0)
 $ErrorActionPreference = $previous
 $builtAt = $apkItem.LastWriteTimeUtc.ToString("yyyy-MM-dd HH:mm") + " UTC"
-$title = "Campus Hangout $versionName demo APK"
+$title = "Campus Hangout $versionName"
 $notes = @"
-Debug build of the Android app for the class demo. Install it from the demo page or directly from this file.
+Campus Hangout for Android, ready to use: install it and sign up. It connects to the class demo server.
 
 - Version: $versionName (code $versionCode)
 - Built: $builtAt
 - Size: $($apkItem.Length) bytes
 - SHA-256: $sha256
-- Server: $BaseUrl
+- Signing certificate SHA-256: $certSha
+- Server: $server
 - Source: $commit
 - Push notifications: $(if ($push) { "on" } else { "off" })
 
-Android 8.0 or later. If an older Campus Hangout signed on another PC is installed, remove it first.
+Android 8.0 or later. Allow your browser to install unknown apps when Android asks. If an older Campus Hangout from another build is installed, remove it first.
 "@
 Write-Info "Title:  $title"
 Write-Info "File:   $asset ($([math]::Round($apkItem.Length / 1MB, 1)) MB) -> $downloadUrl"
 Write-Info $(if ($exists) { "The release exists: its $asset is replaced and its notes updated." } else { "The release is created as a pre-release on the default branch." })
 $answer = Read-Host "    Publish it on GitHub (public, anyone can download it)? [y/N]"
-if ($answer -notmatch '^(y|yes)$') { Write-Info "Not published."; return }
+if ($answer -notmatch '^(y|yes)$') { Write-Info "Not published. The APK is in $copy."; return }
 
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) ("campus-hangout-apk-" + [guid]::NewGuid().ToString("N"))
 $null = New-Item -ItemType Directory -Force -Path $stage
@@ -182,8 +321,6 @@ try {
     Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
 }
 Write-Ok "Published"
-
-# ---------------------------------------------------------------- 4. Check
 
 Write-Step "Download link"
 # A full download, compared with the file just built (a HEAD request is not reliable on GitHub's file host).
