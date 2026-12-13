@@ -5,10 +5,11 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * Which server the app talks to. Can change while the app runs (emulator, a PC on the same Wi-Fi,
- * or the deployed server), so requests read it on every call.
+ * Which server the app talks to. In debug builds it can change while the app runs (emulator, a PC on
+ * the same Wi-Fi, or the deployed server), so requests read it on every call. Release builds pass
+ * [switchable] = false: they always use the default, the cloud server.
  */
-class ServerConfig(defaultUrl: String) {
+class ServerConfig(defaultUrl: String, val switchable: Boolean = true) {
 
     val defaultBaseUrl: HttpUrl = normalizeServerUrl(defaultUrl) ?: EMULATOR_URL.toHttpUrl()
 
@@ -17,7 +18,7 @@ class ServerConfig(defaultUrl: String) {
         private set
 
     fun use(url: HttpUrl) {
-        baseUrl = url
+        if (switchable) baseUrl = url
     }
 
     fun reset() {

@@ -60,7 +60,13 @@ class SessionManager(
     fun start() {
         scope.launch {
             val startedAt = System.currentTimeMillis()
-            store.serverUrl()?.let(::normalizeServerUrl)?.let(serverConfig::use)
+            val saved = store.serverUrl()
+            if (serverConfig.switchable) {
+                saved?.let(::normalizeServerUrl)?.let(serverConfig::use)
+            } else if (saved != null) {
+                // A release build installed over a debug build that had another server saved.
+                store.saveServerUrl(null)
+            }
             _serverUrl.value = currentServerUrl
             tokenHolder.token = store.token()
             val next = if (tokenHolder.token == null && !store.onboardingDone()) SessionState.Onboarding else resolve()

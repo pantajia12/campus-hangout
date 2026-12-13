@@ -327,24 +327,31 @@ private fun TimelineRow(icon: Int?, title: String, body: String, done: Boolean) 
 /** Figma A21 "You're offline": the saved login exists, but the server does not answer. */
 @Composable
 fun OfflineScreen(serverUrl: String) {
-    val session = LocalAppContainer.current.sessionManager
+    val container = LocalAppContainer.current
+    val session = container.sessionManager
+    // Release builds always use the cloud server: only "Retry" and "Back to login".
+    val serverSwitch = container.serverConfig.switchable
     var showServerDialog by rememberSaveable { mutableStateOf(false) }
     ChStatusPage(
         title = stringResource(R.string.offline_title),
         body = stringResource(R.string.offline_body),
         content = {
-            Text(
-                text = stringResource(R.string.server_current, serverUrl),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (serverSwitch) {
+                Text(
+                    text = stringResource(R.string.server_current, serverUrl),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         },
     ) {
         ChButton(text = stringResource(R.string.action_retry), onClick = session::reloadInBackground)
-        ChButton(text = stringResource(R.string.server_title), onClick = { showServerDialog = true }, style = ChButtonStyle.Secondary)
+        if (serverSwitch) {
+            ChButton(text = stringResource(R.string.server_title), onClick = { showServerDialog = true }, style = ChButtonStyle.Secondary)
+        }
         ChButton(text = stringResource(R.string.back_to_login), onClick = session::signOut, style = ChButtonStyle.Text)
     }
-    if (showServerDialog) {
+    if (showServerDialog && serverSwitch) {
         ServerSettingsDialog(onDismiss = { showServerDialog = false })
     }
 }

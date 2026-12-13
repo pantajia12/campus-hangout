@@ -41,7 +41,7 @@ class AppContainer(context: Context) {
 
     private val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    val serverConfig: ServerConfig = ServerConfig(BuildConfig.API_BASE_URL)
+    val serverConfig: ServerConfig = ServerConfig(BuildConfig.API_BASE_URL, switchable = BuildConfig.SERVER_SWITCH)
     private val tokenHolder: TokenHolder = TokenHolder()
     private val sessionStore: SessionStore = SessionStore(context.applicationContext)
 

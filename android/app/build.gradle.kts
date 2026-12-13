@@ -33,6 +33,18 @@ val apiBaseUrl: String = (
     .trim()
     .let { if (it.endsWith("/")) it else "$it/" }
 
+// Release builds (the APK people download) talk only to the cloud server in gradle.properties.
+val releaseApiBaseUrl: String = (findProperty("campus.releaseApiBaseUrl") as String?)
+    ?.trim()
+    ?.let { if (it.endsWith("/")) it else "$it/" }
+    ?: error("campus.releaseApiBaseUrl is missing in android/gradle.properties")
+
+// Release signing key: kept outside the repository and passed in as properties
+// (tools/dev/demo-apk-release.ps1 does that). Without them a release build is left unsigned.
+fun signingProperty(name: String): String? =
+    ((findProperty(name) as String?) ?: localProperties.getProperty(name))?.takeIf { it.isNotBlank() }
+val releaseStoreFile: String? = signingProperty("campus.signing.storeFile")
+
 android {
     namespace = "com.campushangout.android"
     compileSdk = 36
@@ -45,8 +57,21 @@ android {
         versionName = "1.0.0"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        // Testers may point a debug build at another server (login, offline and My screens).
+        buildConfigField("boolean", "SERVER_SWITCH", "true")
         // Plain http is only allowed in debug builds (local servers); release builds need https.
         manifestPlaceholders["usesCleartextTraffic"] = "false"
+    }
+
+    signingConfigs {
+        releaseStoreFile?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = signingProperty("campus.signing.storePassword")
+                keyAlias = signingProperty("campus.signing.keyAlias")
+                keyPassword = signingProperty("campus.signing.keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -54,6 +79,10 @@ android {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
         release {
+            // Fixed to the cloud server: no server setting, https only, no request logging (BuildConfig.DEBUG).
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrl\"")
+            buildConfigField("boolean", "SERVER_SWITCH", "false")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

@@ -41,4 +41,11 @@ class ServerUrlTest {
         config.reset()
         assertEquals("http://10.0.2.2:8080/", config.baseUrl.toString())
     }
+
+    @Test
+    fun `a release build keeps the cloud server`() {
+        val config = ServerConfig("https://campus-hangout.example.com/", switchable = false)
+        config.use(normalizeServerUrl("192.168.0.5:8080")!!)
+        assertEquals("https://campus-hangout.example.com/", config.baseUrl.toString())
+    }
 }
