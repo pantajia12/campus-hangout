@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="264" height="64" viewBox="0 0 264 64" role="img" aria-label="Open the website, campus-hangout.netlify.app">
+  <title>Open the website (campus-hangout.netlify.app)</title>
+  <rect x="1.5" y="1.5" width="261" height="61" rx="14" fill="#FFFFFF" stroke="#01459C" stroke-width="2"/>
+  <g fill="none" stroke="#01459C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="38" cy="32" r="13"/>
+    <path d="M25 32h26"/>
+    <path d="M38 19c-4.5 4-6.5 8.5-6.5 13s2 9 6.5 13"/>
+    <path d="M38 19c4.5 4 6.5 8.5 6.5 13s-2 9-6.5 13"/>
+  </g>
+  <text x="66" y="30" fill="#01459C" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" textLength="172" lengthAdjust="spacingAndGlyphs">Open the website</text>
+  <text x="66" y="49" fill="#3D5A80" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" textLength="176" lengthAdjust="spacingAndGlyphs">campus-hangout.netlify.app</text>
+</svg>

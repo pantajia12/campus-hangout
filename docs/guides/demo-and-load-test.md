@@ -37,6 +37,8 @@ Notes:
 
 ## 2. The demo page on Netlify
 
+The site: **https://campus-hangout.netlify.app/** (QR page: https://campus-hangout.netlify.app/qr.html).
+
 `website/` is plain HTML (no build step). `netlify.toml` sets it as the base directory, so Netlify deploys only when `website/` changes. That matters on the free plan: 300 credits a month, and each production deploy costs 15.
 
 | URL | What |
