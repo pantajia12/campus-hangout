@@ -19,7 +19,7 @@ cd android
 
 ## Server address
 
-The app can talk to any server without a rebuild. The address is chosen in this order:
+Debug builds can talk to any server without a rebuild. The address is chosen in this order:
 
 1. The address saved in the app: the **Server** button on the login screen, or **My campus > Server address**.
 2. `campus.apiBaseUrl` in `android/local.properties` (not committed), for example `campus.apiBaseUrl=http://192.168.0.12:8080/`.
@@ -33,6 +33,8 @@ The app can talk to any server without a rebuild. The address is chosen in this 
 | Deployed server | Its `https://` address |
 
 Plain `http://` is allowed only in debug builds. Release builds need `https://`.
+
+**Release builds** (the APK people download, `assembleRelease`) always use `campus.releaseApiBaseUrl` in `android/gradle.properties`, the cloud server. They have no server button or row, ignore an address saved by a debug build, are not debuggable and log no requests. The signing key stays outside the repository; [`tools/dev/demo-apk-release.ps1`](../tools/dev/demo-apk-release.ps1) creates it once, builds, checks and publishes the APK (see [the demo guide](../docs/guides/demo-and-load-test.md)).
 
 Locally the server approves student IDs automatically, so a new account reaches the main tabs right after the photo upload.
 

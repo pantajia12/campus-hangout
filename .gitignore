@@ -24,6 +24,9 @@ captures/
 # Signing keys (절대 커밋 금지)
 *.keystore
 *.jks
+*.p12
+*.pfx
+signing.properties
 
 # Secrets / environment
 .env

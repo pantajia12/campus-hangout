@@ -68,7 +68,8 @@ campus-hangout/
 |-- server/    REST API and WebSocket -> server/README.md
 |-- infra/     Docker Compose for PostgreSQL and Redis -> infra/README.md
 |-- docs/      team guide, API specs, roadmap, design notes
-|-- tools/     dev scripts (tools/dev) and the Figma export tool (tools/figma)
+|-- website/   demo page with the QR code, served by Netlify (netlify.toml)
+|-- tools/     dev scripts (tools/dev), the local load test (tools/loadtest) and the Figma export tool (tools/figma)
 `-- .github/   CI, PR and issue templates
 ```
 
@@ -77,6 +78,7 @@ campus-hangout/
 - Deploy to Azure (Windows, one command): [infra/deploy/README.md](infra/deploy/README.md)
 - Demo data and the demo APK: `tools\dev\demo-data.ps1`, `tools\dev\android-apk.ps1`
 - Demo script (Korean): [docs/guides/demo.md](docs/guides/demo.md)
+- Demo page with a QR code (Netlify), the APK on GitHub Releases, and a local load test: [docs/guides/demo-and-load-test.md](docs/guides/demo-and-load-test.md)
 
 ## Run it locally
 
@@ -177,6 +179,7 @@ Public sign-up always creates accounts with the `USER` role.
 - [Cloud deployment](infra/deploy/README.md)
 - [Push notifications setup (Firebase)](docs/guides/push-notifications.md)
 - [Demo script](docs/guides/demo.md) (Korean)
+- [Demo page, QR code and local load test](docs/guides/demo-and-load-test.md)
 
 ---
 

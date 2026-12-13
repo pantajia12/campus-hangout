@@ -1,0 +1,25 @@
+# Netlify: the demo page in website/ (static files, nothing to build).
+# Netlify builds only when website/ changed (its default for a base directory), so pushes that touch
+# only the app or the server do not use production deploy credits.
+[build]
+  base = "website"
+  publish = "."
+
+# The legal documents live on the API server, next to the account they describe.
+[[redirects]]
+  from = "/legal/*"
+  to = "https://campus-hangout-944f9f.koreacentral.cloudapp.azure.com/legal/:splat"
+  status = 302
+
+# A short link to the APK (a file of the GitHub release "demo-apk").
+[[redirects]]
+  from = "/apk"
+  to = "https://github.com/pantajia12/campus-hangout/releases/download/demo-apk/CampusHangout.apk"
+  status = 302
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"

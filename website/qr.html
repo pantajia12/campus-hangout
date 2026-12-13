@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Hangout QR</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #01459C; color: #fff; display: grid; place-items: center; text-align: center;
+  }
+  .card { background: #fff; color: #191919; border-radius: 28px; padding: 4vmin 5vmin; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+  .brand { display: flex; align-items: center; justify-content: center; gap: 2vmin; margin-bottom: 2vmin; }
+  .brand img { width: 8vmin; height: 8vmin; border-radius: 2vmin; }
+  .brand h1 { margin: 0; font-size: 5vmin; color: #01459C; }
+  #qr { width: 62vmin; height: 62vmin; margin: 0 auto; }
+  #qr svg { width: 100%; height: 100%; display: block; }
+  .hint { font-size: 3.2vmin; font-weight: 700; margin: 2vmin 0 0.6vmin; }
+  .url { font-size: 2.2vmin; color: #5E5E5E; word-break: break-all; margin: 0; }
+  #save {
+    position: fixed; right: 16px; bottom: 16px; font: inherit; font-size: 14px; font-weight: 600;
+    color: #fff; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 10px; padding: 10px 14px; cursor: pointer; transition: opacity 0.3s;
+  }
+  #save:hover { background: rgba(255, 255, 255, 0.28); }
+  #save.idle { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand"><img id="icon" src="/icon-192.png" alt=""><h1>Campus Hangout</h1></div>
+    <div id="qr"></div>
+    <p class="hint">카메라로 스캔해서 앱을 받아 보세요 | Scan to get the app</p>
+    <p class="url" id="url"></p>
+  </div>
+  <button id="save" type="button">슬라이드용 PNG 저장 | Save slide PNG</button>
+<script src="/qrcode.js"></script>
+<script>
+  // For the presentation screen: always the address this page was opened from.
+  var url = location.origin + "/";
+  var hint = "카메라로 스캔해서 앱을 받아 보세요 | Scan to get the app";
+  document.getElementById("url").textContent = url;
+  var qr = qrcode(0, "Q");
+  qr.addData(url);
+  qr.make();
+  var n = qr.getModuleCount(), m = 2, path = "";
+  for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) path += "M" + (c + m) + " " + (r + m) + "h1v1h-1z";
+  document.getElementById("qr").innerHTML =
+    '<svg viewBox="0 0 ' + (n + 2 * m) + " " + (n + 2 * m) + '" shape-rendering="crispEdges" role="img" aria-label="QR">' +
+    '<rect width="100%" height="100%" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
+
+  // The button hides itself while the mouse rests, so it never shows on the projector.
+  var save = document.getElementById("save"), timer = null;
+  function wake() {
+    save.classList.remove("idle");
+    clearTimeout(timer);
+    timer = setTimeout(function () { save.classList.add("idle"); }, 2500);
+  }
+  document.addEventListener("mousemove", wake);
+  wake();
+
+  // Text in the given weight and size, made smaller until it fits the width.
+  function fitText(ctx, text, weight, size, family, maxWidth, x, y) {
+    do {
+      ctx.font = weight + " " + size + "px " + family;
+      size -= 2;
+    } while (ctx.measureText(text).width > maxWidth && size > 12);
+    ctx.fillText(text, x, y);
+  }
+
+  function roundRect(ctx, x, y, w, h, radius) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  // A 1920x1080 slide with the same layout, for PowerPoint or Google Slides.
+  save.addEventListener("click", function () {
+    var W = 1920, H = 1080;
+    var canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext("2d");
+    var font = '"Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", Roboto, sans-serif';
+    ctx.fillStyle = "#01459C";
+    ctx.fillRect(0, 0, W, H);
+
+    var cardW = 980, cardH = 980, cardX = (W - cardW) / 2, cardY = (H - cardH) / 2;
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.3)"; ctx.shadowBlur = 60; ctx.shadowOffsetY = 20;
+    ctx.fillStyle = "#fff";
+    roundRect(ctx, cardX, cardY, cardW, cardH, 40);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.font = "700 76px " + font;
+    var title = "Campus Hangout", icon = 92, gap = 24;
+    var titleW = ctx.measureText(title).width;
+    var startX = (W - (icon + gap + titleW)) / 2, rowY = cardY + 60;
+    var img = document.getElementById("icon");
+    ctx.save();
+    roundRect(ctx, startX, rowY, icon, icon, 22);
+    ctx.clip();
+    try { ctx.drawImage(img, startX, rowY, icon, icon); } catch (e) {}
+    ctx.restore();
+    ctx.fillStyle = "#01459C";
+    ctx.textBaseline = "middle";
+    ctx.fillText(title, startX + icon + gap, rowY + icon / 2 + 4);
+
+    var size = 620, qrX = (W - size) / 2, qrY = rowY + icon + 44;
+    var total = n + 2 * m, cell = size / total;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(qrX, qrY, size, size);
+    ctx.fillStyle = "#000";
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (!qr.isDark(r, c)) continue;
+        var x0 = Math.floor(qrX + (c + m) * cell), y0 = Math.floor(qrY + (r + m) * cell);
+        var x1 = Math.floor(qrX + (c + m + 1) * cell), y1 = Math.floor(qrY + (r + m + 1) * cell);
+        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      }
+    }
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#191919";
+    fitText(ctx, hint, "700", 40, font, cardW - 100, W / 2, qrY + size + 62);
+    ctx.fillStyle = "#5E5E5E";
+    fitText(ctx, url, "400", 28, font, cardW - 100, W / 2, qrY + size + 116);
+
+    canvas.toBlob(function (blob) {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "campus-hangout-qr-slide.png";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }, "image/png");
+  });
+</script>
+</body>
+</html>

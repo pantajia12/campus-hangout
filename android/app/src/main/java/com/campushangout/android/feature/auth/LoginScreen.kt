@@ -114,6 +114,8 @@ fun LoginScreen(onCreateAccount: () -> Unit) {
     val viewModel: LoginViewModel = viewModel { LoginViewModel(container.authRepository, container.sessionManager) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val serverUrl by container.sessionManager.serverUrl.collectAsStateWithLifecycle()
+    // Release builds always use the cloud server: no server button and no address line.
+    val serverSwitch = container.serverConfig.switchable
     var showServerDialog by rememberSaveable { mutableStateOf(false) }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -134,10 +136,14 @@ fun LoginScreen(onCreateAccount: () -> Unit) {
             .padding(horizontal = Spacing.screen),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = { showServerDialog = true }) {
-                Text(stringResource(R.string.server_button), style = MaterialTheme.typography.labelMedium)
+        if (serverSwitch) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { showServerDialog = true }) {
+                    Text(stringResource(R.string.server_button), style = MaterialTheme.typography.labelMedium)
+                }
             }
+        } else {
+            Spacer(Modifier.height(Spacing.lg))
         }
         Spacer(Modifier.height(Spacing.xl))
         Image(
@@ -181,16 +187,20 @@ fun LoginScreen(onCreateAccount: () -> Unit) {
         )
         ChButton(text = stringResource(R.string.login_sign_up), onClick = onCreateAccount, style = ChButtonStyle.Secondary)
         ChFooterNote(text = stringResource(R.string.footer_trust))
-        Text(
-            text = stringResource(R.string.server_current, serverUrl),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.lg),
-        )
+        if (serverSwitch) {
+            Text(
+                text = stringResource(R.string.server_current, serverUrl),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.lg),
+            )
+        } else {
+            Spacer(Modifier.height(Spacing.lg))
+        }
     }
 
-    if (showServerDialog) {
+    if (showServerDialog && serverSwitch) {
         ServerSettingsDialog(onDismiss = { showServerDialog = false })
     }
 }

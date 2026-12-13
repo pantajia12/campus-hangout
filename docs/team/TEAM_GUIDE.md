@@ -102,7 +102,7 @@ server/src/main/kotlin/com/campushangout/server/
   - Split each screen into `XScreen` (gets the ViewModel) and `XContent(state, callbacks)` (no ViewModel). UI work and `@Preview`s use `XContent` with hand-written state, so they never wait for the backend. Example: `feature/home/HomeScreen.kt`.
   - Long-lived objects (repositories, `SessionManager`) come from `AppContainer` through `LocalAppContainer`.
 - Models mirror the API JSON (see the Kotlin snippets in [`docs/api/social.md`](../api/social.md)). Dates arrive as ISO-8601 UTC strings; convert to local time only for display.
-- **Server address:** the app must work on the emulator and on real phones. The address can be changed inside the app (emulator `10.0.2.2:8080`, a phone on the same Wi-Fi `<PC IPv4>:8080`, or the deployed server); see [`android/README.md`](../../android/README.md). Never hard-code an address.
+- **Server address:** the app must work on the emulator and on real phones. In debug builds the address can be changed inside the app (emulator `10.0.2.2:8080`, a phone on the same Wi-Fi `<PC IPv4>:8080`, or the deployed server); release builds always use the cloud server in `android/gradle.properties`. See [`android/README.md`](../../android/README.md). Never hard-code an address in code.
 - **No hard-coded UI text:** put every string in `res/values/strings.xml` (English) and `res/values-ko/strings.xml` (Korean).
 - Package per feature: `feature/auth` (sign-up journey), `feature/home` (Explore), `feature/room`, `feature/chat`, `feature/friends`, `feature/my` (My campus), `feature/admin`.
 

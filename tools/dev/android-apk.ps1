@@ -47,7 +47,7 @@ Use-Jdk21
 Write-Step "Android SDK"
 $sdk = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, (Join-Path $env:LOCALAPPDATA "Android\Sdk")) |
     Where-Object { $_ -and (Test-Path (Join-Path $_ "platform-tools")) } | Select-Object -First 1
-if (-not $sdk) { Stop-Dev "Android SDK not found. Run the setup script (campus-hangout-setup.ps1) or open Android Studio once." }
+if (-not $sdk) { Stop-Dev "Android SDK not found. Run tools\dev\android-sdk.ps1 (no Android Studio needed) or open Android Studio once." }
 Write-Ok $sdk
 $localProps = Join-Path $android "local.properties"
 if (-not (Test-Path $localProps) -or -not (Select-String -Path $localProps -Pattern '^sdk\.dir=' -Quiet)) {
@@ -58,7 +58,10 @@ if (-not (Test-Path $localProps) -or -not (Select-String -Path $localProps -Patt
 Write-Step "Building the app for $BaseUrl"
 Push-Location $android
 try {
-    & .\gradlew.bat assembleDebug "-Pcampus.apiBaseUrl=$BaseUrl" --no-daemon -q | Out-Host
+    Write-Info "The first build downloads Gradle and the libraries (several minutes); the task lines show progress."
+    # Kotlin compiles inside the build: a separate Kotlin daemon would outlive the build, keep this window's output
+    # pipe open and make the script wait after BUILD SUCCESSFUL.
+    & .\gradlew.bat assembleDebug "-Pcampus.apiBaseUrl=$BaseUrl" "-Pkotlin.compiler.execution.strategy=in-process" --no-daemon --console=plain | Out-Host
     if ($LASTEXITCODE -ne 0) { Stop-Dev "The app build failed. The lines above say why." }
 } finally {
     Pop-Location

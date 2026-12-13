@@ -153,8 +153,11 @@ fun MyScreen(me: Me, actions: MyActions, modifier: Modifier = Modifier) {
                     }
                     ChListRow(title = stringResource(R.string.help_title), onClick = actions.help)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    ChListRow(title = stringResource(R.string.server_title), subtitle = serverUrl, onClick = { showServerDialog = true })
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    // Release builds always use the cloud server: no server row.
+                    if (container.serverConfig.switchable) {
+                        ChListRow(title = stringResource(R.string.server_title), subtitle = serverUrl, onClick = { showServerDialog = true })
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
                     ChListRow(
                         title = stringResource(R.string.action_logout),
                         tint = MaterialTheme.colorScheme.error,
@@ -179,7 +182,7 @@ fun MyScreen(me: Me, actions: MyActions, modifier: Modifier = Modifier) {
         }
     }
 
-    if (showServerDialog) {
+    if (showServerDialog && container.serverConfig.switchable) {
         ServerSettingsDialog(onDismiss = { showServerDialog = false })
     }
     if (showLogout) {
